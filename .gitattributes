@@ -1,0 +1,6 @@
+# LF everywhere so rustfmt, Prettier and generated bindings agree on every OS.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.icns binary
+*.ico binary
