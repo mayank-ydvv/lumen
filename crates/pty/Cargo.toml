@@ -8,3 +8,20 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+portable-pty.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+nix.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+
+[target.'cfg(unix)'.dev-dependencies]
+nix.workspace = true
+
+[[bench]]
+name = "batcher"
+harness = false

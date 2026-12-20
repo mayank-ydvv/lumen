@@ -1,14 +1,22 @@
 //! Pseudo-terminal management: spawn shells, resize, read/write, and batch output for the UI.
 //!
-//! Part of the Lumen core. See `CLAUDE.md` (section 6) for where this crate fits.
+//! Part of the Lumen core. See `CLAUDE.md` (sections 4.1 and 6) for where this crate fits.
+//!
+//! Each pane runs three threads: a **reader** that only reads the PTY into a bounded
+//! queue, a **batcher** that coalesces output ([`batcher`]) and respects the UI's
+//! flow control ([`flow`]), and a **waiter** that reports the child's exit.
 
-/// Name of this crate as published in `Cargo.toml`, used in logs and diagnostics.
-pub const CRATE_NAME: &str = env!("CARGO_PKG_NAME");
+pub mod batcher;
+mod error;
+pub mod flow;
+mod manager;
+mod session;
+pub mod shell;
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn crate_name_matches_package() {
-        assert_eq!(super::CRATE_NAME, "lumen-pty");
-    }
-}
+pub use error::{PtyError, Result};
+pub use manager::PtyManager;
+pub use session::{OutputSink, PtySession, SpawnOptions};
+pub use shell::{ShellCommand, default_shell};
+
+/// Identifies a terminal pane for the lifetime of the app.
+pub type PaneId = u32;
