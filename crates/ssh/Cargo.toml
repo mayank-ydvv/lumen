@@ -1,0 +1,10 @@
+[package]
+name = "lumen-ssh"
+description = "SSH client: saved hosts, keys in the OS keychain, and SFTP."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

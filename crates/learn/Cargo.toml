@@ -1,0 +1,10 @@
+[package]
+name = "lumen-learn"
+description = "Learn engine: command parsing, explanations, danger rules, and lessons."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

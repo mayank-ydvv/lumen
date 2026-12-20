@@ -1,0 +1,10 @@
+[package]
+name = "lumen-claude-bridge"
+description = "Claude Code bridge: runs Claude Code sessions and turns their stream into typed events."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
