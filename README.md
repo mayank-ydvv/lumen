@@ -1,0 +1,97 @@
+# Lumen
+
+An open-source, cross-platform desktop terminal (Windows, macOS, Linux) that is easy for beginners, fast for
+experts, and has built-in support for Claude Code and other CLI tools. Built with Tauri 2, a Rust core and a
+React + TypeScript UI.
+
+> **Status:** Phase 0 (foundation). The app opens a window and talks to the Rust core over typed IPC; the
+> terminal itself arrives in Phase 1A. See [`docs/PLAN.md`](docs/PLAN.md) for the full roadmap.
+
+## Prerequisites
+
+All platforms:
+
+- **Rust** via [rustup](https://rustup.rs). The exact toolchain is pinned in `rust-toolchain.toml` and installs
+  automatically the first time you run `cargo`.
+- **Node.js 20+** and **pnpm** (`corepack enable` or `npm i -g pnpm`).
+
+### macOS
+
+```bash
+xcode-select --install
+```
+
+### Linux
+
+Debian / Ubuntu:
+
+```bash
+sudo apt update
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+```
+
+Fedora:
+
+```bash
+sudo dnf install webkit2gtk4.1-devel openssl-devel curl wget file libappindicator-gtk3-devel librsvg2-devel libxdo-devel
+sudo dnf group install "c-development"
+```
+
+Arch:
+
+```bash
+sudo pacman -S --needed webkit2gtk-4.1 base-devel curl wget file openssl appmenu-gtk-module libappindicator-gtk3 librsvg xdotool
+```
+
+### Windows
+
+1. Install [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) and tick
+   **Desktop development with C++**.
+2. Install the **WebView2 runtime** (already present on Windows 10 1803+ and Windows 11; otherwise get the
+   Evergreen Bootstrapper from Microsoft).
+3. Install Rust with `rustup-init.exe` and keep the default **MSVC** toolchain
+   (`rustup default stable-msvc`).
+
+## Run
+
+```bash
+pnpm install
+pnpm tauri dev
+```
+
+The window shows "Lumen v0.1.0", fetched from the Rust core over IPC.
+
+## Test and lint
+
+```bash
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+pnpm lint
+pnpm test
+```
+
+Debug build without an installer:
+
+```bash
+pnpm tauri build --debug --no-bundle
+```
+
+`cargo test` also regenerates the TypeScript IPC bindings in `ui/src/ipc/bindings.ts`. Commit that file when it
+changes, because CI fails on stale bindings.
+
+## Layout
+
+```
+src-tauri/   Tauri app: entry point, IPC registration (src/ipc), capabilities, config
+crates/      Rust core: pty, shell-integration, blocks, storage, learn, claude-bridge, ssh, git
+ui/          React UI: src/{terminal,blocks,palette,learn,claude,settings,store,ipc}
+shell/       Shell hook scripts (Phase 2)
+lessons/     YAML lesson packs (Phase 4)
+data/        Scripts that build the offline explain DB (Phase 4)
+plugin-sdk/  TypeScript plugin API (Phase 6)
+tests/e2e/   End-to-end tests
+docs/        Build plan and design notes
+```
+
+Project rules, architecture and the decisions log are in [`CLAUDE.md`](CLAUDE.md).
