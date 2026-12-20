@@ -1,0 +1,25 @@
+# Rust
+target/
+**/fuzz/artifacts/
+**/fuzz/corpus/
+**/fuzz/coverage/
+
+# Node / UI
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+
+# Local data and secrets
+*.sqlite
+*.sqlite-*
+.env
+.env.*
+!.env.example
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

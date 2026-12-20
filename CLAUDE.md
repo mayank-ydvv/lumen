@@ -1,0 +1,212 @@
+# Lumen — project brief
+
+You are the lead engineer on **Lumen**, an open-source, cross-platform (Windows, macOS, Linux) desktop terminal. Lumen does everything a modern terminal does (Windows Terminal, iTerm2, Warp, Kitty), but is far easier to use, teaches beginners how the terminal works while they use it, and has first-class built-in support for Claude Code and other CLI tools.
+
+## 0. Run / test / build (kept current)
+
+Prerequisites: Rust stable (rustup, see `rust-toolchain.toml`), Node 20+, pnpm. Linux/Windows extras in `README.md`.
+
+| Task | Command |
+|---|---|
+| Install JS deps | `pnpm install` |
+| Run the app (dev) | `pnpm tauri dev` |
+| Debug build, no installer | `pnpm tauri build --debug --no-bundle` |
+| Rust format / lint / test | `cargo fmt --all` · `cargo clippy --workspace --all-targets -- -D warnings` · `cargo test --workspace` |
+| UI lint / test | `pnpm lint` · `pnpm test` |
+| Regenerate IPC TS bindings | `cargo test -p lumen --lib export_bindings` (writes `ui/src/ipc/bindings.ts`) |
+
+Full build plan (all phases): `docs/PLAN.md`.
+
+## 1. Product goals
+
+- A first-year student can open Lumen on day one and use it without reading docs.
+- A senior engineer still prefers it on day 1,000 because it is fast and powerful.
+- Claude Code is one integration among several — Lumen is a general terminal first.
+
+## 2. Design principles (non-negotiable)
+
+1. **The real shell always runs underneath.** Never simulate a shell. Every command goes to a real PTY.
+2. **Everything is discoverable** — via the command palette (Ctrl/Cmd+K), right-click menus, or hover.
+3. **Explain, don't block.** Warnings teach; the user stays in control. Never auto-run AI-generated commands.
+4. **Fast first.** Any feature that breaks a performance budget (section 8) is redesigned or cut.
+5. **Beginner → Pro on one switch.** Hints fade as skill level rises (Beginner / Intermediate / Pro).
+6. **Local and private by default.** Nothing leaves the machine without an explicit user action.
+
+## 3. Feature layers (priority order)
+
+### Layer 1 — Core terminal (must match the best terminals)
+Tabs; split panes (drag to split, saved layouts); shell picker (bash, zsh, fish, PowerShell, cmd, WSL); visual profile editor; SSH manager (saved hosts, key manager, SFTP browser); search across tabs and history (regex, filters); history timeline (cwd, time, exit code); one-click copy of a command or its output; multi-line paste warning; theme gallery, font picker, opacity/blur; visual keybinding editor with VS Code / iTerm presets; clickable paths and URLs (open file / open folder / cd); inline images (Kitty + Sixel); notifications when long commands finish or fail; Quake-style drop-down hotkey; broadcast input to all panes; full session restore (tabs, cwd, scrollback).
+
+### Layer 2 — Friendliness layer
+- **Command blocks:** each command + output = one card with Copy, Re-run, Share, Explain.
+- **Modern input editor:** mouse cursor placement, multi-line, syntax highlighting, undo.
+- **Rich autocomplete:** commands, flags, paths, git branches, npm scripts — each with a one-line description.
+- **Command palette (Ctrl/Cmd+K):** every action searchable by name.
+- **Friendly errors:** e.g. `command not found: pyhton` → "Did you mean `python`?" + fix button.
+- **Context bar:** cwd, git branch/status, Python/Node version, last exit code.
+- **Workflows:** saved multi-step commands with fill-in-the-blank parameters, shareable.
+- **Zero-config defaults** that look and work great on first launch.
+
+### Layer 3 — Learn mode
+- **Hover to explain** every part of a command (program, subcommand, each flag, args).
+- **Plain English → command** (shown with explanation, runs only on confirm).
+- **Command builder:** checkbox form for a command's flags that builds the command live.
+- **Error doctor:** cause + suggested fix for failed commands.
+- **Danger shield:** detects risky commands (`rm -rf /`, `chmod -R 777`, `dd of=/dev/…`, `curl … | sh`, etc.), explains the effect, asks before running.
+- **Lessons:** YAML-defined interactive courses (navigation, files, pipes, permissions, git, SSH) in a sandbox folder, auto-checked steps, XP and streaks.
+- **Skill-level switch:** Beginner (hints everywhere), Intermediate (on hover), Pro (off).
+
+### Layer 4 — Integrations
+- **Claude Code panel:** tool calls as collapsible cards, side-by-side diffs with per-hunk Accept/Reject, permission dialogs (Once / Always for this project / Deny), live todo/plan panel, context + cost meter, session browser (search/resume/fork), git checkpoints before every edit with one-click rollback, visual editors for `CLAUDE.md`, MCP servers, hooks and settings. Claude Code must also run normally in a plain tab.
+- **Git panel:** status, staging, branch switcher, conflict helper.
+- **Docker panel:** containers, logs, start/stop, exec into shell.
+- **Package managers:** npm / pip / cargo scripts as buttons.
+- **Generic agent layer** so other AI CLIs can plug into the same panel.
+- **Plugin API (TypeScript, sandboxed):** panels, commands, lessons, themes.
+
+## 4. Architecture
+
+```
+┌──────────── Interface (React + TypeScript) ────────────┐
+│ Terminal panes │ Blocks + palette │ Learn │ Claude panel│
+└───────────────▲─────── Tauri IPC (commands + events) ───┘
+                │
+┌───────────────▼──────── Core (Rust, inside Tauri) ──────┐
+│ PTY manager │ Shell hooks │ Block store │ Learn engine │ │
+│ Claude bridge │ SSH │ Git │ Storage                     │
+└───────────────▲── PTY bytes, JSON events, API calls ────┘
+                │
+┌───────────────▼──────────── Your system ────────────────┐
+│ bash/zsh/fish/pwsh │ Claude Code (Agent SDK) │ git/Docker│
+│ SSH │ AI models (Claude API, Ollama)                     │
+└─────────────────────────────────────────────────────────┘
+```
+
+Rules:
+- The UI **only draws**. All I/O, parsing, search and heavy work happens in Rust.
+- UI ↔ core communicate **only** through typed Tauri commands and events. Keep a single `ipc` module on each side with shared, versioned types.
+- Never block the UI thread. Never block the PTY reader thread.
+
+### 4.1 PTY loop
+1. Key press in xterm.js → `pty_write` IPC → Rust writes bytes to the PTY.
+2. A dedicated reader thread reads PTY output.
+3. Output is **batched** (flush every ~8 ms or 64 KB, whichever first) and emitted as one event.
+4. UI writes to xterm.js at most once per `requestAnimationFrame`.
+
+### 4.2 Shell integration
+Inject hook scripts (bash, zsh, fish, PowerShell) on spawn **without editing the user's dotfiles** (use env vars + a sourced rc wrapper). Hooks emit:
+- `OSC 133;A` prompt start · `OSC 133;B` input start · `OSC 133;C` command start · `OSC 133;D;<exit>` command end · `OSC 7` cwd.
+The core strips these from display and uses them to build blocks. If markers are missing (custom prompts break them), fall back gracefully to a plain terminal — never break the session.
+
+### 4.3 Block model
+`Block { id, pane_id, command, cwd, started_at, ended_at, exit_code, output_range }` stored in SQLite (FTS5 index on command + output text) for history search and session restore.
+
+### 4.4 Learn engine
+- Parse commands with tree-sitter-bash.
+- Explanations come from a **local SQLite DB** built from `tldr` pages + open-source completion specs (offline, instant).
+- AI features (English → command, error doctor) call the Claude API or a local Ollama model, with cwd, shell and OS as context. Output is **shown, never auto-run**.
+- Danger shield = a rule set checked before Enter is sent to the PTY.
+- Lessons = YAML (steps, expected command, check such as `file_exists` / `exit_code == 0`), verified by listening to block events.
+
+### 4.5 Claude bridge
+- Use the Claude Agent SDK, or spawn `claude -p --output-format stream-json --input-format stream-json`.
+- Parse **line by line** as events arrive; never re-parse the whole log.
+- Map each event type (assistant message, tool_use, tool_result, permission request, usage/cost) to a typed UI component.
+- Before any file edit, create a git checkpoint on a hidden ref (e.g. `refs/lumen/checkpoints/<id>`).
+- Never auto-approve Claude Code permission requests.
+- Version-check the event schema and fail soft (fall back to a plain tab) on unknown formats.
+
+## 5. Tech stack
+
+| Layer | Choice |
+|---|---|
+| App shell | Tauri 2 |
+| Core | Rust (stable), Tokio |
+| PTY | `portable-pty` (Unix PTY + Windows ConPTY) |
+| Terminal rendering | xterm.js + WebGL addon + fit addon |
+| UI | React + TypeScript + Vite |
+| State | Zustand |
+| Styling | Tailwind CSS + Radix UI primitives |
+| Storage | SQLite via `rusqlite` (FTS5) |
+| Parsing | tree-sitter + tree-sitter-bash |
+| Fuzzy search | `nucleo` |
+| SSH | `russh` |
+| Git | `git2` |
+| Diff | `similar` (Myers, O(ND)) |
+| Input editor | CodeMirror 6 |
+| AI | Claude API, Ollama (optional), Claude Agent SDK |
+| Tests | `cargo test`, Vitest + Testing Library, Playwright, `cargo-fuzz` |
+| CI/CD | GitHub Actions (Windows, macOS, Linux) |
+
+Before adding any new dependency, tell me why, its size, and whether it's maintained.
+
+## 6. Repository structure
+
+```
+lumen/
+├── src-tauri/                 # Tauri app: main.rs, IPC registration, tauri.conf.json
+├── crates/
+│   ├── pty/                   # spawn, resize, read/write, batching
+│   ├── shell-integration/     # OSC 133/7 parser, hook injection
+│   ├── blocks/                # block model, history, session restore
+│   ├── storage/               # SQLite schema, migrations, FTS
+│   ├── learn/                 # parser, explain DB, danger rules, lessons
+│   ├── claude-bridge/         # Agent SDK / stream-json process + events
+│   ├── ssh/                   # russh client, host store, SFTP
+│   └── git/                   # status, staging, checkpoints
+├── ui/
+│   └── src/{terminal,blocks,palette,learn,claude,settings,store,ipc}/
+├── shell/                     # bash.sh, zsh.zsh, fish.fish, pwsh.ps1 hooks
+├── lessons/                   # YAML lesson packs
+├── data/                      # scripts that build the explain DB
+├── plugin-sdk/                # TypeScript API for plugin authors
+├── tests/e2e/                 # Playwright
+└── .github/workflows/         # lint, test, build, sign, release
+```
+
+## 7. Engineering conventions
+
+- **Rust:** `cargo fmt`, `cargo clippy -- -D warnings`, no `unwrap()`/`expect()` outside tests; use `thiserror` for library errors, `anyhow` only at app edges. Document every public item.
+- **TypeScript:** `strict: true`, no `any`, ESLint + Prettier. Components small and typed; business logic outside components.
+- **IPC:** every command has typed request/response structs shared via generated TS types (e.g. `ts-rs` or `specta`).
+- **Algorithms:** always choose the most efficient approach. State time and space complexity in a comment for any non-trivial function (search, diff, parsing, batching). Avoid O(n²) on output, history, or blocks.
+- **Memory:** bounded data structures everywhere (ring buffer for scrollback, capped caches, virtualized lists).
+- **Cross-platform:** every feature must work on Windows, macOS and Linux. Use `cfg` gates, never assume `/bin/bash` or `/` paths.
+- **Commits:** small, conventional commits (`feat:`, `fix:`, `perf:`, `test:`). One logical change per commit.
+- **Tests:** every new module ships with tests. Bug fixes ship with a regression test.
+- **Docs:** update `CLAUDE.md` (decisions log section) and `README.md` when architecture or setup changes.
+
+## 8. Performance budgets (enforced in CI)
+
+| Metric | Budget |
+|---|---|
+| Cold start → usable prompt | < 300 ms |
+| Key press → screen | < 10 ms |
+| `cat` of a 100 MB file | no UI freeze |
+| Frame time while scrolling | < 16 ms |
+| Idle memory, one tab | < 80 MB |
+| Installer size | < 20 MB |
+
+## 9. Security and privacy rules
+
+- History, blocks, settings stay local (SQLite). Optional sync must be end-to-end encrypted.
+- No AI call without an explicit user action (Explain / Ask / Fix). Global "AI off" switch.
+- Redact secrets (API keys, tokens, private keys, `.env` values) before any AI call.
+- Input typed at password prompts (`sudo`, ssh) is never stored or sent.
+- SSH keys and API keys live in the OS keychain (`keyring` crate), never plain files.
+- Tauri capabilities: allow-list every IPC command; no generic shell/exec from the UI.
+- Plugins run sandboxed with declared permissions shown at install.
+- Telemetry off unless the user opts in.
+
+## 10. How you (Claude Code) should work on this repo
+
+1. Work **one phase at a time**. Start each phase in plan mode: list files to create/change, risks, and tests. Wait for my approval.
+2. After each step, run `cargo fmt`, `cargo clippy`, `cargo test`, `pnpm lint`, `pnpm test`, and fix everything before moving on.
+3. At the end of each phase: summarise what was built, how to run it, how to test it manually, known limitations, and append a dated entry to the "Decisions log" in `CLAUDE.md`.
+4. If a requirement is ambiguous or a decision is hard to reverse (schema, IPC contract, dependency), ask me first.
+5. Prefer reusing proven libraries over writing complex subsystems (e.g. terminal emulation = xterm.js).
+6. Never weaken security rules or performance budgets to make something work — tell me the trade-off instead.
+
+## 11. Decisions log
+
+- **2026-12-20 — Project created.** Full brief kept as `CLAUDE.md` (overrides the 40-line rule of the parent `trials/` workspace for this project). Rust installed via rustup. Private GitHub repo `lumen` runs CI on Ubuntu, macOS and Windows. Each finished step is committed (conventional commits) and pushed. The approved plan for all phases lives in `docs/PLAN.md`.
