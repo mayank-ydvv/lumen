@@ -1,0 +1,15 @@
+{
+  "name": "lumen",
+  "private": true,
+  "packageManager": "pnpm@12.5.1",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "pnpm --filter @lumen/ui dev",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "format": "pnpm -r format"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}

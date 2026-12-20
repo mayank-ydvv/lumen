@@ -1,0 +1,10 @@
+//! Build script: generates Tauri context and per-command permissions.
+//!
+//! Every app command must be listed here so it gets an `allow-*` permission;
+//! a command is callable from the UI only if `capabilities/` grants it.
+
+fn main() {
+    let manifest = tauri_build::AppManifest::new().commands(&["app_version"]);
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
+        .unwrap_or_else(|err| panic!("tauri build step failed: {err:#}"));
+}
