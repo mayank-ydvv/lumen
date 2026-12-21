@@ -112,6 +112,9 @@ Build and start: `pnpm tauri dev` (or a release build: `pnpm tauri build --no-bu
 6. `cat` a 100 MB file in one tab, then search: the app stays responsive; only the last 2 MB per pane is searched.
 
 ### SSH — needs a real server (not checked natively yet; flow checked in the browser mock)
+No server handy? `cargo run -p lumen-ssh --example echo_server -- 2222` starts a throwaway one on 127.0.0.1:2222
+(user `alice`, password `hunter2`; it prints its key fingerprint, and a restart makes a new key, which is how to
+see step 6). Add host `127.0.0.1`, port `2222`, user `alice`, login Password.
 1. Settings → SSH → New server: name, host, user; pick SSH agent, Key file or Password. A missing host or a
    bad user name shows a warning and isn't saved until fixed.
 2. Connect (or the new-tab menu → SSH → the server). First time: a dialog shows the key fingerprint; compare it

@@ -550,7 +550,10 @@ mod tests {
     #[test]
     fn a_leading_tilde_means_the_home_folder() {
         let home = std::env::home_dir().unwrap();
-        assert_eq!(expand_home(Path::new("~/.ssh/id_ed25519")), home.join(".ssh/id_ed25519"));
+        assert_eq!(
+            expand_home(Path::new("~/.ssh/id_ed25519")),
+            home.join(".ssh/id_ed25519")
+        );
         assert_eq!(expand_home(Path::new("/keys/~id")), Path::new("/keys/~id"));
         assert_eq!(expand_home(Path::new("~user/id")), Path::new("~user/id"));
     }

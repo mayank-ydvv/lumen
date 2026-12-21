@@ -12,7 +12,7 @@ const AUTH_LABELS = { agent: 'SSH agent', key: 'Key file', password: 'Password' 
 type AuthKind = keyof typeof AUTH_LABELS;
 
 const linkButton =
-  'rounded-control px-2 py-1 text-fg-muted transition-colors hover:bg-hover hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent';
+  'rounded-control px-2 py-1 text-fg-muted transition-colors hover:bg-hover hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-accent-glow';
 
 function authFor(kind: AuthKind, current: SshAuth): SshAuth {
   if (kind === 'key')
@@ -215,7 +215,7 @@ export function SshPanel() {
             onClick={() => {
               setSelected(h.id);
             }}
-            className={`rounded-control border px-2.5 py-1 transition-colors ${
+            className={`rounded-control border px-2.5 py-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent-glow ${
               h.id === selected
                 ? 'border-accent bg-accent-soft text-fg'
                 : 'border-line text-fg-muted hover:border-line-strong hover:text-fg'
@@ -227,7 +227,7 @@ export function SshPanel() {
         <button
           type="button"
           onClick={add}
-          className="flex items-center gap-1 rounded-control px-2 py-1 text-fg-muted hover:bg-hover hover:text-fg"
+          className="flex items-center gap-1 rounded-control px-2 py-1 text-fg-muted hover:bg-hover hover:text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent-glow"
         >
           <Plus size={14} aria-hidden /> New server
         </button>
@@ -239,7 +239,7 @@ export function SshPanel() {
               onClick={() => {
                 connect(current);
               }}
-              className="flex items-center gap-1 rounded-control bg-accent px-2.5 py-1 font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-40"
+              className="flex items-center gap-1 rounded-control bg-accent px-2.5 py-1 font-medium text-canvas transition-opacity hover:opacity-90 disabled:opacity-40 outline-none focus-visible:ring-2 focus-visible:ring-accent-glow"
             >
               <Plug size={13} aria-hidden /> Connect
             </button>
@@ -249,7 +249,7 @@ export function SshPanel() {
               onClick={() => {
                 remove(current.id);
               }}
-              className="flex items-center gap-1 rounded-control px-2 py-1 text-fg-faint hover:bg-hover hover:text-danger"
+              className="flex items-center gap-1 rounded-control px-2 py-1 text-fg-faint hover:bg-hover hover:text-danger outline-none focus-visible:ring-2 focus-visible:ring-accent-glow"
             >
               <Trash2 size={14} aria-hidden /> Delete
             </button>

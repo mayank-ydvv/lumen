@@ -69,3 +69,16 @@ parallel before the first terminal opens.
 2. Split xterm's WebGL addon out of the startup bundle and attach it after the first prompt.
 3. Show the window only after the first paint (no white frame), and check how much is WebKit process launch
    (outside our control) with Instruments.
+
+
+## 2026-12-21: Phase 1C (same Mac, release build)
+
+| Metric | Budget | Measured | Status |
+|---|---|---|---|
+| Installer size (`.dmg`) | < 20 MB | **5.2 MB** (app bundle 11.3 MB; +1.7 MB mostly russh + ring crypto, keyring, global shortcut) | ✅ |
+| Launch → first shell running | < 300 ms | **426–532 ms** warm via `open` (5 runs after a cold first run of 1,478 ms), 3-tab session restored | ❌ over budget (unchanged lever list above) |
+| UI bundle | — | 908 KB JS (258 KB gzip) at startup; addon-search 32 KB, addon-image 56 KB and settings 66 KB load on demand | — |
+| PTY throughput with the search mirror | no slowdown | 207–227 MB/s vs 188 MB/s before; mirror skipped 0 of 1,602 batches | ✅ |
+
+Startup is ~50 ms slower than 1B's 410–470 ms at the top end; the extra work at launch is one more IPC call
+(saved SSH hosts, in parallel) and a larger binary. Not profiled yet: the Phase 6 perf pass owns startup.
