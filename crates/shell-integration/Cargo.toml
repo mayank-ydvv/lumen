@@ -12,6 +12,7 @@ specta.workspace = true
 
 [dev-dependencies]
 criterion.workspace = true
+portable-pty.workspace = true
 
 [[bench]]
 name = "parser"

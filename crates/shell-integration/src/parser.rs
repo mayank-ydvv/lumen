@@ -266,7 +266,7 @@ impl Parser {
                 "B" => Some(EventKind::InputStart),
                 "C" => Some(EventKind::CommandStart {
                     command: value("cmd=").or_else(|| value("cmdline_url=")),
-                    truncated: self.truncated,
+                    truncated: self.truncated || fields.contains(&"t=1"),
                 }),
                 "D" => Some(EventKind::CommandEnd {
                     exit: fields.get(1).and_then(|f| f.parse().ok()),

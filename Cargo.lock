@@ -2716,6 +2716,7 @@ name = "lumen-shell-integration"
 version = "0.1.0"
 dependencies = [
  "criterion",
+ "portable-pty",
  "serde",
  "specta",
 ]
