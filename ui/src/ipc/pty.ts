@@ -1,0 +1,58 @@
+// Terminal-pane IPC. Hides the channel plumbing from components.
+import { Channel } from '@tauri-apps/api/core';
+import { commands, events, type PtyInput } from './bindings';
+
+export type { PtyInput };
+
+/** Raw output arrives as an ArrayBuffer; older transports may deliver a byte array. */
+type RawOutput = ArrayBuffer | number[];
+
+function toBytes(data: RawOutput): Uint8Array {
+  return data instanceof ArrayBuffer ? new Uint8Array(data) : Uint8Array.from(data);
+}
+
+/**
+ * Starts the default shell in a new pane of `cols` × `rows` cells. `onOutput` receives
+ * every output batch in order. Resolves to the pane id.
+ */
+export async function spawnPane(
+  cols: number,
+  rows: number,
+  onOutput: (data: Uint8Array) => void,
+): Promise<number> {
+  const output = new Channel<RawOutput>((data) => {
+    onOutput(toBytes(data));
+  });
+  return commands.ptySpawn({ cols, rows, output: output.toJSON() });
+}
+
+export async function writePane(pane: number, input: PtyInput): Promise<void> {
+  await commands.ptyWrite(pane, input);
+}
+
+export async function resizePane(pane: number, cols: number, rows: number): Promise<void> {
+  await commands.ptyResize(pane, cols, rows);
+}
+
+export async function ackPane(pane: number, bytes: number): Promise<void> {
+  await commands.ptyAck(pane, bytes);
+}
+
+export async function killPane(pane: number): Promise<void> {
+  await commands.ptyKill(pane);
+}
+
+/** Calls `cb` when the pane's process exits. Resolves to an unsubscribe function. */
+export async function onPaneExit(
+  pane: number,
+  cb: (code: number | null) => void,
+): Promise<() => void> {
+  return events.ptyExited.listen((event) => {
+    if (event.payload.pane === pane) cb(event.payload.code);
+  });
+}
+
+/** Turns an xterm `onBinary` string (one char per byte) into bytes. */
+export function binaryStringToBytes(data: string): number[] {
+  return Array.from(data, (ch) => ch.charCodeAt(0) & 0xff);
+}

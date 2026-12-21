@@ -118,6 +118,10 @@ ui/src/{terminal,blocks,palette,learn,claude,settings,store,ipc}/   shell/ lesso
 - **Manual checklist:** vim, htop/top, less, `git log --graph --color`, Unicode/emoji, Ctrl+C, resize, on each OS.
 
 ## Phase 1B: Tabs, panes, settings, restore
+- **Visual design first (requested 2026-12-21: "I don't want it to look like a basic terminal"):** before
+  building the 1B screens, design Lumen's look and get your OK on it: window chrome / custom title bar, tab bar,
+  pane dividers, colour system, typography, icons, empty and focus states. Later phases (blocks, palette, Learn,
+  Claude panel) reuse this design system.
 - **Store (`ui/src/store/layout.ts` + pure `layout/tree.ts`):**
   - `Tab { id, title, root: PaneNode }`, where `PaneNode = Leaf { paneId, profileId } | Split { dir, ratio, a, b }`.
   - Operations: split, close (collapses into the sibling), resize, zoom, directional focus (O(n) rectangle walk).

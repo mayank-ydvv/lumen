@@ -16,3 +16,13 @@ export async function fetchAppVersion(): Promise<AppVersion> {
   }
   return version;
 }
+
+/** Readable message from anything a command rejects with (IpcError objects included). */
+export function errorMessage(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === 'object' && err !== null && 'message' in err) {
+    const { message } = err;
+    if (typeof message === 'string') return message;
+  }
+  return String(err);
+}

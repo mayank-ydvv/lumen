@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { fetchAppVersion } from '../ipc';
+import { errorMessage, fetchAppVersion } from '../ipc';
 
 type VersionState =
   | { status: 'loading' }
@@ -20,7 +20,7 @@ export const useAppStore = create<AppStore>()((set) => ({
       set({ version: { status: 'ready', version } });
     } catch (err) {
       set({
-        version: { status: 'error', message: err instanceof Error ? err.message : String(err) },
+        version: { status: 'error', message: errorMessage(err) },
       });
     }
   },

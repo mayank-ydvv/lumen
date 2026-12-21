@@ -147,6 +147,27 @@ fn kill_ends_a_long_running_child() {
     assert!(manager.is_empty());
 }
 
+#[test]
+fn ctrl_c_interrupts_the_foreground_program() {
+    #[cfg(unix)]
+    let cmd = ShellCommand::new("sleep").arg("30");
+    #[cfg(windows)]
+    let cmd = ShellCommand::new("ping.exe")
+        .arg("-n")
+        .arg("30")
+        .arg("127.0.0.1");
+
+    let manager = PtyManager::new();
+    let (sink, exit) = sink();
+    let id = manager.spawn(&opts(cmd), |_| sink).unwrap();
+    std::thread::sleep(Duration::from_millis(300));
+    manager.write(id, b"\x03").unwrap();
+    let code = exit.recv_timeout(Duration::from_secs(5));
+    assert!(code.is_ok(), "Ctrl+C did not end the program");
+    #[cfg(unix)]
+    assert_eq!(code.unwrap(), None, "expected an exit by signal (SIGINT)");
+}
+
 #[cfg(unix)]
 #[test]
 fn kill_all_also_ends_background_grandchildren() {

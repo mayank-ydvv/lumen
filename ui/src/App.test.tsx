@@ -5,6 +5,7 @@ import { commands } from './ipc/bindings';
 import { useAppStore } from './store/appStore';
 
 vi.mock('./ipc/bindings', () => ({ commands: { appVersion: vi.fn() } }));
+vi.mock('./terminal/TerminalPane', () => ({ TerminalPane: () => <div>terminal pane</div> }));
 const appVersion = vi.mocked(commands.appVersion);
 
 describe('App', () => {
@@ -13,10 +14,11 @@ describe('App', () => {
     appVersion.mockReset();
   });
 
-  it('shows the version fetched over IPC', async () => {
+  it('opens the terminal once the core answers with a matching IPC schema', async () => {
     appVersion.mockResolvedValue({ version: '0.1.0', ipcSchema: 1 });
     render(<App />);
-    expect(await screen.findByText('Lumen v0.1.0')).toBeInTheDocument();
+    expect(await screen.findByText('terminal pane')).toBeInTheDocument();
+    expect(screen.getByRole('main', { name: 'Lumen v0.1.0' })).toBeInTheDocument();
   });
 
   it('shows an error when the IPC schema does not match', async () => {

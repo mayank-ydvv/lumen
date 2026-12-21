@@ -1,0 +1,82 @@
+/**
+ * Batches PTY output so xterm.js is written at most once per animation frame, and acks
+ * the bytes back to the core after xterm has parsed them (flow control).
+ */
+
+export interface WriteSchedulerDeps {
+  /** Writes to the terminal; calls `done` once the data is parsed. */
+  write: (data: Uint8Array, done: () => void) => void;
+  /** Reports parsed bytes to the core. */
+  ack: (bytes: number) => void;
+  /** Runs `cb` before the next frame (see {@link nextFrame}). */
+  requestFrame: (cb: () => void) => void;
+}
+
+/**
+ * Joins chunks into one buffer. O(total bytes) time and one allocation; a single chunk
+ * is returned as is.
+ */
+export function concatChunks(chunks: readonly Uint8Array[], total: number): Uint8Array {
+  if (chunks.length === 1 && chunks[0]) return chunks[0];
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
+/**
+ * `requestAnimationFrame` while the window is visible. Hidden windows get no animation
+ * frames, so fall back to a timer there; otherwise a minimised Lumen would stop
+ * acking and stall long-running commands.
+ */
+export function nextFrame(cb: () => void): void {
+  if (document.hidden) {
+    setTimeout(cb, 16);
+  } else {
+    requestAnimationFrame(() => {
+      cb();
+    });
+  }
+}
+
+export class WriteScheduler {
+  private chunks: Uint8Array[] = [];
+  private queuedBytes = 0;
+  private scheduled = false;
+  private disposed = false;
+
+  constructor(private readonly deps: WriteSchedulerDeps) {}
+
+  /** Queues output; the first chunk of a frame schedules the flush. O(1). */
+  push(chunk: Uint8Array): void {
+    if (this.disposed || chunk.byteLength === 0) return;
+    this.chunks.push(chunk);
+    this.queuedBytes += chunk.byteLength;
+    if (!this.scheduled) {
+      this.scheduled = true;
+      this.deps.requestFrame(() => {
+        this.flush();
+      });
+    }
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.chunks = [];
+    this.queuedBytes = 0;
+  }
+
+  private flush(): void {
+    this.scheduled = false;
+    if (this.disposed || this.queuedBytes === 0) return;
+    const data = concatChunks(this.chunks, this.queuedBytes);
+    this.chunks = [];
+    this.queuedBytes = 0;
+    this.deps.write(data, () => {
+      this.deps.ack(data.byteLength);
+    });
+  }
+}
