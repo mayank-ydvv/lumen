@@ -25,6 +25,7 @@ struct Syntax {
     interrupt_fails: bool,
 }
 
+#[cfg(unix)]
 const POSIX: Syntax = Syntax {
     fail1: "false",
     fail3: "sh -c 'exit 3'",
@@ -35,6 +36,7 @@ const POSIX: Syntax = Syntax {
     interrupt_fails: true,
 };
 
+#[cfg(unix)]
 const FISH: Syntax = Syntax {
     set_venv: "set -gx VIRTUAL_ENV /tmp/lumen-venv",
     ..POSIX
@@ -330,8 +332,9 @@ fn exercise(sh: &mut Shell, syntax: &Syntax, home: &Path) {
     let text = text.unwrap();
     assert!(
         truncated && text.len() <= 1200 && long.starts_with(&text),
-        "{} chars",
-        text.len()
+        "truncated: {truncated}, {} chars: {:?}",
+        text.len(),
+        text.get(..60).unwrap_or(&text)
     );
 
     let ev = sh.run(syntax.forge);
@@ -389,6 +392,9 @@ fn zsh_with_a_theme_that_sets_the_prompt_each_time() {
         return skip("zsh");
     };
     let home = temp_home("zsh");
+    // Ubuntu's /etc/zsh/zshrc runs compinit, which stops to ask about the runner's folders;
+    // setting this in the user's .zshenv also checks that the shim still loads that file.
+    std::fs::write(home.join(".zshenv"), "skip_global_compinit=1\n").unwrap();
     std::fs::write(
         home.join(".zshrc"),
         "theme() { PS1='theme %# ' }\nprecmd_functions+=(theme)\nHISTSIZE=100\nSAVEHIST=100\n",

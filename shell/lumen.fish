@@ -31,12 +31,12 @@ function __lumen_preexec --on-event fish_preexec
         __lumen_osc '133;C' ''
         return
     end
-    set -l enc (string escape --style=url -- "$cmd")
     set -l t ''
-    if test (string length -- "$enc") -gt 3600
-        set enc (string sub -l 3600 -- "$enc" | string replace -r '%[0-9A-Fa-f]?$' '')
+    if test (string length -- "$cmd") -gt 1200
+        set cmd (string sub -l 1200 -- "$cmd" | string collect)
         set t ';t=1'
     end
+    set -l enc (string escape --style=url -- "$cmd" | string collect)
     __lumen_osc '133;C' ";cmd=$enc$t"
 end
 
