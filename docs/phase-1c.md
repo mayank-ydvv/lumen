@@ -1,0 +1,50 @@
+# Phase 1C: build order and decisions
+
+Expands the Phase 1C section of `docs/PLAN.md`. Started 2026-12-21 without a plan review, at your request ("start the
+next phase, don't wait for my approval"); anything hard to reverse goes to `docs/QUESTIONS.md` instead of being
+decided silently.
+
+## Order (each step: checks, commit, push, CI)
+1. **Action registry** (`ui/src/palette/registry.ts`): every shortcut action plus each new feature registers
+   `{ id, title, category, keybinding?, when?, run }`. The palette UI comes in Phase 3.
+2. **Find in pane:** `@xterm/addon-search` (regex, case, whole word) with a find bar (Cmd/Ctrl+F, Enter / Shift+Enter,
+   Esc). The addon is imported on first use so startup doesn't pay for it.
+3. **Paste warning:** catch paste before xterm's handler. Multi-line paste opens a dialog with a preview and Paste /
+   Paste as one line / Cancel. Text goes through `term.paste()` so bracketed paste still wraps it. `ESC[201~` inside
+   pasted text is stripped so it can't end the bracket early.
+4. **Links:**
+   - URLs: `@xterm/addon-web-links`, loaded on first use. Opening needs Cmd/Ctrl+click and goes through Lumen's own
+     `open_url` command, which allows only `http`/`https`. The opener plugin's permissions are **not** given to the
+     webview.
+   - Paths (`path:line:col`): a custom link provider. The `fs_stat` check runs on hover only, off the UI thread, with
+     a timeout. It never touches UNC/network paths (`\\host\…`, `//host/…`), because on Windows that would send your
+     credentials to that host.
+   - Actions: open file, reveal folder, "cd here". `cd` quoting is shell-aware, with injection tests (`$()`,
+     backticks, quotes, newlines; control characters rejected). "cd here" is off while a full-screen program (alt
+     buffer) runs.
+5. **Broadcast input:** a per-tab toggle. `pty_write_many(panes, data)` is one IPC call, and a banner shows that
+   broadcast is on.
+6. **Inline images:** `@xterm/addon-image` (Sixel + iTerm IIP), loaded on first use, with a capped storage limit.
+   Kitty graphics stays a separate sub-plan (the addon has no Kitty support).
+7. **Notifications stub:** the `CommandFinished { pane, duration, exit }` type and `tauri-plugin-notification`,
+   wired up in Phase 2/3 once blocks know when commands end.
+8. **Quake window:**
+   - Created lazily the first time the global hotkey is pressed.
+   - **Off by default**, because Ctrl+` is VS Code's and Cursor's terminal toggle and a global shortcut takes it from
+     every app.
+   - The main-window lifecycle (quit hold, `kill_all`) is scoped to the `main` label.
+   - The quake window has no session saver, so it never overwrites the main window's session.
+9. **Search across tabs:** a Rust per-pane mirror (`vte`, ANSI stripped, alt screen skipped, capped bytes per pane)
+   on its own thread behind a bounded queue, never on the reader or batcher threads. `cat_bench` is re-run against
+   the 188 MB/s baseline. A result jumps to the pane, then addon-search finds the exact row; mirror line numbers won't
+   match xterm's rows after `\r` or reflow.
+10. **SSH**, a sub-phase with its own review:
+    - Built on `russh` + `russh-sftp` + `keyring`, with tests against an in-process `russh` server and keyring's mock
+      store (no Remote Login, no Keychain prompts).
+    - known_hosts uses trust on first use. A changed host key is a hard stop.
+    - Restored SSH panes come back disconnected, with a Reconnect action.
+    - The "use system ssh" option runs `ssh host` in a PTY.
+
+## Budgets
+Re-run `coldstart.sh` and the installer size after each step that adds a dependency. Cold start is already over
+budget (`docs/perf.md`), so new addons load on first use, not at startup.

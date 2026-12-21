@@ -1,0 +1,106 @@
+/**
+ * The action registry: every command Lumen can run, with its title, category and current
+ * shortcut. Shortcuts, menus and (from Phase 3) the command palette all run actions
+ * through here, so each feature is reachable by name.
+ */
+import {
+  ACTION_IDS,
+  ACTIONS,
+  formatChord,
+  type Action,
+  type ActionId,
+  type Keymap,
+} from '../keys/keymap';
+import { useTabs } from '../store/tabs';
+import { useUi } from '../store/ui';
+import type { Os } from '../platform';
+
+/** Runs an action. Actions that don't apply right now (no tab, one pane) do nothing. */
+export function runAction(action: Action): void {
+  const ws = useTabs.getState();
+  switch (action.type) {
+    case 'newTab':
+      ws.add();
+      break;
+    case 'closePane': {
+      const tab = ws.tabs.find((t) => t.id === ws.activeId);
+      if (tab) ws.closePane(tab.focusedPaneId);
+      break;
+    }
+    case 'nextTab':
+      ws.cycle(1);
+      break;
+    case 'prevTab':
+      ws.cycle(-1);
+      break;
+    case 'selectTab':
+      ws.activateIndex(action.index);
+      break;
+    case 'splitRight':
+      ws.split('row');
+      break;
+    case 'splitDown':
+      ws.split('column');
+      break;
+    case 'focusPane':
+      ws.focusDirection(action.dir);
+      break;
+    case 'toggleZoom':
+      ws.toggleZoom();
+      break;
+    case 'openSettings':
+      useUi.getState().setSettingsOpen(!useUi.getState().settingsOpen);
+      break;
+  }
+}
+
+/** Whether an action would do something now (for greying out palette entries). */
+export function isAvailable(action: Action): boolean {
+  const ws = useTabs.getState();
+  const tab = ws.tabs.find((t) => t.id === ws.activeId);
+  switch (action.type) {
+    case 'closePane':
+    case 'splitRight':
+    case 'splitDown':
+      return tab !== undefined;
+    case 'toggleZoom':
+    case 'focusPane':
+      return tab?.root.kind === 'split';
+    case 'nextTab':
+    case 'prevTab':
+      return ws.tabs.length > 1;
+    case 'selectTab':
+      return action.index < ws.tabs.length;
+    case 'newTab':
+    case 'openSettings':
+      return true;
+  }
+}
+
+export interface PaletteEntry {
+  id: ActionId;
+  title: string;
+  category: string;
+  /** First shortcut, formatted for this OS. */
+  shortcut?: string;
+  run: () => void;
+}
+
+/** All actions with their current shortcut. O(actions + bindings). */
+export function paletteEntries(keymap: Keymap, os: Os): PaletteEntry[] {
+  const firstChord = new Map<ActionId, string>();
+  for (const [chord, id] of keymap) if (!firstChord.has(id)) firstChord.set(id, chord);
+  return ACTION_IDS.map((id) => {
+    const { label, group, action } = ACTIONS[id];
+    const chord = firstChord.get(id);
+    return {
+      id,
+      title: label,
+      category: group,
+      ...(chord === undefined ? {} : { shortcut: formatChord(chord, os) }),
+      run: () => {
+        runAction(action);
+      },
+    };
+  });
+}

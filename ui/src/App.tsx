@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { TitleBar } from './chrome/TitleBar';
 import { applyTheme } from './design/applyTheme';
-import { matchKey, type Action } from './keys/keymap';
+import { matchKey } from './keys/keymap';
+import { runAction } from './palette/registry';
 import { PaneGrid } from './layout/PaneGrid';
 import { loadSession, onQuitRequested } from './ipc';
 import { restoreSession, saveAndQuit, startAutosave } from './session/saver';
@@ -11,44 +12,6 @@ import { useSettings } from './store/settings';
 import { useTabs } from './store/tabs';
 import { useUi } from './store/ui';
 import { BenchOverlay } from './terminal/BenchOverlay';
-
-function runAction(action: Action): void {
-  const ws = useTabs.getState();
-  switch (action.type) {
-    case 'newTab':
-      ws.add();
-      break;
-    case 'closePane': {
-      const tab = ws.tabs.find((t) => t.id === ws.activeId);
-      if (tab) ws.closePane(tab.focusedPaneId);
-      break;
-    }
-    case 'nextTab':
-      ws.cycle(1);
-      break;
-    case 'prevTab':
-      ws.cycle(-1);
-      break;
-    case 'selectTab':
-      ws.activateIndex(action.index);
-      break;
-    case 'splitRight':
-      ws.split('row');
-      break;
-    case 'splitDown':
-      ws.split('column');
-      break;
-    case 'focusPane':
-      ws.focusDirection(action.dir);
-      break;
-    case 'toggleZoom':
-      ws.toggleZoom();
-      break;
-    case 'openSettings':
-      useUi.getState().setSettingsOpen(!useUi.getState().settingsOpen);
-      break;
-  }
-}
 
 /** App-wide shortcuts, handled before xterm sees the key. */
 function useShortcuts(): void {
