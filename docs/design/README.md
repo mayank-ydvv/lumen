@@ -34,3 +34,16 @@ everything turns off under `prefers-reduced-motion`.
 ## Designing without the Rust core
 `VITE_LUMEN_MOCK_CORE=1 pnpm --filter @lumen/ui exec vite --port 1421` runs the UI in a browser against a toy
 in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release build.
+
+## Screens (Phase 1B)
+| File | What |
+|---|---|
+| `1b-01-chrome-dark.jpg` | Window chrome, tab bar, terminal panel |
+| `1b-02-tabs-mock.jpg` | Several tabs, hover and active states |
+| `1b-03-splits-mock.jpg` | Split panes; inactive panes dimmed |
+| `1b-04-settings-appearance.jpg` | Settings sheet: theme gallery, font, size |
+| `1b-05-pane-menu.jpg` | Right-click menu on a pane, with its shortcuts |
+| `1b-06-profiles.jpg` | Profiles editor with live preview |
+| `1b-07-shell-picker.jpg` | "New tab with…" picker beside `+` |
+| `1b-08-session-restored.jpg` | Restored panes (browser mock) |
+| `1b-09-native-restore.jpg` | Restored split in the real app: folders and output back, under a "restored" divider |

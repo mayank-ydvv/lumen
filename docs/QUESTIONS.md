@@ -35,3 +35,15 @@ The plan has translucent windows (`window-vibrancy`). The trade-offs I found:
 **Meanwhile:** the setting exists in storage (`opacity`, `blur`), but the UI doesn't show it, because a control that
 doesn't work would be worse. **Need from you:** ship it as "needs relaunch" with `macOSPrivateApi` (I'd measure
 memory with it on/off first), or drop it until after Phase 6.
+
+## 6. Phase 1B choices to confirm (made while you were away)
+All easy to change; say the word.
+- **Tab shortcuts on Windows/Linux:** Alt+1…9 to switch tabs, Ctrl+Shift+T/W/D/E for tab/close/split. (Ctrl+T etc.
+  would steal keys from shells and editors like readline and nano.)
+- **Session restore is on by default** and keeps the last 1,000 lines per pane. Closing the last tab yourself starts
+  fresh next time; quitting the app restores. It stores output on disk in the app's database (local only).
+  Want a lower line count, or restore off by default for privacy?
+- **Cold start is over budget:** 410–470 ms from launch to a running shell (budget: 300 ms to a usable prompt).
+  Levers are in `docs/perf.md`; I plan to profile and fix it in the Phase 6 perf pass rather than now. Tell me if
+  you'd rather I stop and do it first.
+- **Look:** the design in `docs/design/` (dark chrome, warm amber accent, JetBrains Mono). Tell me what to change.

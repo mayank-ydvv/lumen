@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { TitleBar } from './chrome/TitleBar';
 import { applyTheme } from './design/applyTheme';
 import { matchKey, type Action } from './keys/keymap';
 import { PaneGrid } from './layout/PaneGrid';
-import { onQuitRequested } from './ipc';
+import { loadSession, onQuitRequested } from './ipc';
 import { restoreSession, saveAndQuit, startAutosave } from './session/saver';
-import { SettingsDialog } from './settings/SettingsDialog';
 import { useAppStore } from './store/appStore';
 import { useProfiles } from './store/profiles';
 import { useSettings } from './store/settings';
@@ -124,7 +123,7 @@ function Workspace({ version }: { version: string }) {
           </div>
         ))}
       </main>
-      <SettingsDialog />
+      <SettingsHost />
       <BenchOverlay />
     </div>
   );
@@ -143,8 +142,10 @@ export function App() {
   useEffect(() => {
     void loadVersion();
     // Terminals open with the saved look, so wait for it (a failed load means defaults).
+    // The saved session loads alongside, so restoring adds no round trip.
+    const session = loadSession();
     void Promise.allSettled([useSettings.getState().load(), useProfiles.getState().load()])
-      .then(() => restoreSession()) // needs the "restore session" setting
+      .then(() => restoreSession(session)) // needs the "restore session" setting
       .finally(() => {
         setSettingsReady(true);
       });
@@ -166,4 +167,27 @@ export function App() {
       )}
     </main>
   );
+}
+
+/** The settings sheet is loaded on first open (and fetched when idle), keeping it out of
+ * the code parsed at startup. */
+const SettingsDialog = lazy(() =>
+  import('./settings/SettingsDialog').then((m) => ({ default: m.SettingsDialog })),
+);
+
+function SettingsHost() {
+  const open = useUi((s) => s.settingsOpen);
+  const [wanted, setWanted] = useState(false);
+  if (open && !wanted) setWanted(true);
+  useEffect(() => {
+    const timer = setTimeout(() => void import('./settings/SettingsDialog'), 3000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
+  return wanted ? (
+    <Suspense fallback={null}>
+      <SettingsDialog />
+    </Suspense>
+  ) : null;
 }

@@ -45,3 +45,27 @@ release build in CI (Phase 6). Either way, WebView2 alone is over the 80 MB budg
 
 How measured: throughput with `cargo run --release -p lumen-pty --example cat_bench -- <file>`; batcher with
 `cargo bench -p lumen-pty`; memory with the steps above.
+
+
+## 2026-12-21: Phase 1B (same Mac, release build)
+
+| Metric | Budget | Measured | Status |
+|---|---|---|---|
+| Installer size (`.dmg`) | < 20 MB | **3.5 MB** (app bundle 7.5 MB; +1.2 MB from bundled SQLite, fonts, Radix) | ✅ |
+| Launch → first shell running | < 300 ms to a usable prompt | **410–470 ms** warm via `open` (5 runs after the first; first run 820 ms with a cold disk). Run directly (no LaunchServices): 340–470 ms. Includes restoring a 2-pane session | ❌ over budget |
+| Session save, serialize | < 16 ms frame | **≈4 ms** per pane of 1,000 coloured lines; only panes whose output changed are re-serialized, each in its own task | ✅ |
+| UI bundle | — | 864 KB JS (246 KB gzip) at startup + 65 KB settings sheet loaded on demand | — |
+
+Measured as time from launch until the first shell process exists (`pgrep`), so it excludes the shell's own
+startup and the first paint. Phase 1A only measured the part after the webview loaded (177 ms), so this is the first
+end-to-end number, not a regression we can attribute.
+
+**Already done in 1B:** the settings sheet is lazy-loaded, and settings, profiles and the saved session load in
+parallel before the first terminal opens.
+
+**Levers left (Phase 6 perf pass, profile first):**
+1. Open the first terminal before settings arrive (default look, then restyle). Saves one IPC round trip, but risks a
+   visible flash of the default theme.
+2. Split xterm's WebGL addon out of the startup bundle and attach it after the first prompt.
+3. Show the window only after the first paint (no white frame), and check how much is WebKit process launch
+   (outside our control) with Instruments.

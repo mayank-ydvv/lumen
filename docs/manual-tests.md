@@ -30,3 +30,20 @@ Build and start: `pnpm tauri dev` (or a release build: `pnpm tauri build --no-bu
 4. Expected: the window keeps responding (you can scroll and type while it runs); frame p95 stays near 16.7 ms;
    `time` reports a few seconds.
 5. Type a few characters at an idle prompt: echo p95 should be under 10 ms.
+
+## Phase 1B: tabs, splits, settings, profiles, session restore
+1. Cmd+T (Ctrl+Shift+T on Windows/Linux) opens tabs; Cmd+1…9 (Alt+1…9) switches; × or middle-click closes.
+2. Cmd+D / Cmd+Shift+D split (Ctrl+Shift+D / E); drag a divider; Cmd+Option+arrows (Ctrl+Shift+arrows) move
+   focus; Cmd+Shift+Enter (Ctrl+Shift+Enter) zooms a pane.
+3. Right-click a pane: the menu lists split/zoom/close with the current shortcuts.
+4. Cmd+, opens Settings: pick a theme and font size; every pane changes at once. Rebind a shortcut, try a
+   conflicting one (Replace / Cancel), then reset.
+5. The chevron beside `+` lists your shells and profiles. Create a profile with another theme in Settings → Profiles,
+   open a tab with it: only that tab uses the theme. A split of it uses the same profile.
+6. Make four panes, `cd` somewhere different in each and print something, then quit with Cmd+Q (or close the
+   window). Relaunch: same tabs and splits, each pane in its folder, with its output above a "restored" line.
+7. Quit while `vim` or `htop` runs, relaunch: the restored pane is a normal shell (mouse clicks don't print junk).
+8. Close the last tab with × and relaunch: a fresh single tab (closing everything on purpose forgets the session).
+9. Turn off Settings → Terminal → "Restore previous session", quit, relaunch: fresh start.
+10. Windows: restored panes open in your home folder (Windows has no reliable way to read another process's
+    current folder; Phase 1C's shell integration will report it).

@@ -9,6 +9,7 @@ vi.mock('./ipc/bindings', () => ({
     appVersion: vi.fn(),
     settingsGet: vi.fn(() => Promise.reject(new Error('no db'))),
     profilesGet: vi.fn(() => Promise.resolve([])),
+    sessionLoad: vi.fn(() => Promise.resolve(null)),
   },
   events: { quitRequested: { listen: () => Promise.resolve(() => undefined) } },
 }));

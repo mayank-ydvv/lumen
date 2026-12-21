@@ -10,6 +10,7 @@ import {
   loadSession,
   storeSession,
   type SavedPane,
+  type SavedSession,
 } from '../ipc';
 import { leaves } from '../layout/tree';
 import { flushSettings, useSettings } from '../store/settings';
@@ -81,14 +82,19 @@ export function saveSession(): Promise<void> {
 /**
  * Rebuilds the last session's tabs and queues each pane's output and folder for when
  * its terminal opens. Returns false (start fresh) if restore is off or nothing usable is saved.
+ * `saved` may already be loading (started alongside the settings, to save a round trip at
+ * startup); it is used only once the settings say restore is on.
  */
-export async function restoreSession(): Promise<boolean> {
+export async function restoreSession(
+  saved: Promise<SavedSession | null> = loadSession(),
+): Promise<boolean> {
+  saved.catch(() => undefined); // handled below, or not needed
   if (!useSettings.getState().settings.restoreSession) return false;
   try {
-    const saved = await loadSession();
-    const state = saved && restoreLayout(saved.layout);
-    if (!saved || !state) return false;
-    for (const pane of saved.panes) {
+    const session = await saved;
+    const state = session && restoreLayout(session.layout);
+    if (!session || !state) return false;
+    for (const pane of session.panes) {
       if (pane.paneId in state.panes) {
         pendingRestores.set(pane.paneId, { scrollback: pane.scrollback, cwd: pane.cwd });
       }
