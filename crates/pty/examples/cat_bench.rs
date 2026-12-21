@@ -20,6 +20,8 @@ struct Counter {
     batches: AtomicUsize,
     largest: AtomicUsize,
     manager: OnceLock<(Arc<PtyManager>, u32)>,
+    /// Cursor queries (`ESC[6n`, sent by Windows `ConPTY` at start) seen before the pane id was known.
+    unanswered: AtomicUsize,
     done: Mutex<Option<Sender<()>>>,
 }
 
@@ -28,8 +30,14 @@ impl OutputSink for Counter {
         self.bytes.fetch_add(data.len(), Ordering::Relaxed);
         self.batches.fetch_add(1, Ordering::Relaxed);
         self.largest.fetch_max(data.len(), Ordering::Relaxed);
+        let queries = data.windows(4).filter(|w| *w == b"\x1b[6n").count();
         if let Some((manager, pane)) = self.manager.get() {
             let _ = manager.ack(*pane, data.len());
+            for _ in 0..queries {
+                let _ = manager.write(*pane, b"\x1b[1;1R");
+            }
+        } else {
+            self.unanswered.fetch_add(queries, Ordering::Relaxed);
         }
     }
     fn on_exit(&self, _code: Option<u32>) {
@@ -55,6 +63,7 @@ fn main() {
         batches: AtomicUsize::new(0),
         largest: AtomicUsize::new(0),
         manager: OnceLock::new(),
+        unanswered: AtomicUsize::new(0),
         done: Mutex::new(Some(tx)),
     });
     let opts = SpawnOptions {
@@ -68,6 +77,9 @@ fn main() {
     let sink = Arc::clone(&counter);
     let pane = manager.spawn(&opts, |_| sink).expect("spawn");
     let _ = counter.manager.set((Arc::clone(&manager), pane));
+    for _ in 0..counter.unanswered.swap(0, Ordering::Relaxed) {
+        let _ = manager.write(pane, b"\x1b[1;1R");
+    }
     rx.recv().expect("exit");
     let secs = start.elapsed().as_secs_f64();
     let bytes = counter.bytes.load(Ordering::Relaxed);

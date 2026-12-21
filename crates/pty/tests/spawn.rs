@@ -1,12 +1,10 @@
 //! Integration tests: real child processes in real pseudo-terminals.
 #![allow(missing_docs, clippy::unwrap_used)]
 
-use lumen_pty::{OutputSink, PtyManager, ShellCommand, SpawnOptions};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use lumen_pty::{OutputSink, PaneId, PtyManager, ShellCommand, SpawnOptions};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
-#[cfg(unix)]
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 #[derive(Default)]
 struct Collect {
@@ -25,43 +23,108 @@ impl OutputSink for Collect {
     }
 }
 
-fn sink() -> (Arc<Collect>, Receiver<Option<u32>>) {
-    let (tx, rx) = channel();
-    let sink = Arc::new(Collect::default());
-    *sink.exit.lock().unwrap() = Some(tx);
-    (sink, rx)
+/// Windows `ConPTY` asks the terminal for the cursor position (`ESC[6n`) when it starts and
+/// holds the child until it gets an answer. In the app xterm.js answers; here the test does.
+const CURSOR_QUERY: &str = "\x1b[6n";
+const CURSOR_REPLY: &[u8] = b"\x1b[1;1R";
+
+/// A spawned pane plus the test's side of the terminal conversation.
+struct Pane<'a> {
+    manager: &'a PtyManager,
+    id: PaneId,
+    sink: Arc<Collect>,
+    exit: Receiver<Option<u32>>,
+    answered: usize,
 }
 
-fn opts(command: ShellCommand) -> SpawnOptions {
-    SpawnOptions {
+fn start(manager: &PtyManager, command: ShellCommand) -> Pane<'_> {
+    let (tx, exit) = channel();
+    let sink = Arc::new(Collect::default());
+    *sink.exit.lock().unwrap() = Some(tx);
+    let opts = SpawnOptions {
         command,
         cwd: None,
         env: vec![],
         cols: 80,
         rows: 24,
+    };
+    let for_spawn = Arc::clone(&sink);
+    let id = manager.spawn(&opts, |_| for_spawn).unwrap();
+    Pane {
+        manager,
+        id,
+        sink,
+        exit,
+        answered: 0,
     }
 }
 
-fn text(sink: &Collect) -> String {
-    String::from_utf8_lossy(&sink.out.lock().unwrap()).into_owned()
-}
+impl Pane<'_> {
+    fn text(&self) -> String {
+        String::from_utf8_lossy(&self.sink.out.lock().unwrap()).into_owned()
+    }
 
-#[cfg(unix)]
-fn wait_for_text(sink: &Collect, needle: &str, timeout: Duration) -> bool {
-    let end = Instant::now() + timeout;
-    while Instant::now() < end {
-        if text(sink).contains(needle) {
-            return true;
+    fn answer_queries(&mut self) {
+        let asked = self.text().matches(CURSOR_QUERY).count();
+        while self.answered < asked {
+            let _ = self.manager.write(self.id, CURSOR_REPLY);
+            self.answered += 1;
         }
-        std::thread::sleep(Duration::from_millis(20));
     }
-    false
+
+    /// Lets the child run for `time`, answering terminal queries meanwhile.
+    fn pump(&mut self, time: Duration) {
+        let end = Instant::now() + time;
+        while Instant::now() < end {
+            self.answer_queries();
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// Waits for the exit report (the exit code, `None` for a signal).
+    fn wait_exit(&mut self, timeout: Duration) -> Result<Option<u32>, &'static str> {
+        let end = Instant::now() + timeout;
+        while Instant::now() < end {
+            self.answer_queries();
+            match self.exit.recv_timeout(Duration::from_millis(10)) {
+                Ok(code) => return Ok(code),
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => return Err("sink dropped"),
+            }
+        }
+        Err("no exit report")
+    }
+
+    #[cfg(unix)]
+    fn wait_for_text(&mut self, needle: &str, timeout: Duration) -> bool {
+        let end = Instant::now() + timeout;
+        while Instant::now() < end {
+            if self.text().contains(needle) {
+                return true;
+            }
+            self.pump(Duration::from_millis(20));
+        }
+        false
+    }
 }
 
 #[cfg(unix)]
 fn sh(script: &str) -> ShellCommand {
     ShellCommand::new("sh").arg("-c").arg(script)
 }
+
+fn long_running() -> ShellCommand {
+    #[cfg(unix)]
+    let cmd = ShellCommand::new("sleep").arg("30");
+    #[cfg(windows)]
+    let cmd = ShellCommand::new("ping.exe")
+        .arg("-n")
+        .arg("30")
+        .arg("127.0.0.1");
+    cmd
+}
+
+const EXIT_TIMEOUT: Duration = Duration::from_secs(10);
 
 #[test]
 fn runs_a_command_and_reports_output_and_exit_code() {
@@ -73,13 +136,12 @@ fn runs_a_command_and_reports_output_and_exit_code() {
         .arg("echo hello-lumen");
 
     let manager = PtyManager::new();
-    let (sink, exit) = sink();
-    manager.spawn(&opts(cmd), |_| sink.clone()).unwrap();
-    let code = exit.recv_timeout(Duration::from_secs(10)).unwrap();
+    let mut pane = start(&manager, cmd);
+    let code = pane.wait_exit(EXIT_TIMEOUT).unwrap();
     assert!(
-        text(&sink).contains("hello-lumen"),
+        pane.text().contains("hello-lumen"),
         "output: {:?}",
-        text(&sink)
+        pane.text()
     );
     assert_eq!(code, Some(0));
 }
@@ -92,9 +154,8 @@ fn passes_exit_codes_through() {
     let cmd = ShellCommand::new("cmd.exe").arg("/C").arg("exit 3");
 
     let manager = PtyManager::new();
-    let (sink, exit) = sink();
-    manager.spawn(&opts(cmd), |_| sink).unwrap();
-    assert_eq!(exit.recv_timeout(Duration::from_secs(10)).unwrap(), Some(3));
+    let mut pane = start(&manager, cmd);
+    assert_eq!(pane.wait_exit(EXIT_TIMEOUT), Ok(Some(3)));
 }
 
 #[test]
@@ -107,14 +168,14 @@ fn input_reaches_the_child() {
         .arg("set /p line= & call echo got-%line%");
 
     let manager = PtyManager::new();
-    let (sink, exit) = sink();
-    let id = manager.spawn(&opts(cmd), |_| sink.clone()).unwrap();
-    manager.write(id, b"ping\r").unwrap();
-    exit.recv_timeout(Duration::from_secs(10)).unwrap();
+    let mut pane = start(&manager, cmd);
+    pane.pump(Duration::from_millis(300));
+    manager.write(pane.id, b"ping\r").unwrap();
+    pane.wait_exit(EXIT_TIMEOUT).unwrap();
     assert!(
-        text(&sink).contains("got-ping"),
+        pane.text().contains("got-ping"),
         "output: {:?}",
-        text(&sink)
+        pane.text()
     );
 }
 
@@ -122,53 +183,32 @@ fn input_reaches_the_child() {
 #[test]
 fn resize_is_seen_by_the_child() {
     let manager = PtyManager::new();
-    let (sink, exit) = sink();
-    let id = manager
-        .spawn(&opts(sh("sleep 0.5; stty size")), |_| sink.clone())
-        .unwrap();
-    manager.resize(id, 100, 30).unwrap();
-    exit.recv_timeout(Duration::from_secs(10)).unwrap();
-    assert!(text(&sink).contains("30 100"), "output: {:?}", text(&sink));
+    let mut pane = start(&manager, sh("sleep 0.5; stty size"));
+    manager.resize(pane.id, 100, 30).unwrap();
+    pane.wait_exit(EXIT_TIMEOUT).unwrap();
+    assert!(pane.text().contains("30 100"), "output: {:?}", pane.text());
 }
 
 #[test]
 fn kill_ends_a_long_running_child() {
-    #[cfg(unix)]
-    let cmd = ShellCommand::new("sleep").arg("30");
-    #[cfg(windows)]
-    let cmd = ShellCommand::new("ping.exe")
-        .arg("-n")
-        .arg("30")
-        .arg("127.0.0.1");
-
     let manager = PtyManager::new();
-    let (sink, exit) = sink();
-    let id = manager.spawn(&opts(cmd), |_| sink).unwrap();
-    std::thread::sleep(Duration::from_millis(300));
-    manager.kill(id).unwrap();
-    assert!(exit.recv_timeout(Duration::from_secs(5)).is_ok());
+    let mut pane = start(&manager, long_running());
+    pane.pump(Duration::from_millis(300));
+    manager.kill(pane.id).unwrap();
+    pane.wait_exit(Duration::from_secs(5)).unwrap();
     assert!(manager.is_empty());
 }
 
 #[test]
 fn ctrl_c_interrupts_the_foreground_program() {
-    #[cfg(unix)]
-    let cmd = ShellCommand::new("sleep").arg("30");
-    #[cfg(windows)]
-    let cmd = ShellCommand::new("ping.exe")
-        .arg("-n")
-        .arg("30")
-        .arg("127.0.0.1");
-
     let manager = PtyManager::new();
-    let (sink, exit) = sink();
-    let id = manager.spawn(&opts(cmd), |_| sink).unwrap();
-    std::thread::sleep(Duration::from_millis(300));
-    manager.write(id, b"\x03").unwrap();
-    let code = exit.recv_timeout(Duration::from_secs(5));
+    let mut pane = start(&manager, long_running());
+    pane.pump(Duration::from_millis(500));
+    manager.write(pane.id, b"\x03").unwrap();
+    let code = pane.wait_exit(Duration::from_secs(5));
     assert!(code.is_ok(), "Ctrl+C did not end the program");
     #[cfg(unix)]
-    assert_eq!(code.unwrap(), None, "expected an exit by signal (SIGINT)");
+    assert_eq!(code, Ok(None), "expected an exit by signal (SIGINT)");
 }
 
 #[cfg(unix)]
@@ -178,13 +218,10 @@ fn kill_all_also_ends_background_grandchildren() {
     use nix::unistd::Pid;
 
     let manager = PtyManager::new();
-    let (sink, _exit) = sink();
-    manager
-        .spawn(&opts(sh("sleep 30 & echo pid=$!; wait")), |_| sink.clone())
-        .unwrap();
-    assert!(wait_for_text(&sink, "pid=", Duration::from_secs(5)));
-    std::thread::sleep(Duration::from_millis(100));
-    let out = text(&sink);
+    let mut pane = start(&manager, sh("sleep 30 & echo pid=$!; wait"));
+    assert!(pane.wait_for_text("pid=", Duration::from_secs(5)));
+    pane.pump(Duration::from_millis(100));
+    let out = pane.text();
     let pid: i32 = out
         .split("pid=")
         .nth(1)
