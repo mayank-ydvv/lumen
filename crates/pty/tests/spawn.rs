@@ -4,7 +4,9 @@
 use lumen_pty::{OutputSink, PtyManager, ShellCommand, SpawnOptions};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(unix)]
+use std::time::Instant;
 
 #[derive(Default)]
 struct Collect {
@@ -44,6 +46,7 @@ fn text(sink: &Collect) -> String {
     String::from_utf8_lossy(&sink.out.lock().unwrap()).into_owned()
 }
 
+#[cfg(unix)]
 fn wait_for_text(sink: &Collect, needle: &str, timeout: Duration) -> bool {
     let end = Instant::now() + timeout;
     while Instant::now() < end {
