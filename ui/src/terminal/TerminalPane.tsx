@@ -3,6 +3,7 @@ import '@xterm/xterm/css/xterm.css';
 import { paneLook, useProfiles } from '../store/profiles';
 import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
+import { useUi } from '../store/ui';
 import { openSessions, pendingRestores } from './registry';
 import { TerminalSession } from './session';
 
@@ -52,6 +53,9 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
         onExit: (code) => {
           if (code === 0) closePane(paneId);
           else updatePane(paneId, { exitCode: code });
+        },
+        onRiskyPaste: (text) => {
+          useUi.getState().setPendingPaste({ paneId, text });
         },
       },
       { profile: launchProfile ?? null, cwd: restore?.cwd ?? null },

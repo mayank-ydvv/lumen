@@ -19,6 +19,9 @@ interface UiStore {
   findRequest: number;
   openFind: (paneId: string) => void;
   closeFind: () => void;
+  /** A multi-line paste waiting for the user's choice. */
+  pendingPaste: { paneId: string; text: string } | null;
+  setPendingPaste: (paste: { paneId: string; text: string } | null) => void;
 }
 
 export const useUi = create<UiStore>()((set) => ({
@@ -26,6 +29,10 @@ export const useUi = create<UiStore>()((set) => ({
   settingsSection: 'appearance',
   recordingKeys: false,
   findPane: null,
+  pendingPaste: null,
+  setPendingPaste: (pendingPaste) => {
+    set({ pendingPaste });
+  },
   findRequest: 0,
   openFind: (findPane) => {
     set((s) => ({ findPane, findRequest: s.findRequest + 1 }));

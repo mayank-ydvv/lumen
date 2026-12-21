@@ -3,6 +3,7 @@ import { TitleBar } from './chrome/TitleBar';
 import { applyTheme } from './design/applyTheme';
 import { matchKey } from './keys/keymap';
 import { runAction } from './palette/registry';
+import { PasteDialog } from './terminal/PasteDialog';
 import { PaneGrid } from './layout/PaneGrid';
 import { loadSession, onQuitRequested } from './ipc';
 import { restoreSession, saveAndQuit, startAutosave } from './session/saver';
@@ -18,7 +19,8 @@ function useShortcuts(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const ui = useUi.getState();
-      if (ui.recordingKeys) return; // the shortcut editor wants this key
+      // The shortcut editor wants this key; a paste question must be answered first.
+      if (ui.recordingKeys || ui.pendingPaste) return;
       const action = matchKey(e, useSettings.getState().keymap);
       if (!action) return;
       // Behind the settings sheet only its own toggle works, so Cmd+W can't close a hidden pane.
@@ -87,6 +89,7 @@ function Workspace({ version }: { version: string }) {
         ))}
       </main>
       <SettingsHost />
+      <PasteDialog />
       <BenchOverlay />
     </div>
   );

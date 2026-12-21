@@ -18,6 +18,7 @@ import {
 } from '../ipc/pty';
 import type { Theme } from '../themes/types';
 import { findDecorations, type FindOptions, type FindResults } from './find';
+import { needsPasteWarning, sanitizePaste } from './paste';
 import { fontStack, lookOptions, RESIZE_DEBOUNCE_MS, terminalOptions } from './config';
 import { bench } from './frameStats';
 import { debounce, GridSize } from './resize';
@@ -34,6 +35,8 @@ export interface SessionEvents {
   onStart?: (shell: string) => void;
   /** The shell exited (`null` = killed by a signal). */
   onExit?: (code: number | null) => void;
+  /** A paste would run several commands at once: ask, then call `paste` (or not). */
+  onRiskyPaste?: (text: string) => void;
 }
 
 /** Waits for the font so xterm measures the right cell size. */
@@ -138,6 +141,12 @@ export class TerminalSession {
     });
   }
 
+  /** Pastes text as the user would (bracketed when the program asked for it). */
+  paste(text: string): void {
+    this.term.paste(sanitizePaste(text));
+    this.term.focus();
+  }
+
   /** Finds `query` in this pane's output, highlighting every match; `backwards` for Shift+Enter.
    * Returns whether there is a match. */
   async find(query: string, options: FindOptions, backwards = false): Promise<boolean> {
@@ -207,6 +216,26 @@ export class TerminalSession {
     const title = term.onTitleChange((t) => this.events.onTitle?.(t));
     this.cleanups.push(() => {
       title.dispose();
+    });
+
+    // Runs before xterm's own paste handler (capture phase on an ancestor).
+    const onPaste = (e: ClipboardEvent) => {
+      const text = e.clipboardData?.getData('text/plain');
+      if (!text) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const clean = sanitizePaste(text);
+      const ctx = {
+        bracketed: term.modes.bracketedPasteMode,
+        altScreen: term.buffer.active.type === 'alternate',
+      };
+      if (this.events.onRiskyPaste && needsPasteWarning(clean, ctx))
+        this.events.onRiskyPaste(clean);
+      else this.paste(clean);
+    };
+    this.container.addEventListener('paste', onPaste, { capture: true });
+    this.cleanups.push(() => {
+      this.container.removeEventListener('paste', onPaste, { capture: true });
     });
 
     const observer = new ResizeObserver(this.onContainerResize);
