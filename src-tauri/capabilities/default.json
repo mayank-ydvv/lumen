@@ -42,6 +42,8 @@
     "allow-ssh-open",
     "allow-ssh-answer",
     "allow-ssh-forget-host-key",
-    "allow-ssh-forget-secrets"
+    "allow-ssh-forget-secrets",
+    "allow-history-search",
+    "allow-block-output"
   ]
 }

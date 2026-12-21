@@ -20,7 +20,7 @@ pub mod shells;
 pub use backend::{Fed, OutputFeed, PaneBackend};
 pub use error::{PtyError, Result};
 pub use lumen_shell_integration::{EventKind, ShellEvent, Trust};
-pub use manager::PtyManager;
+pub use manager::{ObserverFactory, PaneObserver, PtyManager};
 pub use mirror::{Hit, MatchOptions, MirrorHub};
 pub use session::{Output, OutputSink, PtySession, SpawnOptions, start_output};
 pub use shell::{ShellCommand, default_shell};

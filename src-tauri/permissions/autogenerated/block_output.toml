@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-block-output"
+description = "Enables the block_output command without any pre-configured scope."
+commands.allow = ["block_output"]
+
+[[permission]]
+identifier = "deny-block-output"
+description = "Denies the block_output command without any pre-configured scope."
+commands.deny = ["block_output"]

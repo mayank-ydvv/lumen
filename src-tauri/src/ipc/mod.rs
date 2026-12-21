@@ -6,6 +6,7 @@
 //! Schema 3: pane output messages are framed (see [`pty::frame`]) and carry shell events.
 
 pub mod fonts;
+pub mod history;
 pub mod lifecycle;
 pub mod links;
 pub mod pty;
@@ -104,6 +105,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             ssh::ssh_answer,
             ssh::ssh_forget_host_key,
             ssh::ssh_forget_secrets,
+            history::history_search,
+            history::block_output,
         ])
         .events(collect_events![
             pty::PtyExited,

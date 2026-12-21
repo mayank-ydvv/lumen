@@ -28,6 +28,30 @@ const MIGRATIONS: &[&str] = &[
          scrollback TEXT NOT NULL DEFAULT '',
          PRIMARY KEY (session_id, pane_id)
      );",
+    // v2: command history (blocks) with full-text search over command and output.
+    "CREATE TABLE blocks (
+         id          INTEGER PRIMARY KEY,
+         command     TEXT NOT NULL,
+         cwd         TEXT,
+         started_at  INTEGER NOT NULL,
+         ended_at    INTEGER NOT NULL,
+         exit_code   INTEGER,
+         output      TEXT NOT NULL DEFAULT '',
+         output_len  INTEGER NOT NULL DEFAULT 0,
+         output_size INTEGER NOT NULL DEFAULT 0
+     );
+     CREATE INDEX blocks_cwd ON blocks (cwd, id);
+     CREATE VIRTUAL TABLE blocks_fts USING fts5 (
+         command, output, content = 'blocks', content_rowid = 'id'
+     );
+     CREATE TRIGGER blocks_ai AFTER INSERT ON blocks BEGIN
+         INSERT INTO blocks_fts (rowid, command, output)
+         VALUES (new.id, new.command, new.output);
+     END;
+     CREATE TRIGGER blocks_ad AFTER DELETE ON blocks BEGIN
+         INSERT INTO blocks_fts (blocks_fts, rowid, command, output)
+         VALUES ('delete', old.id, old.command, old.output);
+     END;",
 ];
 
 /// Newest schema version this build can read and write.

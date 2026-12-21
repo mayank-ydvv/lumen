@@ -207,6 +207,21 @@ export const commands = {
 	 * Never.
 	 */
 	sshForgetSecrets: (hostId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("ssh_forget_secrets", { hostId }, options),
+	/**
+	 * Searches the command history; everything stays on this machine.
+	 * 
+	 * # Errors
+	 * Fails on an over-long query or a database error.
+	 */
+	historySearch: (request: HistoryRequest_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<HistoryPage_Serialize>("history_search", { request }, options),
+	/**
+	 * The saved output of a command: its plain text, with the middle left out when it was
+	 * longer than 32 KB. `null` once the command has been pruned from history.
+	 * 
+	 * # Errors
+	 * Fails on a database error.
+	 */
+	blockOutput: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("block_output", { id }, options),
 };
 
 /** Events */
@@ -330,6 +345,104 @@ path: string } |
 { kind: "context"; 
 /**  Name or path of the virtualenv / conda env; `None` when none is active. */
 venv: string | null };
+
+/**  Which commands to include by exit status. */
+export type ExitStatus = 
+/**  All of them. */
+"any" | 
+/**  Exit status 0. */
+"succeeded" | 
+/**  A known non-zero exit status. */
+"failed";
+
+/**  A finished command. */
+export type HistoryItem = HistoryItem_Serialize | HistoryItem_Deserialize;
+
+/**  A finished command. */
+export type HistoryItem_Deserialize = {
+	/**  Id for [`block_output`]. */
+	id: number,
+	/**  The command line. */
+	command: string,
+	/**  The folder it ran in, when known. */
+	cwd?: string | null,
+	/**  Start, in Unix milliseconds. */
+	startedAt: number | null,
+	/**  End, in Unix milliseconds. */
+	endedAt: number | null,
+	/**  Exit status, when known. */
+	exitCode?: number | null,
+	/**  Bytes of output the command printed (only the first and last 16 KB are saved). */
+	outputSize: number | null,
+};
+
+/**  A finished command. */
+export type HistoryItem_Serialize = {
+	/**  Id for [`block_output`]. */
+	id: number,
+	/**  The command line. */
+	command: string,
+	/**  The folder it ran in, when known. */
+	cwd: string | null,
+	/**  Start, in Unix milliseconds. */
+	startedAt: number | null,
+	/**  End, in Unix milliseconds. */
+	endedAt: number | null,
+	/**  Exit status, when known. */
+	exitCode: number | null,
+	/**  Bytes of output the command printed (only the first and last 16 KB are saved). */
+	outputSize: number | null,
+};
+
+/**  One page of results, newest first. */
+export type HistoryPage = HistoryPage_Serialize | HistoryPage_Deserialize;
+
+/**  One page of results, newest first. */
+export type HistoryPage_Deserialize = {
+	/**  The commands. */
+	items: HistoryItem_Deserialize[],
+	/**  Pass as `before` for the next page; `null` when this was the last. */
+	next?: number | null,
+};
+
+/**  One page of results, newest first. */
+export type HistoryPage_Serialize = {
+	/**  The commands. */
+	items: HistoryItem_Serialize[],
+	/**  Pass as `before` for the next page; `null` when this was the last. */
+	next: number | null,
+};
+
+/**  A history search. */
+export type HistoryRequest = HistoryRequest_Serialize | HistoryRequest_Deserialize;
+
+/**  A history search. */
+export type HistoryRequest_Deserialize = {
+	/**  Words to find in the command or its output (the last one as a prefix); empty for all. */
+	query: string,
+	/**  Only commands run in this folder. */
+	cwd?: string | null,
+	/**  Only these exit statuses. */
+	exit: ExitStatus,
+	/**  The `next` of the previous page, to continue; `null` for the newest. */
+	before?: number | null,
+	/**  Page size, at most 200. */
+	limit: number,
+};
+
+/**  A history search. */
+export type HistoryRequest_Serialize = {
+	/**  Words to find in the command or its output (the last one as a prefix); empty for all. */
+	query: string,
+	/**  Only commands run in this folder. */
+	cwd: string | null,
+	/**  Only these exit statuses. */
+	exit: ExitStatus,
+	/**  The `next` of the previous page, to continue; `null` for the newest. */
+	before: number | null,
+	/**  Page size, at most 200. */
+	limit: number,
+};
 
 /**  Error returned by any command: a stable machine-readable `code` plus a message. */
 export type IpcError = {

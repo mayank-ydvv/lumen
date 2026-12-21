@@ -4,6 +4,7 @@
 //! stored as JSON documents whose shape the app owns (new fields need no migration);
 //! the schema itself is versioned with `PRAGMA user_version`.
 
+mod history;
 mod migrations;
 
 use rusqlite::{Connection, OptionalExtension, params};
@@ -15,6 +16,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// Name of this crate as published in `Cargo.toml`, used in logs and diagnostics.
 pub const CRATE_NAME: &str = env!("CARGO_PKG_NAME");
 
+pub use history::{BlockRow, ExitFilter, HistoryQuery, NewBlock};
 pub use migrations::SCHEMA_VERSION;
 
 /// Storage failures.

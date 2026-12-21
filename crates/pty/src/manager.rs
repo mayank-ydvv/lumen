@@ -22,7 +22,20 @@ pub struct PtyManager {
     next_id: AtomicU32,
     sessions: Mutex<HashMap<PaneId, Arc<dyn PaneBackend>>>,
     mirrors: MirrorHub,
+    observers: Mutex<Option<Arc<ObserverFactory>>>,
 }
+
+/// Sees one pane's parsed output on its batcher thread: every batch, in order, never
+/// dropped (unlike the search mirror). Must be quick; it runs on the output hot path.
+pub trait PaneObserver: Send {
+    /// A batch, after markers were parsed out.
+    fn output(&mut self, out: &Output);
+    /// The pane's process exited; no more output follows.
+    fn exited(&mut self);
+}
+
+/// Makes the observer for a new pane, or `None` to leave it unobserved.
+pub type ObserverFactory = dyn Fn(PaneId) -> Option<Box<dyn PaneObserver>> + Send + Sync;
 
 impl std::fmt::Debug for PtyManager {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -38,27 +51,33 @@ struct Integrated {
     pane: PaneId,
     inner: Arc<dyn OutputSink>,
     mirrors: MirrorHub,
-    /// Only the pane's batcher thread calls `on_output`, so this lock is never contended.
-    parser: Mutex<Parser>,
+    /// Only the pane's batcher thread uses this, so the lock is never contended.
+    state: Mutex<(Parser, Option<Box<dyn PaneObserver>>)>,
 }
 
 impl OutputSink for Integrated {
     /// O(n) in the batch (see [`Parser::feed`]).
     fn on_output(&self, out: Output) {
-        let parsed = self
-            .parser
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .feed(out.data);
-        self.mirrors.feed(self.pane, &parsed.data);
-        self.inner.on_output(Output {
+        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let (parser, observer) = &mut *state;
+        let parsed = parser.feed(out.data);
+        let out = Output {
             data: parsed.data,
             events: parsed.events,
             consumed: out.consumed,
-        });
+        };
+        if let Some(observer) = observer {
+            observer.output(&out);
+        }
+        drop(state);
+        self.mirrors.feed(self.pane, &out.data);
+        self.inner.on_output(out);
     }
 
     fn on_exit(&self, code: Option<u32>) {
+        if let Some(observer) = &mut self.state.lock().unwrap_or_else(PoisonError::into_inner).1 {
+            observer.exited();
+        }
         self.inner.on_exit(code);
     }
 }
@@ -68,6 +87,14 @@ impl PtyManager {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Sets what observes panes started from now on (the history recorder).
+    pub fn set_observers(&self, factory: Arc<ObserverFactory>) {
+        *self
+            .observers
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(factory);
     }
 
     /// Starts a new pane and returns its id. `make_sink` receives the new pane's id and
@@ -107,7 +134,7 @@ impl PtyManager {
             pane: id,
             inner: make_sink(id),
             mirrors: self.mirrors.clone(),
-            parser: Mutex::new(Parser::new(trust)),
+            state: Mutex::new((Parser::new(trust), self.observer(id))),
         });
         self.mirrors.open(id);
         match start(id, sink) {
@@ -214,6 +241,15 @@ impl PtyManager {
             .get(&id)
             .cloned()
             .ok_or(PtyError::UnknownPane(id))
+    }
+
+    fn observer(&self, id: PaneId) -> Option<Box<dyn PaneObserver>> {
+        let factory = self
+            .observers
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        factory.and_then(|make| make(id))
     }
 
     fn map(&self) -> MutexGuard<'_, HashMap<PaneId, Arc<dyn PaneBackend>>> {

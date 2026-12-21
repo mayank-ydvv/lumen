@@ -2667,6 +2667,7 @@ dependencies = [
  "fontdb",
  "keyring",
  "keyring-core",
+ "lumen-blocks",
  "lumen-pty",
  "lumen-shell-integration",
  "lumen-ssh",
@@ -2687,6 +2688,11 @@ dependencies = [
 [[package]]
 name = "lumen-blocks"
 version = "0.1.0"
+dependencies = [
+ "lumen-pty",
+ "lumen-storage",
+ "vte",
+]
 
 [[package]]
 name = "lumen-claude-bridge"
@@ -2739,6 +2745,7 @@ dependencies = [
 name = "lumen-storage"
 version = "0.1.0"
 dependencies = [
+ "criterion",
  "rusqlite",
  "serde",
  "serde_json",
