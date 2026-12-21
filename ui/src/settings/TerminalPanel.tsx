@@ -1,3 +1,5 @@
+import type { QuakeHotkey } from '../ipc/bindings';
+import { OS } from '../platform';
 import { useSettings } from '../store/settings';
 import { Row, Section, Select, Switch } from './controls';
 
@@ -5,6 +7,13 @@ const SCROLLBACK = [1_000, 5_000, 10_000, 50_000, 100_000].map((n) => ({
   value: String(n),
   label: `${n.toLocaleString('en-US')} lines`,
 }));
+
+const QUAKE: readonly { value: QuakeHotkey; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'ctrlBackquote', label: 'Ctrl+`' },
+  { value: 'altSpace', label: OS === 'macos' ? '⌥ Space' : 'Alt+Space' },
+  { value: 'f12', label: 'F12' },
+];
 
 export function TerminalPanel() {
   const settings = useSettings((s) => s.settings);
@@ -23,6 +32,22 @@ export function TerminalPanel() {
             width="w-40"
             onChange={(v) => {
               update({ scrollback: Number(v) });
+            }}
+          />
+        </Row>
+      </Section>
+      <Section title="Drop-down terminal">
+        <Row
+          label="Hotkey"
+          hint="Slides a terminal down from the top of the screen from any app, and hides it again. The key stops working in other apps while this is on."
+        >
+          <Select
+            label="Drop-down hotkey"
+            value={settings.quakeHotkey}
+            options={QUAKE}
+            width="w-40"
+            onChange={(v) => {
+              update({ quakeHotkey: v as QuakeHotkey });
             }}
           />
         </Row>

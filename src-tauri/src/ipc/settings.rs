@@ -83,6 +83,24 @@ pub struct Settings {
     pub default_profile: Option<String>,
     /// Reopen the last tabs, panes and scrollback on launch.
     pub restore_session: bool,
+    /// Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
+    /// key from every other app.
+    pub quake_hotkey: QuakeHotkey,
+}
+
+/// Hotkeys offered for the drop-down terminal.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum QuakeHotkey {
+    /// No drop-down terminal.
+    #[default]
+    Off,
+    /// Ctrl+Backquote (Windows Terminal style; VS Code uses it too).
+    CtrlBackquote,
+    /// Alt/Option+Space.
+    AltSpace,
+    /// F12 (Guake's default).
+    F12,
 }
 
 impl Default for Settings {
@@ -101,6 +119,7 @@ impl Default for Settings {
             keybindings: Vec::new(),
             default_profile: None,
             restore_session: true,
+            quake_hotkey: QuakeHotkey::Off,
         }
     }
 }
@@ -168,6 +187,16 @@ pub struct SavedSession {
 
 const SETTINGS_KEY: &str = "settings";
 
+/// The saved drop-down hotkey, read once at startup; `Off` if nothing usable is stored.
+#[must_use]
+pub fn stored_quake_hotkey(store: &Store) -> QuakeHotkey {
+    store
+        .get::<Settings>(SETTINGS_KEY)
+        .ok()
+        .flatten()
+        .map_or(QuakeHotkey::Off, |s| s.quake_hotkey)
+}
+
 /// Upper bound on scrollback lines per pane, so memory stays bounded whatever is stored.
 pub const MAX_SCROLLBACK: u32 = 100_000;
 
@@ -226,10 +255,14 @@ pub async fn settings_get(store: State<'_, Arc<Store>>) -> Result<Settings, IpcE
 /// Fails if the database cannot be written.
 #[tauri::command]
 pub async fn settings_set(
+    app: tauri::AppHandle,
     store: State<'_, Arc<Store>>,
     settings: Settings,
 ) -> Result<(), IpcError> {
-    blocking(&store, move |s| s.put(SETTINGS_KEY, &settings.clamped())).await
+    let hotkey = settings.quake_hotkey;
+    blocking(&store, move |s| s.put(SETTINGS_KEY, &settings.clamped())).await?;
+    crate::quake::set_hotkey(&app, hotkey);
+    Ok(())
 }
 
 /// All profiles in the user's order.

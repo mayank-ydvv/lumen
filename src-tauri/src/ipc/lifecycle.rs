@@ -36,7 +36,7 @@ pub fn hold_for_save(app: &AppHandle) -> bool {
     if !app.state::<QuitState>().should_hold() {
         return false;
     }
-    if QuitRequested.emit(app).is_err() {
+    if QuitRequested.emit_to(app, "main").is_err() {
         return false; // no UI to save anything: just quit
     }
     let app = app.clone();

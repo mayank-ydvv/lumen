@@ -1,6 +1,7 @@
 import { Settings2 } from 'lucide-react';
 import { OS } from '../platform';
 import { useUi } from '../store/ui';
+import { WINDOW_KIND } from '../windowKind';
 import { TabStrip } from './TabStrip';
 import { WindowControls } from './WindowControls';
 
@@ -11,7 +12,8 @@ import { WindowControls } from './WindowControls';
  * controls; Linux keeps native decorations above this bar.
  */
 export function TitleBar() {
-  const leftInset = OS === 'macos' ? 'pl-[78px]' : 'pl-2';
+  // The drop-down window has no title-bar buttons to make room for.
+  const leftInset = OS === 'macos' && WINDOW_KIND === 'main' ? 'pl-[78px]' : 'pl-2';
   return (
     <header
       data-tauri-drag-region
@@ -33,7 +35,7 @@ export function TitleBar() {
       >
         <Settings2 size={15} aria-hidden />
       </button>
-      {OS === 'windows' && <WindowControls />}
+      {OS === 'windows' && WINDOW_KIND === 'main' && <WindowControls />}
     </header>
   );
 }

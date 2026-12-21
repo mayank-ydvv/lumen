@@ -91,3 +91,13 @@ Build and start: `pnpm tauri dev` (or a release build: `pnpm tauri build --no-bu
 2. Print many images: memory stays bounded — the oldest ones become placeholders (32 MB of pixels per pane).
 3. Sixel output (`chafa -f sixels`, `img2sixel`) is not shown yet (see QUESTIONS 8).
 4. Images aren't brought back by session restore (only text is).
+
+### Drop-down (quake) terminal — needs a real keyboard (not checked natively yet)
+1. Settings → Terminal → Drop-down terminal → Hotkey: F12 (or Ctrl+`, ⌥Space).
+2. From any app, press it: a borderless terminal slides in across the top 40% of the screen under the
+   pointer (work area, so not under the menu bar), above other windows and on every Space.
+3. Press it again, or click another app: it hides. Its shells keep running; the next press shows them.
+4. Closing its last tab hides it and leaves a fresh tab ready.
+5. Quit Lumen and relaunch: the main window's tabs are restored; the drop-down's never are.
+6. Set the hotkey back to Off: the key works normally in other apps again.
+7. Linux on Wayland: global hotkeys may not work (X11 only in the plugin).

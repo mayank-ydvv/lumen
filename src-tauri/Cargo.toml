@@ -23,6 +23,7 @@ specta.workspace = true
 specta-typescript.workspace = true
 tauri.workspace = true
 tauri-specta.workspace = true
+tauri-plugin-global-shortcut.workspace = true
 tokio.workspace = true
 url.workspace = true
 

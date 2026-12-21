@@ -13,6 +13,8 @@ import { useProfiles } from './store/profiles';
 import { useSettings } from './store/settings';
 import { useTabs } from './store/tabs';
 import { useUi } from './store/ui';
+import { WINDOW_KIND } from './windowKind';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { BenchOverlay } from './terminal/BenchOverlay';
 
 /** App-wide shortcuts, handled before xterm sees the key. */
@@ -48,12 +50,18 @@ function useTabLifecycle(): void {
     if (!opened.current) {
       opened.current = true;
       if (count === 0) useTabs.getState().add();
+    } else if (count === 0 && WINDOW_KIND === 'quake') {
+      // The drop-down hides with a fresh tab ready for next time.
+      useTabs.getState().add();
+      void getCurrentWindow().hide();
     } else if (count === 0) {
       void saveAndQuit(); // with no tabs, saving clears the session
     }
   }, [count]);
 
   useEffect(() => {
+    // Only the main window owns the saved session.
+    if (WINDOW_KIND === 'quake') return;
     const stop = startAutosave();
     const off = onQuitRequested(() => void saveAndQuit());
     return () => {
@@ -111,7 +119,7 @@ export function App() {
     void loadVersion();
     // Terminals open with the saved look, so wait for it (a failed load means defaults).
     // The saved session loads alongside, so restoring adds no round trip.
-    const session = loadSession();
+    const session = WINDOW_KIND === 'main' ? loadSession() : Promise.resolve(null);
     void Promise.allSettled([useSettings.getState().load(), useProfiles.getState().load()])
       .then(() => restoreSession(session)) // needs the "restore session" setting
       .finally(() => {

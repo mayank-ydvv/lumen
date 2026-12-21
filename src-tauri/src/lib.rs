@@ -1,6 +1,7 @@
 //! Lumen desktop app: builds the Tauri application and registers the typed IPC layer.
 
 pub mod ipc;
+pub mod quake;
 
 use lumen_pty::PtyManager;
 use lumen_storage::Store;
@@ -37,6 +38,11 @@ pub fn run() -> anyhow::Result<()> {
     let app = tauri::Builder::default()
         .manage(PtyManager::new())
         .manage(ipc::lifecycle::QuitState::default())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(quake::on_shortcut)
+                .build(),
+        )
         .invoke_handler(ipc.invoke_handler())
         .on_menu_event(|app, event| {
             if event.id() == ipc::lifecycle::QUIT_MENU_ID {
@@ -45,21 +51,34 @@ pub fn run() -> anyhow::Result<()> {
         })
         .setup(move |app| {
             ipc.mount_events(app)?;
-            app.manage(Arc::new(open_store(app)?));
+            let store = Arc::new(open_store(app)?);
+            quake::set_hotkey(app.handle(), ipc::settings::stored_quake_hotkey(&store));
+            app.manage(store);
             #[cfg(target_os = "macos")]
             app.set_menu(ipc::lifecycle::app_menu(app.handle())?)?;
             Ok(())
         })
-        .on_window_event(|window, event| match event {
-            // Give the UI a moment to save the session before the window goes.
-            WindowEvent::CloseRequested { api, .. } => {
-                if ipc::lifecycle::hold_for_save(window.app_handle()) {
+        .on_window_event(|window, event| {
+            let quake = window.label() == quake::LABEL;
+            match event {
+                // The drop-down only hides; its shells live until Lumen quits.
+                WindowEvent::CloseRequested { api, .. } if quake => {
                     api.prevent_close();
+                    let _ = window.hide();
                 }
+                WindowEvent::Focused(false) if quake => {
+                    let _ = window.hide();
+                }
+                // Give the UI a moment to save the session before the main window goes.
+                WindowEvent::CloseRequested { api, .. } => {
+                    if ipc::lifecycle::hold_for_save(window.app_handle()) {
+                        api.prevent_close();
+                    }
+                }
+                // Closing the main window quits Lumen: no shells may be left behind it.
+                WindowEvent::Destroyed if !quake => window.state::<PtyManager>().kill_all(),
+                _ => {}
             }
-            // Closing the window must not leave shells running behind it.
-            WindowEvent::Destroyed => window.state::<PtyManager>().kill_all(),
-            _ => {}
         })
         .build(tauri::generate_context!())?;
     app.run(|app, event| match event {

@@ -68,3 +68,10 @@ budget (`docs/perf.md`), so new addons load on first use, not at startup.
   32 MB of pixels per pane (oldest evicted, placeholder left).
 - Notifications: not stubbed. "Command finished/failed" needs to know when a command ends (Phase 2 shell
   integration), and an unused plugin would only add size; the plan's stub becomes real work in Phase 2.
+- Quake window: `tauri-plugin-global-shortcut` 2.4.1 (Apache-2.0/MIT, official Tauri plugin, active; small —
+  wraps the `global-hotkey` crate). Registered from Rust only; the webview gets no global-shortcut
+  permission. Hotkey is a fixed choice (Off / Ctrl+` / Alt+Space / F12), Off by default. Window created on
+  first press, label `quake`; lifecycle scoped by label (it hides on close/blur, `QuitRequested` goes only
+  to `main`, `kill_all` only when `main` is destroyed); the UI skips session load/save in it. Natively
+  checked: the build starts with the hotkey registered and no errors. Not checked: pressing the global key
+  (needs full-screen keyboard control while you were away) — listed in QUESTIONS 2.

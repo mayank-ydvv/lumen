@@ -15,6 +15,9 @@ colours, `git log --graph`, emoji/CJK widths, and closing the window during `sle
 **Need from you:** in `docs/manual-tests.md`, rows 5–7, 9 and 11 (vim, htop/top, less, resize + `stty size`,
 `exit`) and the "100 MB `cat`" steps; tell me anything that looks wrong and the overlay numbers.
 
+- **Drop-down terminal (Phase 1C):** set Settings → Terminal → Drop-down hotkey to F12, press F12 from another
+  app, press again, click away (steps in `docs/manual-tests.md`). I couldn't press a global key while you were away.
+
 ## 3. Manual checks on Linux and Windows (Phase 1A)
 CI runs the automated PTY tests (spawn, input, exit codes, Ctrl+C, kill) on all three OSes. vim, htop, less and
 resizing on Linux and Windows need a person: `docs/manual-tests.md`, Phase 1A table.

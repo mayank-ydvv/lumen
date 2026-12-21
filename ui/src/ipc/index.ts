@@ -39,6 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
   keybindings: [],
   defaultProfile: null,
   restoreSession: true,
+  quakeHotkey: 'off',
 };
 
 export async function loadSettings(): Promise<Settings> {

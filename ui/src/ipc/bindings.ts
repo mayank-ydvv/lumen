@@ -355,6 +355,17 @@ export type PtyInput =
 /**  Raw bytes, e.g. legacy mouse reports from xterm's `onBinary`. */
 { kind: "bytes"; data: number[] };
 
+/**  Hotkeys offered for the drop-down terminal. */
+export type QuakeHotkey = 
+/**  No drop-down terminal. */
+"off" | 
+/**  Ctrl+Backquote (Windows Terminal style; VS Code uses it too). */
+"ctrlBackquote" | 
+/**  Alt/Option+Space. */
+"altSpace" | 
+/**  F12 (Guake's default). */
+"f12";
+
 /**  Sent once when the user closes the window or quits: save now, then call `app_quit`. */
 export type QuitRequested = null;
 
@@ -435,6 +446,11 @@ export type Settings_Deserialize = {
 	defaultProfile?: string | null,
 	/**  Reopen the last tabs, panes and scrollback on launch. */
 	restoreSession?: boolean,
+	/**
+	 *  Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
+	 *  key from every other app.
+	 */
+	quakeHotkey?: QuakeHotkey,
 };
 
 /**  App-wide preferences. Missing fields take their defaults, so older files still load. */
@@ -465,6 +481,11 @@ export type Settings_Serialize = {
 	defaultProfile: string | null,
 	/**  Reopen the last tabs, panes and scrollback on launch. */
 	restoreSession: boolean,
+	/**
+	 *  Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
+	 *  key from every other app.
+	 */
+	quakeHotkey: QuakeHotkey,
 };
 
 /**  An installed shell, as the picker shows it. */
