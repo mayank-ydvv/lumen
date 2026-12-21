@@ -87,6 +87,14 @@ impl PtyManager {
         Ok(())
     }
 
+    /// Process id of a pane's shell, when the OS reports one.
+    ///
+    /// # Errors
+    /// Fails for an unknown pane.
+    pub fn pid(&self, id: PaneId) -> Result<Option<u32>> {
+        Ok(self.get(id)?.pid())
+    }
+
     /// Closes every pane and waits (up to a short grace period) for them to end,
     /// force-killing any that remain. Used when the app quits.
     pub fn kill_all(&self) {

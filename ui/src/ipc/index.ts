@@ -2,8 +2,11 @@
 import {
   commands,
   type AppVersion,
+  type EnvVar,
   type KeyBinding_Serialize,
+  type Profile_Serialize,
   type Settings_Serialize,
+  type ShellInfo,
 } from './bindings';
 
 /** IPC contract version this UI was built against; must match the core's `IPC_SCHEMA`. */
@@ -15,6 +18,8 @@ export type { AppVersion };
 type Floats<T> = { [K in keyof T]: number extends T[K] ? number : T[K] };
 export type Settings = Floats<Settings_Serialize>;
 export type KeyBinding = KeyBinding_Serialize;
+export type Profile = Profile_Serialize;
+export type { EnvVar, ShellInfo };
 
 /** Mirrors the core's `Settings::default()`; used until the saved settings arrive. */
 export const DEFAULT_SETTINGS: Settings = {
@@ -66,3 +71,8 @@ export function errorMessage(err: unknown): string {
   }
   return String(err);
 }
+
+/** Installed shells, the user's default first (detected once per run). */
+export const listShells = (): Promise<ShellInfo[]> => commands.shellsList();
+export const loadProfiles = (): Promise<Profile[]> => commands.profilesGet();
+export const saveProfiles = (profiles: Profile[]): Promise<null> => commands.profilesSet(profiles);

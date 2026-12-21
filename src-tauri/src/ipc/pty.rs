@@ -9,7 +9,8 @@
 #![allow(clippy::needless_pass_by_value)]
 
 use super::IpcError;
-use lumen_pty::{OutputSink, PaneId, PtyManager, SpawnOptions};
+use lumen_pty::{OutputSink, PaneId, PtyManager};
+use lumen_storage::Store;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::sync::Arc;
@@ -49,6 +50,12 @@ pub struct SpawnRequest {
     /// Id of the `Channel` that receives raw output bytes (`channel.toJSON()`).
     #[specta(type = String)]
     pub output: JavaScriptChannelId,
+    /// A saved profile id or a detected shell id (`shells_list`); `None` = the default.
+    #[serde(default)]
+    pub profile: Option<String>,
+    /// Folder to start in (a restored pane's); ignored if it no longer exists.
+    #[serde(default)]
+    pub cwd: Option<String>,
 }
 
 /// Emitted when a pane's process exits.
@@ -82,9 +89,6 @@ impl OutputSink for ChannelSink {
     }
 }
 
-/// Starts the user's default shell in a new pane. Output arrives on the request's
-/// channel as raw bytes; returns the pane id.
-///
 /// A pane that has just started.
 #[derive(Debug, Clone, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -95,17 +99,27 @@ pub struct SpawnedPane {
     pub shell: String,
 }
 
+/// Starts a shell in a new pane: the requested profile or shell, else the default.
+/// Output arrives on the request's channel as raw bytes.
+///
 /// # Errors
-/// Fails if a PTY cannot be opened or the shell cannot start.
+/// Fails for an unknown profile, or if a PTY cannot be opened or the shell cannot start.
 #[tauri::command]
 pub fn pty_spawn(
     app: AppHandle,
     webview: Webview,
     manager: State<'_, PtyManager>,
+    store: State<'_, Arc<Store>>,
     request: SpawnRequest,
 ) -> Result<SpawnedPane, IpcError> {
+    let mut opts = super::shells::resolve_launch(
+        &store,
+        request.profile.as_deref(),
+        request.cwd.as_deref(),
+        request.cols,
+        request.rows,
+    )?;
     let output: Channel<InvokeResponseBody> = request.output.channel_on(webview);
-    let mut opts = SpawnOptions::default_shell(request.cols, request.rows);
     opts.env.push((
         "TERM_PROGRAM_VERSION".to_owned(),
         env!("CARGO_PKG_VERSION").to_owned(),
@@ -165,6 +179,28 @@ pub fn pty_ack(manager: State<'_, PtyManager>, pane: PaneId, bytes: u32) -> Resu
 #[tauri::command]
 pub fn pty_kill(manager: State<'_, PtyManager>, pane: PaneId) -> Result<(), IpcError> {
     Ok(manager.kill(pane)?)
+}
+
+/// Best-effort current folder of a pane's shell, for session restore (`None` on Windows,
+/// or when the OS won't say). Runs off the IPC thread: on macOS it asks `lsof`.
+///
+/// # Errors
+/// Fails for an unknown pane.
+#[tauri::command]
+pub async fn pty_cwd(
+    manager: State<'_, PtyManager>,
+    pane: PaneId,
+) -> Result<Option<String>, IpcError> {
+    let Some(pid) = manager.pid(pane)? else {
+        return Ok(None);
+    };
+    let dir = tauri::async_runtime::spawn_blocking(move || lumen_pty::cwd::process_cwd(pid))
+        .await
+        .map_err(|e| IpcError {
+            code: "pty_io".to_owned(),
+            message: e.to_string(),
+        })?;
+    Ok(dir.map(|d| d.to_string_lossy().into_owned()))
 }
 
 #[cfg(test)]

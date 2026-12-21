@@ -6,6 +6,7 @@ import { matchKey, type Action } from './keys/keymap';
 import { PaneGrid } from './layout/PaneGrid';
 import { SettingsDialog } from './settings/SettingsDialog';
 import { useAppStore } from './store/appStore';
+import { useProfiles } from './store/profiles';
 import { flushSettings, useSettings } from './store/settings';
 import { useTabs } from './store/tabs';
 import { useUi } from './store/ui';
@@ -127,12 +128,11 @@ export function App() {
   useEffect(() => {
     void loadVersion();
     // Terminals open with the saved look, so wait for it (a failed load means defaults).
-    void useSettings
-      .getState()
-      .load()
-      .finally(() => {
+    void Promise.allSettled([useSettings.getState().load(), useProfiles.getState().load()]).then(
+      () => {
         setSettingsReady(true);
-      });
+      },
+    );
   }, [loadVersion]);
 
   if (version.status === 'ready' && settingsReady) return <Workspace version={version.version} />;

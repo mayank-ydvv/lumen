@@ -66,6 +66,11 @@ describe('panes', () => {
     expect(tabOps.split(zoomed, 'row').tabs[0]?.zoomed).toBe(false);
   });
 
+  it('a split runs the same profile as the pane it splits', () => {
+    const fish = tabOps.split(tabOps.add(empty, 'fish'), 'row');
+    expect(fish.panes['pane-2']).toEqual({ profile: 'fish' });
+  });
+
   it('focusing a pane in another tab activates that tab', () => {
     const two = tabOps.add(split);
     expect(tabOps.focusPane(two, 'pane-1').activeId).toBe('tab-1');

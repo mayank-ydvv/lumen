@@ -7,16 +7,19 @@
 //! flow control ([`flow`]), and a **waiter** that reports the child's exit.
 
 pub mod batcher;
+pub mod cwd;
 mod error;
 pub mod flow;
 mod manager;
 mod session;
 pub mod shell;
+pub mod shells;
 
 pub use error::{PtyError, Result};
 pub use manager::PtyManager;
 pub use session::{OutputSink, PtySession, SpawnOptions};
 pub use shell::{ShellCommand, default_shell};
+pub use shells::{DetectedShell, detect_shells};
 
 /// Identifies a terminal pane for the lifetime of the app.
 pub type PaneId = u32;

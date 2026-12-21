@@ -6,6 +6,7 @@
 pub mod fonts;
 pub mod pty;
 pub mod settings;
+pub mod shells;
 
 use serde::Serialize;
 use specta::Type;
@@ -82,6 +83,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             settings::session_load,
             settings::session_clear,
             fonts::fonts_list,
+            shells::shells_list,
+            pty::pty_cwd,
         ])
         .events(collect_events![pty::PtyExited])
 }

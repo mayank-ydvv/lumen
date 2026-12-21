@@ -9,10 +9,13 @@ export const commands = {
 	/** Returns the app version and the IPC contract version. */
 	appVersion: (options?: InvokeOptions) => __TAURI_INVOKE<AppVersion>("app_version", undefined, options),
 	/**
+	 * Starts a shell in a new pane: the requested profile or shell, else the default.
+	 * Output arrives on the request's channel as raw bytes.
+	 * 
 	 * # Errors
-	 * Fails if a PTY cannot be opened or the shell cannot start.
+	 * Fails for an unknown profile, or if a PTY cannot be opened or the shell cannot start.
 	 */
-	ptySpawn: (request: SpawnRequest, options?: InvokeOptions) => __TAURI_INVOKE<SpawnedPane>("pty_spawn", { request }, options),
+	ptySpawn: (request: SpawnRequest_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<SpawnedPane>("pty_spawn", { request }, options),
 	/**
 	 * Sends keystrokes, pastes or raw bytes to a pane.
 	 * 
@@ -98,6 +101,21 @@ export const commands = {
 	 * Fails only if the background task cannot run.
 	 */
 	fontsList: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("fonts_list", undefined, options),
+	/**
+	 * Installed shells, the user's default first.
+	 * 
+	 * # Errors
+	 * Fails only if the background task cannot run.
+	 */
+	shellsList: (options?: InvokeOptions) => __TAURI_INVOKE<ShellInfo[]>("shells_list", undefined, options),
+	/**
+	 * Best-effort current folder of a pane's shell, for session restore (`None` on Windows,
+	 * or when the OS won't say). Runs off the IPC thread: on macOS it asks `lsof`.
+	 * 
+	 * # Errors
+	 * Fails for an unknown pane.
+	 */
+	ptyCwd: (pane: number, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("pty_cwd", { pane }, options),
 };
 
 /** Events */
@@ -381,22 +399,48 @@ export type Settings_Serialize = {
 	restoreSession: boolean,
 };
 
+/**  An installed shell, as the picker shows it. */
+export type ShellInfo = {
+	/**  Stable id, e.g. `zsh`, `pwsh` or `wsl:Ubuntu`; usable as a spawn `profile`. */
+	id: string,
+	/**  Display name. */
+	name: string,
+	/**  Program path, shown as a hint. */
+	program: string,
+};
+
 /**  Request of [`pty_spawn`]. */
-export type SpawnRequest = {
+export type SpawnRequest = SpawnRequest_Serialize | SpawnRequest_Deserialize;
+
+/**  Request of [`pty_spawn`]. */
+export type SpawnRequest_Deserialize = {
 	/**  Width in character cells. */
 	cols: number,
 	/**  Height in character cells. */
 	rows: number,
 	/**  Id of the `Channel` that receives raw output bytes (`channel.toJSON()`). */
 	output: string,
+	/**  A saved profile id or a detected shell id (`shells_list`); `None` = the default. */
+	profile?: string | null,
+	/**  Folder to start in (a restored pane's); ignored if it no longer exists. */
+	cwd?: string | null,
 };
 
-/**
- *  Starts the user's default shell in a new pane. Output arrives on the request's
- *  channel as raw bytes; returns the pane id.
- * 
- *  A pane that has just started.
- */
+/**  Request of [`pty_spawn`]. */
+export type SpawnRequest_Serialize = {
+	/**  Width in character cells. */
+	cols: number,
+	/**  Height in character cells. */
+	rows: number,
+	/**  Id of the `Channel` that receives raw output bytes (`channel.toJSON()`). */
+	output: string,
+	/**  A saved profile id or a detected shell id (`shells_list`); `None` = the default. */
+	profile: string | null,
+	/**  Folder to start in (a restored pane's); ignored if it no longer exists. */
+	cwd: string | null,
+};
+
+/**  A pane that has just started. */
 export type SpawnedPane = {
 	/**  Id used by every other `pty_*` command. */
 	pane: number,

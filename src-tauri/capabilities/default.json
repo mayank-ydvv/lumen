@@ -25,6 +25,8 @@
     "allow-session-save",
     "allow-session-load",
     "allow-session-clear",
-    "allow-fonts-list"
+    "allow-fonts-list",
+    "allow-shells-list",
+    "allow-pty-cwd"
   ]
 }

@@ -39,6 +39,8 @@ describe('ipc/pty', () => {
       cols: 80,
       rows: 24,
       output: '__CHANNEL__:1',
+      profile: null,
+      cwd: null,
     });
     channels[0]?.handler(new Uint8Array([104, 105]).buffer);
     channels[0]?.handler([33]);

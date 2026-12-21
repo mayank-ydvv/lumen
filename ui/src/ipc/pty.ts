@@ -11,19 +11,37 @@ function toBytes(data: RawOutput): Uint8Array {
   return data instanceof ArrayBuffer ? new Uint8Array(data) : Uint8Array.from(data);
 }
 
+/** What to start: a saved profile or detected shell id (default when absent), and a folder. */
+export interface Launch {
+  profile?: string | null;
+  cwd?: string | null;
+}
+
 /**
- * Starts the default shell in a new pane of `cols` × `rows` cells. `onOutput` receives
- * every output batch in order. Resolves to the pane id and shell name.
+ * Starts a shell in a new pane of `cols` × `rows` cells. `onOutput` receives every
+ * output batch in order. Resolves to the pane id and shell name.
  */
 export async function spawnPane(
   cols: number,
   rows: number,
   onOutput: (data: Uint8Array) => void,
+  launch: Launch = {},
 ): Promise<SpawnedPane> {
   const output = new Channel<RawOutput>((data) => {
     onOutput(toBytes(data));
   });
-  return commands.ptySpawn({ cols, rows, output: output.toJSON() });
+  return commands.ptySpawn({
+    cols,
+    rows,
+    output: output.toJSON(),
+    profile: launch.profile ?? null,
+    cwd: launch.cwd ?? null,
+  });
+}
+
+/** The pane shell's current folder, when the OS can tell (not on Windows). */
+export async function paneCwd(pane: number): Promise<string | null> {
+  return commands.ptyCwd(pane);
 }
 
 export async function writePane(pane: number, input: PtyInput): Promise<void> {

@@ -20,6 +20,8 @@ export interface PaneInfo {
   shell?: string;
   /** Set when the shell exited and the pane stays open to show why. */
   exitCode?: number | null;
+  /** Profile or shell id the pane was started with; `undefined` = the default. */
+  profile?: string;
 }
 
 export interface Tab {
@@ -53,7 +55,8 @@ function withTab(s: TabsState, tabId: string, change: (tab: Tab) => Tab): TabsSt
 
 /** Pure workspace operations; each is O(tabs + panes). */
 export const tabOps = {
-  add(s: TabsState): TabsState {
+  /** Opens a tab with one pane running `profile` (a profile or shell id; default if absent). */
+  add(s: TabsState, profile?: string): TabsState {
     const n = String(s.nextId);
     const tab: Tab = {
       id: `tab-${n}`,
@@ -65,7 +68,7 @@ export const tabOps = {
       ...s,
       tabs: [...s.tabs, tab],
       activeId: tab.id,
-      panes: { ...s.panes, [tab.focusedPaneId]: {} },
+      panes: { ...s.panes, [tab.focusedPaneId]: profile === undefined ? {} : { profile } },
       nextId: s.nextId + 1,
     };
   },
@@ -102,7 +105,7 @@ export const tabOps = {
     return tabOps.activateIndex(s, (((current + delta) % n) + n) % n);
   },
 
-  /** Splits the active tab's focused pane; the new pane gets focus. */
+  /** Splits the active tab's focused pane; the new pane runs the same profile and gets focus. */
   split(s: TabsState, dir: SplitDir): TabsState {
     const tab = activeTab(s);
     if (!tab) return s;
@@ -114,7 +117,9 @@ export const tabOps = {
       focusedPaneId: paneId,
       zoomed: false,
     }));
-    return { ...next, panes: { ...s.panes, [paneId]: {} }, nextId: s.nextId + 1 };
+    const profile = s.panes[tab.focusedPaneId]?.profile;
+    const info: PaneInfo = profile === undefined ? {} : { profile };
+    return { ...next, panes: { ...s.panes, [paneId]: info }, nextId: s.nextId + 1 };
   },
 
   /** Closes one pane; closing a tab's last pane closes the tab. */

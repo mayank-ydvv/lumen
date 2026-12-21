@@ -192,3 +192,33 @@ export function Select({
     </RSelect.Root>
   );
 }
+
+export function TextField({
+  label,
+  value,
+  placeholder,
+  onChange,
+  mono = false,
+  width = 'w-64',
+}: {
+  label: string;
+  value: string;
+  placeholder?: string;
+  onChange: (value: string) => void;
+  mono?: boolean;
+  width?: string;
+}) {
+  return (
+    <input
+      aria-label={label}
+      value={value}
+      placeholder={placeholder}
+      spellCheck={false}
+      autoComplete="off"
+      onChange={(e) => {
+        onChange(e.target.value);
+      }}
+      className={`${width} rounded-control border border-line bg-chrome px-2.5 py-1.5 text-fg select-text placeholder:text-fg-faint hover:border-line-strong ${mono ? 'font-mono text-[12px]' : ''} ${focusRing}`}
+    />
+  );
+}

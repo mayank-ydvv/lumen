@@ -11,6 +11,7 @@ import {
   resizePane,
   spawnPane,
   writePane,
+  type Launch,
 } from '../ipc/pty';
 import type { Theme } from '../themes/types';
 import { fontStack, lookOptions, RESIZE_DEBOUNCE_MS, terminalOptions } from './config';
@@ -59,6 +60,7 @@ export class TerminalSession {
     theme: Theme,
     settings: Settings,
     private readonly events: SessionEvents,
+    private readonly launch: Launch,
   ) {
     this.term = new Terminal(terminalOptions(theme, settings));
     this.scheduler = new WriteScheduler({
@@ -81,9 +83,10 @@ export class TerminalSession {
     theme: Theme,
     settings: Settings,
     events: SessionEvents = {},
+    launch: Launch = {},
   ): Promise<TerminalSession> {
     await fontsReady(settings);
-    const session = new TerminalSession(container, theme, settings, events);
+    const session = new TerminalSession(container, theme, settings, events, launch);
     session.mount();
     await session.start();
     return session;
@@ -158,9 +161,14 @@ export class TerminalSession {
   private async start(): Promise<void> {
     const { term } = this;
     try {
-      const { pane, shell } = await spawnPane(term.cols, term.rows, (data) => {
-        this.scheduler.push(data);
-      });
+      const { pane, shell } = await spawnPane(
+        term.cols,
+        term.rows,
+        (data) => {
+          this.scheduler.push(data);
+        },
+        this.launch,
+      );
       if (this.disposed) {
         void killPane(pane).catch(() => undefined);
         return;

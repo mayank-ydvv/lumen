@@ -80,7 +80,8 @@ export function installMockCore(): void {
           setTimeout(() => {
             send(pane, `\x1b[2mLumen mock core — no real shell\x1b[0m\r\n\r\n${PROMPT}`);
           }, 30);
-          return { pane: id, shell: 'zsh' };
+          const profile = (a.request as { profile?: string | null }).profile;
+          return { pane: id, shell: profile && !profile.startsWith('profile-') ? profile : 'zsh' };
         }
         case 'pty_write': {
           const pane = panes.get(a.pane as number);
@@ -119,6 +120,14 @@ export function installMockCore(): void {
           return store.set('session', null);
         case 'fonts_list':
           return MOCK_FONTS;
+        case 'shells_list':
+          return [
+            { id: 'zsh', name: 'Zsh', program: '/bin/zsh' },
+            { id: 'bash', name: 'Bash', program: '/bin/bash' },
+            { id: 'fish', name: 'Fish', program: '/opt/homebrew/bin/fish' },
+          ];
+        case 'pty_cwd':
+          return '/Users/you/projects/lumen';
         default:
           return null; // resize, ack, window commands
       }

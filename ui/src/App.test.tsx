@@ -5,7 +5,11 @@ import { commands } from './ipc/bindings';
 import { useAppStore } from './store/appStore';
 
 vi.mock('./ipc/bindings', () => ({
-  commands: { appVersion: vi.fn(), settingsGet: vi.fn(() => Promise.reject(new Error('no db'))) },
+  commands: {
+    appVersion: vi.fn(),
+    settingsGet: vi.fn(() => Promise.reject(new Error('no db'))),
+    profilesGet: vi.fn(() => Promise.resolve([])),
+  },
 }));
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ close: vi.fn() }) }));
 vi.mock('./terminal/TerminalPane', () => ({ TerminalPane: () => <div>terminal pane</div> }));

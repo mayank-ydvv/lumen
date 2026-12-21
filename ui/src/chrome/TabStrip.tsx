@@ -1,5 +1,6 @@
 import { Columns2, Plus, SquareTerminal, X } from 'lucide-react';
 import { tabLabel, useTabs, type Tab } from '../store/tabs';
+import { ShellMenu } from './ShellMenu';
 
 function TabButton({ tab, active }: { tab: Tab; active: boolean }) {
   const activate = useTabs((s) => s.activate);
@@ -88,11 +89,14 @@ export function TabStrip() {
         onMouseDown={(e) => {
           e.preventDefault(); // the new tab's terminal takes focus when it opens
         }}
-        onClick={newTab}
+        onClick={() => {
+          newTab();
+        }}
         className="flex size-7 shrink-0 items-center justify-center rounded-control text-fg-muted transition-colors duration-100 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
       >
         <Plus size={16} strokeWidth={1.75} />
       </button>
+      <ShellMenu />
     </div>
   );
 }

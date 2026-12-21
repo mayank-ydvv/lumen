@@ -1,22 +1,33 @@
-import { Keyboard, Palette, SquareTerminal, X } from 'lucide-react';
+import { Keyboard, Palette, SquareTerminal, UserRound, X } from 'lucide-react';
 import { Dialog, Tabs } from 'radix-ui';
-import { useState } from 'react';
-import { useUi } from '../store/ui';
+import { useUi, type SettingsSection } from '../store/ui';
 import { AppearancePanel } from './AppearancePanel';
 import { KeyboardPanel } from './KeyboardPanel';
+import { ProfilesPanel } from './ProfilesPanel';
 import { TerminalPanel } from './TerminalPanel';
 
 const SECTIONS = [
   { id: 'appearance', label: 'Appearance', Icon: Palette, Panel: AppearancePanel },
   { id: 'terminal', label: 'Terminal', Icon: SquareTerminal, Panel: TerminalPanel },
+  { id: 'profiles', label: 'Profiles', Icon: UserRound, Panel: ProfilesPanel },
   { id: 'keyboard', label: 'Shortcuts', Icon: Keyboard, Panel: KeyboardPanel },
-] as const;
+] as const satisfies readonly {
+  id: SettingsSection;
+  label: string;
+  Icon: unknown;
+  Panel: unknown;
+}[];
+
+function isSection(v: string): v is SettingsSection {
+  return SECTIONS.some((x) => x.id === v);
+}
 
 /** Settings, as a sheet over the workspace. Every change applies live and saves itself. */
 export function SettingsDialog() {
   const open = useUi((s) => s.settingsOpen);
   const setOpen = useUi((s) => s.setSettingsOpen);
-  const [section, setSection] = useState<string>(SECTIONS[0].id);
+  const section = useUi((s) => s.settingsSection);
+  const setSection = useUi((s) => s.setSettingsSection);
   const current = SECTIONS.find((x) => x.id === section) ?? SECTIONS[0];
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -28,7 +39,9 @@ export function SettingsDialog() {
         >
           <Tabs.Root
             value={section}
-            onValueChange={setSection}
+            onValueChange={(v) => {
+              if (isSection(v)) setSection(v);
+            }}
             orientation="vertical"
             className="flex min-w-0 flex-1"
           >

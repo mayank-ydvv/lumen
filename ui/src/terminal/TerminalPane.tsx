@@ -1,8 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import '@xterm/xterm/css/xterm.css';
+import { paneLook, useProfiles } from '../store/profiles';
 import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
 import { TerminalSession } from './session';
+
+function currentLook(profile: string | undefined) {
+  const { theme, settings } = useSettings.getState();
+  return paneLook(profile, { theme, settings }, useProfiles.getState().profiles);
+}
 
 function isFocused(paneId: string): boolean {
   const { tabs, activeId } = useTabs.getState();
@@ -13,34 +19,47 @@ function isFocused(paneId: string): boolean {
 export function TerminalPane({ paneId, focused }: { paneId: string; focused: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const session = useRef<TerminalSession | undefined>(undefined);
-  const theme = useSettings((s) => s.theme);
-  const settings = useSettings((s) => s.settings);
+  const base = useSettings((s) => s.theme);
+  const baseSettings = useSettings((s) => s.settings);
+  const profiles = useProfiles((s) => s.profiles);
+  const profile = useTabs((s) => s.panes[paneId]?.profile);
+  const { theme, settings } = useMemo(
+    () => paneLook(profile, { theme: base, settings: baseSettings }, profiles),
+    [profile, base, baseSettings, profiles],
+  );
 
   useEffect(() => {
     const el = container.current;
     if (!el) return;
     let cancelled = false;
     const { updatePane, closePane } = useTabs.getState();
-    const look = useSettings.getState();
-    void TerminalSession.open(el, look.theme, look.settings, {
-      onTitle: (title) => {
-        updatePane(paneId, { title });
+    const launchProfile = useTabs.getState().panes[paneId]?.profile;
+    const look = currentLook(launchProfile);
+    void TerminalSession.open(
+      el,
+      look.theme,
+      look.settings,
+      {
+        onTitle: (title) => {
+          updatePane(paneId, { title });
+        },
+        onStart: (shell) => {
+          updatePane(paneId, { shell });
+        },
+        // A clean exit closes the pane; otherwise keep it open so the message stays readable.
+        onExit: (code) => {
+          if (code === 0) closePane(paneId);
+          else updatePane(paneId, { exitCode: code });
+        },
       },
-      onStart: (shell) => {
-        updatePane(paneId, { shell });
-      },
-      // A clean exit closes the pane; otherwise keep it open so the message stays readable.
-      onExit: (code) => {
-        if (code === 0) closePane(paneId);
-        else updatePane(paneId, { exitCode: code });
-      },
-    }).then((s) => {
+      { profile: launchProfile ?? null },
+    ).then((s) => {
       if (cancelled) {
         s.dispose();
         return;
       }
       session.current = s;
-      const latest = useSettings.getState(); // settings may have changed while it opened
+      const latest = currentLook(launchProfile); // settings may have changed while it opened
       s.setLook(latest.theme, latest.settings);
       if (isFocused(paneId)) s.focus();
     });

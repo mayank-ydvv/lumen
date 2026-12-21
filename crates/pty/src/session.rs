@@ -179,6 +179,12 @@ impl PtySession {
         self.flow.ack(bytes);
     }
 
+    /// Process id of the shell, when the OS reports one.
+    #[must_use]
+    pub fn pid(&self) -> Option<u32> {
+        self.pid
+    }
+
     /// Whether the child process has exited.
     #[must_use]
     pub fn has_exited(&self) -> bool {

@@ -19,6 +19,8 @@ fn main() {
         "session_load",
         "session_clear",
         "fonts_list",
+        "shells_list",
+        "pty_cwd",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .unwrap_or_else(|err| panic!("tauri build step failed: {err:#}"));
