@@ -58,3 +58,5 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `2-01-blocks.jpg` | Command blocks: a gutter bar per command (grey ok, red failed), `exit 127` badge, hover toolbar with exit code, time, Copy command, Copy output, Re-run, Copy as Markdown |
 | `2-02-sticky-header.png` | A long-running command whose start scrolled away: sticky header with the command and elapsed time; the toolbar moves below it |
 | `2-03-history.jpg` | Command history (⇧⌘H / Ctrl+Shift+H): search over commands and output, This folder / Failed only, day headings, exit codes, output preview of the selected command |
+| `2-04-native-blocks.jpg` | The real app on macOS, zsh with a theme that rebuilds its prompt before every command: blocks, `exit 1` / `exit 127`, a running loop; `cat` of a file with forged OSC 133 marks makes no block |
+| `2-05-native-history.jpg` | The real app's history: the leading-space `echo secret` and the forged command were never recorded (the time column wrapping in 12-hour locales is fixed since) |

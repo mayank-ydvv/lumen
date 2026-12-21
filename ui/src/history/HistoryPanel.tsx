@@ -274,7 +274,7 @@ export function HistoryPanel() {
                         {String(item.exitCode)}
                       </span>
                     )}
-                    <span className="w-11 shrink-0 text-right text-[11px] text-fg-faint tabular-nums">
+                    <span className="min-w-11 shrink-0 text-right text-[11px] whitespace-nowrap text-fg-faint tabular-nums">
                       {time(item.startedAt)}
                     </span>
                   </div>

@@ -4,11 +4,11 @@ An open-source, cross-platform desktop terminal (Windows, macOS, Linux) that is 
 experts, and has built-in support for Claude Code and other CLI tools. Built with Tauri 2, a Rust core and a
 React + TypeScript UI.
 
-> **Status:** Phase 1C done: on top of Phase 1B's tabs, splits, profiles, settings and session restore — find in
-> pane and search across all tabs (regex), a multi-line paste warning, clickable URLs and file paths, broadcast input,
-> inline images (iTerm2 protocol), a drop-down terminal on a global hotkey (off by default) and SSH (saved servers,
-> host-key checks, passwords in the system keychain only if you ask, reconnect). Shell integration and command
-> blocks come in Phase 2. See [`docs/PLAN.md`](docs/PLAN.md) for the full roadmap.
+> **Status:** Phase 2 done: shell integration for bash, zsh, fish and PowerShell (no dotfile edits), command
+> blocks (gutter, exit badges, copy command or output, re-run, share as Markdown, sticky header for long runs) and
+> a searchable local command history. Built on Phase 1: tabs, splits, profiles, settings, session restore, find and
+> search across tabs, paste warning, clickable links, broadcast input, inline images, drop-down terminal and SSH.
+> See [`docs/PLAN.md`](docs/PLAN.md) for the full roadmap.
 
 ## Prerequisites
 

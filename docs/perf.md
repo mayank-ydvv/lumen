@@ -82,3 +82,19 @@ parallel before the first terminal opens.
 
 Startup is ~50 ms slower than 1B's 410–470 ms at the top end; the extra work at launch is one more IPC call
 (saved SSH hosts, in parallel) and a larger binary. Not profiled yet: the Phase 6 perf pass owns startup.
+
+## 2026-12-21: Phase 2 (same Mac; benches in release mode)
+
+| Metric | Budget | Measured | Status |
+|---|---|---|---|
+| Marker parser (`cargo bench -p lumen-shell-integration`) | no slowdown | ≈1.5 GiB/s on 64 MB of coloured output; a chunk with no ESC is passed through without a copy | ✅ |
+| PTY throughput, parser + block tracker + history writer on | no slowdown | **203–213 MB/s** (`cargo run --release -p lumen-blocks --example cat_history -- <100 MB file>`, the whole file inside one recorded command) vs 216–227 MB/s without the tracker in the same session | ✅ |
+| History search, 100,000 commands (`cargo bench -p lumen-storage`) | < 50 ms | newest page 0.02 ms · common word 8 ms · two words with prefix 0.5 ms · rare word in output 0.02 ms · folder + failed 0.4 ms | ✅ |
+| Prune check after each history write, 100,000 commands | — | 4.5 ms (sums the stored sizes; runs on the writer thread at most every 250 ms) | — |
+| Database size | — | 10,000 commands with typical output (avg 0.75 KB saved, 2 % at the 32 KB cap) = **10 MB**; at the 100 MB output cap expect ≈ 140 MB | — |
+
+How the work is placed: markers are parsed on each pane's batcher thread (one pass, no allocation when a chunk has
+no ESC); the tracker only copies output while a command runs, into a head (16 KB) + tail (16 KB) buffer; escape
+stripping and SQLite writes happen on the history writer thread behind a bounded queue (4,096 commands), which
+drops rather than stalls the output thread when full. In the UI, blocks are drawn on one overlay per pane, at
+most once per frame, only for blocks in view (binary search over the block list).

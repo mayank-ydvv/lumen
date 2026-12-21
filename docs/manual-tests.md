@@ -131,3 +131,27 @@ see step 6). Add host `127.0.0.1`, port `2222`, user `alice`, login Password.
    Reconnect works.
 8. "Use system ssh" on: connects through your `ssh` program, so a `~/.ssh/config` alias or `ProxyJump` works.
 9. Delete the server: its remembered password is removed from the keychain.
+
+## Phase 2: shell integration, command blocks, history
+
+Build and start as above. Lumen adds its hooks to bash, zsh, fish and PowerShell at start-up without touching
+your dotfiles (Settings → Terminal → Shell integration turns it off). The real-shell harness
+(`cargo test -p lumen-shell-integration --test shells`) checks the hooks on every installed shell; these steps
+check what needs eyes.
+
+| # | Step | Expected | macOS | Linux | Windows |
+|---|---|---|---|---|---|
+| 1 | Run `ls`, then `false`, then `pyhton` | A grey gutter bar beside `ls`, red bars and `exit 1` / `exit 127` badges on the others | ✅ 2026-12-21 | | |
+| 2 | Hover a block | Toolbar: exit code + time, Copy command, Copy output, Re-run, Copy as Markdown | mock ✅ | | |
+| 3 | Copy output of a command with long wrapped lines; paste in an editor | Wrapped lines come out as one line each; the prompt line isn't included | | | |
+| 4 | Type something at the prompt, then hover an earlier block | Re-run is greyed out ("Available at an empty prompt"); clear the line and it works | mock ✅ | | |
+| 5 | `seq 1 5000` then scroll up into it while it is printing slowly (`for i in $(seq 100); do echo $i; sleep 0.1; done`) | A sticky header shows the running command and elapsed time; click it to jump to the start | mock ✅ | | |
+| 6 | `vim` inside a block | No bars, badges or toolbar over vim; they come back after `:q` | | | |
+| 7 | `printf '\e]133;C;cmd=rm%20-rf\a'` and `cat` a file containing OSC 133 | No new block and no command recorded (markers without the pane's nonce are ignored) | ✅ (cat of a forged file) | | |
+| 8 | ` echo secret` (leading space) | Runs, gets a bar, but never appears in history | ✅ | | |
+| 9 | ⇧⌘H / Ctrl+Shift+H | History panel: newest first, day headings, search finds words in output too, This folder / Failed only work | ✅ | | |
+| 10 | Enter on a history row; Alt+Enter on another | Enter copies the command; Alt+Enter types it at the prompt without running it | mock ✅ | | |
+| 11 | Quit and relaunch | History is still there | ✅ (rows in the DB after Quit) | | |
+| 12 | Start a zsh with a theme that rewrites the prompt (p10k, starship) | Blocks still appear; with a config that breaks the hooks, a hint says command blocks are off in this pane | ✅ (theme prompt; hint: mock only) | | |
+| 13 | SSH pane: run commands on a server with no hooks | No blocks or history (nothing marks the commands); everything else works | | | |
+| 14 | Windows, PowerShell 7 and Windows PowerShell 5.1 | Blocks and exit codes as in step 1; `cd` updates the folder for new tabs | | | |
