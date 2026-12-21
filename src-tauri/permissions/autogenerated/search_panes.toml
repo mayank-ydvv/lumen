@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-search-panes"
+description = "Enables the search_panes command without any pre-configured scope."
+commands.allow = ["search_panes"]
+
+[[permission]]
+identifier = "deny-search-panes"
+description = "Denies the search_panes command without any pre-configured scope."
+commands.deny = ["search_panes"]

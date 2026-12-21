@@ -57,6 +57,8 @@ const MOCK_FONTS = ['Fira Code', 'JetBrains Mono', 'Menlo', 'Monaco', 'SF Mono',
 
 interface Pane {
   channel: number;
+  /** Everything sent, for the mock search (capped). */
+  log: string;
   index: number;
   line: string;
 }
@@ -70,6 +72,7 @@ function internals(): Internals {
 }
 
 function send(pane: Pane, text: string): void {
+  pane.log = (pane.log + text).slice(-200_000);
   const bytes = new TextEncoder().encode(text);
   internals().runCallback(pane.channel, { index: pane.index++, message: bytes.buffer });
 }
@@ -122,7 +125,7 @@ export function installMockCore(): void {
           const request = a.request as { output: string };
           const channel = Number(request.output.split(':')[1]);
           const id = nextId++;
-          const pane: Pane = { channel, index: 0, line: '' };
+          const pane: Pane = { channel, index: 0, line: '', log: '' };
           panes.set(id, pane);
           setTimeout(() => {
             send(pane, `\x1b[2mLumen mock core — no real shell\x1b[0m\r\n\r\n${PROMPT}`);
@@ -163,6 +166,21 @@ export function installMockCore(): void {
           ];
         case 'pty_cwd':
           return '/Users/you/projects/lumen';
+        case 'search_panes': {
+          const query = (a.query as string).toLowerCase();
+          const esc = String.fromCharCode(27);
+          const ansi = new RegExp(`${esc}\\[[0-9;?]*[A-Za-z]|${esc}\\][^\\x07]*\\x07`, 'g');
+          const hits = [...panes].flatMap(([id, p]) =>
+            p.log
+              .replace(ansi, '')
+              .split(/\r?\n/)
+              .reverse()
+              .map((line, linesAgo) => ({ pane: id, line: line.replace(/\r/g, ''), linesAgo }))
+              .filter((h) => query !== '' && h.line.toLowerCase().includes(query))
+              .slice(0, 50),
+          );
+          return { hits, truncated: false };
+        }
         case 'paths_stat':
           // Pretend files exist under the project, so links can be designed in a browser.
           return (a.paths as string[]).map((p) => {

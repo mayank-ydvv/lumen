@@ -27,6 +27,7 @@ fn main() {
         "paths_stat",
         "path_open",
         "path_reveal",
+        "search_panes",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .unwrap_or_else(|err| panic!("tauri build step failed: {err:#}"));

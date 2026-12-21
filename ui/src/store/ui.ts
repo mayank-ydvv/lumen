@@ -1,4 +1,10 @@
+import type { FindOptions } from '../terminal/find';
 import type { TermLink } from '../terminal/linkProvider';
+
+export interface FindSeed {
+  query: string;
+  options: FindOptions;
+}
 import { create } from 'zustand';
 
 /** Transient UI state that is never saved. */
@@ -18,7 +24,12 @@ interface UiStore {
   findPane: string | null;
   /** Bumped on every "find" so an already-open bar refocuses and selects its query. */
   findRequest: number;
-  openFind: (paneId: string) => void;
+  openFind: (paneId: string, seed?: FindSeed) => void;
+  /** Query to start the find bar with (set when jumping from search-all). */
+  findSeed: FindSeed | null;
+  /** The search-all-tabs panel. */
+  searchOpen: boolean;
+  setSearchOpen: (open: boolean) => void;
   closeFind: () => void;
   /** A multi-line paste waiting for the user's choice. */
   pendingPaste: { paneId: string; text: string } | null;
@@ -50,8 +61,13 @@ export const useUi = create<UiStore>()((set) => ({
     set({ pendingPaste });
   },
   findRequest: 0,
-  openFind: (findPane) => {
-    set((s) => ({ findPane, findRequest: s.findRequest + 1 }));
+  findSeed: null,
+  searchOpen: false,
+  setSearchOpen: (searchOpen) => {
+    set({ searchOpen });
+  },
+  openFind: (findPane, seed) => {
+    set((s) => ({ findPane, findSeed: seed ?? null, findRequest: s.findRequest + 1 }));
   },
   closeFind: () => {
     set({ findPane: null });

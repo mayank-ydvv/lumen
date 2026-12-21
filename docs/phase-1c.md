@@ -75,3 +75,10 @@ budget (`docs/perf.md`), so new addons load on first use, not at startup.
   to `main`, `kill_all` only when `main` is destroyed); the UI skips session load/save in it. Natively
   checked: the build starts with the hotkey registered and no errors. Not checked: pressing the global key
   (needs full-screen keyboard control while you were away) — listed in QUESTIONS 2.
+- Search across tabs: each pane's output is copied (non-blocking `try_send`) to one shared `pty-mirror` thread,
+  which strips escapes with `vte` 0.15.0 (Apache-2.0/MIT, Alacritty's parser, ~1.5 K lines, no default features)
+  and keeps the last 2 MB of text per pane, skipping the alternate screen. Matching uses `regex` 1.13.2 (already
+  in the tree via other crates; linear time, size-capped at 1 MB compiled). `search_panes` runs on a blocking
+  thread, max 50 hits per pane / 300 total. Measured with `cat_bench` (100 MB): 207–227 MB/s vs 188 MB/s before
+  (no slowdown), mirror skipped 0 of 1,602 batches and had caught up when the last byte arrived. History search
+  (commands across sessions) waits for blocks in Phase 2; this searches live output only.

@@ -7,6 +7,7 @@ pub mod fonts;
 pub mod lifecycle;
 pub mod links;
 pub mod pty;
+pub mod search;
 pub mod settings;
 pub mod shells;
 
@@ -93,6 +94,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             links::paths_stat,
             links::path_open,
             links::path_reveal,
+            search::search_panes,
         ])
         .events(collect_events![pty::PtyExited, lifecycle::QuitRequested])
 }

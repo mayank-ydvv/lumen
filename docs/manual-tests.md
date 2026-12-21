@@ -101,3 +101,12 @@ Build and start: `pnpm tauri dev` (or a release build: `pnpm tauri build --no-bu
 5. Quit Lumen and relaunch: the main window's tabs are restored; the drop-down's never are.
 6. Set the hotkey back to Off: the key works normally in other apps again.
 7. Linux on Wayland: global hotkeys may not work (X11 only in the plugin).
+
+### Search all tabs
+1. Open two tabs, split one; run commands with distinctive output in each (`ls`, `git status`).
+2. ⇧⌘F (Ctrl+Alt+Shift+F on Windows/Linux), or the palette's "Search all tabs". Type part of that output.
+3. Results are grouped "Tab N · name · pane M", newest first, matches highlighted. Toggle case / word / regex;
+   an invalid regex shows the error in red.
+4. ↑/↓ then Enter (or click): that tab and pane come forward and its find bar opens on the same query.
+5. Open `vim` or `less`, then search for text on its screen: not found (full-screen programs aren't history).
+6. `cat` a 100 MB file in one tab, then search: the app stays responsive; only the last 2 MB per pane is searched.

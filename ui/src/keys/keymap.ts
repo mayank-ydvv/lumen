@@ -13,7 +13,8 @@ export type Action =
   | { type: 'toggleZoom' }
   | { type: 'openSettings' }
   | { type: 'find' }
-  | { type: 'toggleBroadcast' };
+  | { type: 'toggleBroadcast' }
+  | { type: 'searchAll' };
 
 export type Preset = 'lumen' | 'vscode' | 'iterm';
 
@@ -62,6 +63,7 @@ export const ACTIONS = {
     action: { type: 'toggleBroadcast' },
   },
   find: { label: 'Find in pane', group: 'Terminal', action: { type: 'find' } },
+  searchAll: { label: 'Search all tabs', group: 'Terminal', action: { type: 'searchAll' } },
   openSettings: { label: 'Open settings', group: 'App', action: { type: 'openSettings' } },
 } satisfies Record<string, ActionInfo>;
 
@@ -173,6 +175,7 @@ function lumenBindings(os: Os): Bindings {
     focusUp: [mac ? 'Alt+Cmd+Up' : 'Ctrl+Shift+Up'],
     focusDown: [mac ? 'Alt+Cmd+Down' : 'Ctrl+Shift+Down'],
     find: [`${m}+F`],
+    searchAll: [mac ? 'Shift+Cmd+F' : 'Ctrl+Alt+Shift+F'],
     // iTerm2's binding; elsewhere B for "broadcast".
     toggleBroadcast: [mac ? 'Alt+Cmd+I' : 'Ctrl+Shift+B'],
     openSettings: [mac ? 'Cmd+,' : 'Ctrl+,'],

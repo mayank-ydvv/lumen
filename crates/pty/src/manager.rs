@@ -2,6 +2,7 @@
 
 use crate::PaneId;
 use crate::error::{PtyError, Result};
+use crate::mirror::MirrorHub;
 use crate::session::{OutputSink, PtySession, SpawnOptions};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -18,6 +19,25 @@ const HANG_UP_GRACE: Duration = Duration::from_millis(300);
 pub struct PtyManager {
     next_id: AtomicU32,
     sessions: Mutex<HashMap<PaneId, Arc<PtySession>>>,
+    mirrors: MirrorHub,
+}
+
+/// Passes output on to the app's sink and a copy to the text mirror.
+struct Mirrored {
+    pane: PaneId,
+    inner: Arc<dyn OutputSink>,
+    mirrors: MirrorHub,
+}
+
+impl OutputSink for Mirrored {
+    fn on_output(&self, data: Vec<u8>) {
+        self.mirrors.feed(self.pane, &data);
+        self.inner.on_output(data);
+    }
+
+    fn on_exit(&self, code: Option<u32>) {
+        self.inner.on_exit(code);
+    }
 }
 
 impl PtyManager {
@@ -38,9 +58,22 @@ impl PtyManager {
         make_sink: impl FnOnce(PaneId) -> Arc<dyn OutputSink>,
     ) -> Result<PaneId> {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed) + 1;
-        let session = PtySession::spawn(id, opts, make_sink(id))?;
-        self.map().insert(id, Arc::new(session));
-        Ok(id)
+        let sink = Arc::new(Mirrored {
+            pane: id,
+            inner: make_sink(id),
+            mirrors: self.mirrors.clone(),
+        });
+        self.mirrors.open(id);
+        match PtySession::spawn(id, opts, sink) {
+            Ok(session) => {
+                self.map().insert(id, Arc::new(session));
+                Ok(id)
+            }
+            Err(err) => {
+                self.mirrors.close(id);
+                Err(err)
+            }
+        }
     }
 
     /// Sends input to a pane.
@@ -75,6 +108,7 @@ impl PtyManager {
     /// Fails for an unknown pane.
     pub fn kill(&self, id: PaneId) -> Result<()> {
         let session = self.map().remove(&id).ok_or(PtyError::UnknownPane(id))?;
+        self.mirrors.close(id);
         session.hang_up();
         let _ = thread::Builder::new()
             .name(format!("pty-{id}-reaper"))
@@ -109,6 +143,12 @@ impl PtyManager {
         for session in sessions.iter().filter(|s| !s.has_exited()) {
             session.force_kill();
         }
+    }
+
+    /// The plain-text copies of every pane's output, for search across tabs.
+    #[must_use]
+    pub fn mirrors(&self) -> &MirrorHub {
+        &self.mirrors
     }
 
     /// Number of open panes.

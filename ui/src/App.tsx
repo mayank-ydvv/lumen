@@ -3,6 +3,7 @@ import { TitleBar } from './chrome/TitleBar';
 import { applyTheme } from './design/applyTheme';
 import { matchKey } from './keys/keymap';
 import { runAction } from './palette/registry';
+import { SearchAll } from './search/SearchAll';
 import { LinkHint } from './terminal/LinkHint';
 import { PasteDialog } from './terminal/PasteDialog';
 import { PaneGrid } from './layout/PaneGrid';
@@ -28,6 +29,7 @@ function useShortcuts(): void {
       if (!action) return;
       // Behind the settings sheet only its own toggle works, so Cmd+W can't close a hidden pane.
       if (ui.settingsOpen && action.type !== 'openSettings') return;
+      if (ui.searchOpen) return;
       e.preventDefault();
       e.stopPropagation();
       runAction(action);
@@ -100,6 +102,7 @@ function Workspace({ version }: { version: string }) {
       <SettingsHost />
       <PasteDialog />
       <LinkHint />
+      <SearchAll />
       <BenchOverlay />
     </div>
   );

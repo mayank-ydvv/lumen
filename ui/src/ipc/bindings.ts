@@ -156,6 +156,14 @@ export const commands = {
 	 * `not_found`, `unknown_pane`, `io`.
 	 */
 	pathReveal: (pane: number, path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("path_reveal", { pane, path }, options),
+	/**
+	 * Searches the recent output (last 2 MB of text) of every open pane. Full-screen programs
+	 * (vim, less) aren't included. Runs off the IPC thread.
+	 * 
+	 * # Errors
+	 * `bad_query` for an invalid or oversized regex; `io` if the search thread fails.
+	 */
+	searchPanes: (query: string, options: SearchOptions, _options?: InvokeOptions) => __TAURI_INVOKE<SearchResults>("search_panes", { query, options }, _options),
 };
 
 /** Events */
@@ -413,6 +421,34 @@ export type SavedSession_Serialize = {
 	layout: string,
 	/**  Each pane's state. */
 	panes: SavedPane_Serialize[],
+};
+
+/**  One matching line. */
+export type SearchHit = {
+	/**  The pane (PTY id) it was printed in. */
+	pane: number,
+	/**  The line, without colours. */
+	line: string,
+	/**  Lines above the newest one (0 = the last line printed). */
+	linesAgo: number,
+};
+
+/**  How to match, as in the find bar. */
+export type SearchOptions = {
+	/**  Match case exactly. */
+	caseSensitive: boolean,
+	/**  Whole words only. */
+	wholeWord: boolean,
+	/**  The query is a regular expression. */
+	regex: boolean,
+};
+
+/**  Matching lines, newest first within each pane. */
+export type SearchResults = {
+	/**  The matches. */
+	hits: SearchHit[],
+	/**  More lines matched than were returned. */
+	truncated: boolean,
 };
 
 /**  App-wide preferences. Missing fields take their defaults, so older files still load. */

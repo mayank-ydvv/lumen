@@ -11,12 +11,14 @@ pub mod cwd;
 mod error;
 pub mod flow;
 mod manager;
+pub mod mirror;
 mod session;
 pub mod shell;
 pub mod shells;
 
 pub use error::{PtyError, Result};
 pub use manager::PtyManager;
+pub use mirror::{Hit, MatchOptions, MirrorHub};
 pub use session::{OutputSink, PtySession, SpawnOptions};
 pub use shell::{ShellCommand, default_shell};
 pub use shells::{DetectedShell, detect_shells};

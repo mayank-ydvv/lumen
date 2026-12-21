@@ -6,7 +6,7 @@ import { openSessions } from './registry';
 
 const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent-glow';
 
-function Toggle(props: {
+export function Toggle(props: {
   label: string;
   on: boolean;
   onChange: (on: boolean) => void;
@@ -54,17 +54,23 @@ function IconButton(props: {
 export function FindBar({ paneId }: { paneId: string }) {
   const request = useUi((s) => s.findRequest);
   const close = useUi((s) => s.closeFind);
-  const [query, setQuery] = useState('');
-  const [options, setOptions] = useState<FindOptions>(DEFAULT_FIND);
+  // A jump from search-all opens the bar on its query.
+  const [query, setQuery] = useState(() => useUi.getState().findSeed?.query ?? '');
+  const [options, setOptions] = useState<FindOptions>(
+    () => useUi.getState().findSeed?.options ?? DEFAULT_FIND,
+  );
+  const [seenRequest, setSeenRequest] = useState(request);
+  if (request !== seenRequest) {
+    setSeenRequest(request);
+    const seed = useUi.getState().findSeed;
+    if (seed) {
+      setQuery(seed.query);
+      setOptions(seed.options);
+    }
+  }
   const [results, setResults] = useState<FindResults>();
   const input = useRef<HTMLInputElement>(null);
   const error = queryError(query, options);
-
-  // Every "find" (even with the bar open) focuses the field and selects the query.
-  useEffect(() => {
-    input.current?.focus();
-    input.current?.select();
-  }, [request]);
 
   useEffect(() => {
     const session = openSessions.get(paneId);
@@ -85,6 +91,15 @@ export function FindBar({ paneId }: { paneId: string }) {
       if (query === '' || !found) setResults(query === '' ? undefined : { index: -1, count: 0 });
     });
   }, [paneId, query, options, error]);
+
+  // Every "find" (even with the bar open) focuses the field and selects the query; after a
+  // jump from search-all, the newest match is shown.
+  useEffect(() => {
+    const seed = useUi.getState().findSeed;
+    if (seed) void openSessions.get(paneId)?.find(seed.query, seed.options, true);
+    input.current?.focus();
+    input.current?.select();
+  }, [request, paneId]);
 
   const step = (backwards: boolean) => {
     if (query !== '' && error === undefined)

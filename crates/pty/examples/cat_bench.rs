@@ -91,4 +91,11 @@ fn main() {
         bytes as f64 / batches.max(1) as f64 / 1024.0,
         counter.largest.load(Ordering::Relaxed) as f64 / 1024.0,
     );
+    let mirror = Instant::now();
+    manager.mirrors().flush();
+    println!(
+        "search mirror: {} of {batches} batches skipped, caught up {:.0} ms after the last byte",
+        manager.mirrors().skipped(),
+        mirror.elapsed().as_secs_f64() * 1e3,
+    );
 }

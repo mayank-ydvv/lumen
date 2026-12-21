@@ -51,6 +51,9 @@ export function runAction(action: Action): void {
     case 'toggleBroadcast':
       ws.toggleBroadcast();
       break;
+    case 'searchAll':
+      useUi.getState().setSearchOpen(true);
+      break;
     case 'openSettings':
       useUi.getState().setSettingsOpen(!useUi.getState().settingsOpen);
       break;
@@ -77,6 +80,8 @@ export function isAvailable(action: Action): boolean {
       return tab?.root.kind === 'split';
     case 'toggleBroadcast':
       return tab?.root.kind === 'split' || tab?.broadcast === true;
+    case 'searchAll':
+      return tab !== undefined;
     case 'nextTab':
     case 'prevTab':
       return ws.tabs.length > 1;

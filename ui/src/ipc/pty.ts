@@ -6,6 +6,7 @@ import {
   type PathInfo,
   type PathOpened,
   type PtyInput,
+  type SearchResults,
   type SpawnedPane,
 } from './bindings';
 
@@ -53,6 +54,14 @@ export async function paneCwd(pane: number): Promise<string | null> {
 
 export async function writePane(pane: number, input: PtyInput): Promise<void> {
   await commands.ptyWrite(pane, input);
+}
+
+/** Matching lines from every pane's recent output (the core's text mirror). */
+export async function searchPanes(
+  query: string,
+  options: { caseSensitive: boolean; wholeWord: boolean; regex: boolean },
+): Promise<SearchResults> {
+  return commands.searchPanes(query, options);
 }
 
 /** Broadcast input: the same keystrokes to several panes in one call. */
