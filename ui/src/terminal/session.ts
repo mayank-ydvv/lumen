@@ -13,6 +13,7 @@ import {
   writePane,
 } from '../ipc/pty';
 import { RESIZE_DEBOUNCE_MS, TERMINAL_OPTIONS } from './config';
+import { bench } from './frameStats';
 import { debounce, GridSize } from './resize';
 import { nextFrame, WriteScheduler } from './writeScheduler';
 
@@ -38,7 +39,10 @@ export class TerminalSession {
     this.term = new Terminal(TERMINAL_OPTIONS);
     this.scheduler = new WriteScheduler({
       write: (data, done) => {
-        this.term.write(data, done);
+        this.term.write(data, () => {
+          bench?.markWrite();
+          done();
+        });
       },
       ack: (bytes) => {
         this.ack(bytes);
@@ -115,6 +119,7 @@ export class TerminalSession {
       });
       this.cleanups.push(unlisten);
       const onData = term.onData((data) => {
+        bench?.markInput();
         void writePane(pane, { kind: 'text', data }).catch(() => undefined);
       });
       const onBinary = term.onBinary((data) => {

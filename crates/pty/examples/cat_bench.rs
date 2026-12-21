@@ -1,0 +1,77 @@
+//! Headless throughput of the PTY pipeline: `cat`s a file through a real PTY, the reader,
+//! the batcher and flow control, with an instant "UI" that acks every batch.
+//!
+//! Usage: `cargo run --release -p lumen-pty --example cat_bench -- <file>`
+#![allow(missing_docs, clippy::unwrap_used, clippy::expect_used)]
+
+use lumen_pty::{OutputSink, PtyManager, ShellCommand, SpawnOptions};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Instant;
+
+struct Counter {
+    bytes: AtomicUsize,
+    batches: AtomicUsize,
+    largest: AtomicUsize,
+    manager: OnceLock<(Arc<PtyManager>, u32)>,
+    done: Mutex<Option<Sender<()>>>,
+}
+
+impl OutputSink for Counter {
+    fn on_output(&self, data: Vec<u8>) {
+        self.bytes.fetch_add(data.len(), Ordering::Relaxed);
+        self.batches.fetch_add(1, Ordering::Relaxed);
+        self.largest.fetch_max(data.len(), Ordering::Relaxed);
+        if let Some((manager, pane)) = self.manager.get() {
+            let _ = manager.ack(*pane, data.len());
+        }
+    }
+    fn on_exit(&self, _code: Option<u32>) {
+        if let Some(tx) = self.done.lock().unwrap().take() {
+            let _ = tx.send(());
+        }
+    }
+}
+
+fn main() {
+    let path = std::env::args().nth(1).expect("usage: cat_bench <file>");
+    #[cfg(unix)]
+    let command = ShellCommand::new("cat").arg(&path);
+    #[cfg(windows)]
+    let command = ShellCommand::new("cmd.exe")
+        .arg("/C")
+        .arg(format!("type {path}"));
+
+    let manager = Arc::new(PtyManager::new());
+    let (tx, rx) = channel();
+    let counter = Arc::new(Counter {
+        bytes: AtomicUsize::new(0),
+        batches: AtomicUsize::new(0),
+        largest: AtomicUsize::new(0),
+        manager: OnceLock::new(),
+        done: Mutex::new(Some(tx)),
+    });
+    let opts = SpawnOptions {
+        command,
+        cwd: None,
+        env: vec![],
+        cols: 120,
+        rows: 40,
+    };
+    let start = Instant::now();
+    let sink = Arc::clone(&counter);
+    let pane = manager.spawn(&opts, |_| sink).expect("spawn");
+    let _ = counter.manager.set((Arc::clone(&manager), pane));
+    rx.recv().expect("exit");
+    let secs = start.elapsed().as_secs_f64();
+    let bytes = counter.bytes.load(Ordering::Relaxed);
+    let batches = counter.batches.load(Ordering::Relaxed);
+    println!(
+        "{:.1} MB in {secs:.2} s = {:.0} MB/s; {batches} batches, avg {:.1} KB, largest {:.1} KB",
+        bytes as f64 / 1e6,
+        bytes as f64 / 1e6 / secs,
+        bytes as f64 / batches.max(1) as f64 / 1024.0,
+        counter.largest.load(Ordering::Relaxed) as f64 / 1024.0,
+    );
+}

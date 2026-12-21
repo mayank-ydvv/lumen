@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useAppStore } from './store/appStore';
+import { BenchOverlay } from './terminal/BenchOverlay';
 import { TerminalPane } from './terminal/TerminalPane';
 
 export function App() {
@@ -14,6 +15,7 @@ export function App() {
     return (
       <main className="h-screen bg-[#14161f] p-2" aria-label={`Lumen v${version.version}`}>
         <TerminalPane />
+        <BenchOverlay />
       </main>
     );
   }
