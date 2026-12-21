@@ -55,3 +55,12 @@ Build and start: `pnpm tauri dev` (or a release build: `pnpm tauri build --no-bu
 3. Enter / Shift+Enter move between matches; the toggles do case, whole word and regex; a broken regex says
    "Invalid regex".
 4. Esc closes the bar, clears the highlights and puts the cursor back in the terminal.
+
+### Multi-line paste warning
+1. Copy three lines (`echo one`, `echo two`, `echo three`) and paste at a plain prompt: a dialog asks
+   "Paste 3 lines?" with a numbered preview.
+2. Cancel: nothing reaches the shell, the cursor is back in the terminal.
+3. "Paste as one line": the lines appear on the prompt joined by spaces and do **not** run.
+4. "Paste 3 lines": they run as normal.
+5. Inside vim (alt screen), or a shell with bracketed paste on (zsh/bash 5.1+ default), no dialog appears.
+6. A single line, or text ending in one newline, never asks.

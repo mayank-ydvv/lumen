@@ -47,3 +47,5 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `1b-07-shell-picker.jpg` | "New tab with…" picker beside `+` |
 | `1b-08-session-restored.jpg` | Restored panes (browser mock) |
 | `1b-09-native-restore.jpg` | Restored split in the real app: folders and output back, under a "restored" divider |
+| `1c-01-find.jpg` | Find bar over a pane: highlights, "n of m", case/word/regex toggles |
+| `1c-02-paste-warning.jpg` | Asking before a 5-line paste that would run line by line |
