@@ -56,6 +56,7 @@ pub struct KeyBinding {
 /// App-wide preferences. Missing fields take their defaults, so older files still load.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase", default)]
+#[allow(clippy::struct_excessive_bools)] // independent on/off preferences, not a state machine
 pub struct Settings {
     /// Theme id, e.g. `lumen-dark`.
     pub theme: String,
@@ -83,6 +84,9 @@ pub struct Settings {
     pub default_profile: Option<String>,
     /// Reopen the last tabs, panes and scrollback on launch.
     pub restore_session: bool,
+    /// Start bash, zsh, fish and PowerShell with Lumen's hooks, which mark prompts,
+    /// commands and exit codes (command blocks and history). Dotfiles are never edited.
+    pub shell_integration: bool,
     /// Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
     /// key from every other app.
     pub quake_hotkey: QuakeHotkey,
@@ -119,6 +123,7 @@ impl Default for Settings {
             keybindings: Vec::new(),
             default_profile: None,
             restore_session: true,
+            shell_integration: true,
             quake_hotkey: QuakeHotkey::Off,
         }
     }
@@ -359,6 +364,7 @@ mod tests {
         assert!((partial.font_size - 15.0).abs() < f32::EPSILON);
         assert_eq!(partial.cursor_style, CursorStyle::Bar);
         assert!(partial.restore_session);
+        assert!(partial.shell_integration);
     }
 
     #[test]

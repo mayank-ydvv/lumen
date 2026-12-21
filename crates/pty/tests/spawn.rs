@@ -1,7 +1,7 @@
 //! Integration tests: real child processes in real pseudo-terminals.
 #![allow(missing_docs, clippy::unwrap_used)]
 
-use lumen_pty::{OutputSink, PaneId, PtyManager, ShellCommand, SpawnOptions};
+use lumen_pty::{Output, OutputSink, PaneId, PtyManager, ShellCommand, SpawnOptions, Trust};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -13,8 +13,8 @@ struct Collect {
 }
 
 impl OutputSink for Collect {
-    fn on_output(&self, data: Vec<u8>) {
-        self.out.lock().unwrap().extend_from_slice(&data);
+    fn on_output(&self, out: Output) {
+        self.out.lock().unwrap().extend_from_slice(&out.data);
     }
     fn on_exit(&self, code: Option<u32>) {
         if let Some(tx) = self.exit.lock().unwrap().take() {
@@ -47,6 +47,7 @@ fn start(manager: &PtyManager, command: ShellCommand) -> Pane<'_> {
         env: vec![],
         cols: 80,
         rows: 24,
+        trust: Trust::Plain,
     };
     let for_spawn = Arc::clone(&sink);
     let id = manager.spawn(&opts, |_| for_spawn).unwrap();

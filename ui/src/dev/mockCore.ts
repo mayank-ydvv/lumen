@@ -6,6 +6,7 @@
  */
 import { emit } from '@tauri-apps/api/event';
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
+import type { ShellEvent } from '../ipc/pty';
 
 const PROMPT = '\x1b[38;2;245;196;81m❯\x1b[0m \x1b[36m~/projects/lumen\x1b[0m \x1b[2mmain\x1b[0m ';
 
@@ -73,10 +74,23 @@ function internals(): Internals {
   return (window as unknown as { __TAURI_INTERNALS__: Internals }).__TAURI_INTERNALS__;
 }
 
-function send(pane: Pane, text: string): void {
+/** The core's framed output message (see `unframe` in `ipc/pty.ts`). */
+function frame(data: Uint8Array, events: readonly ShellEvent[]): ArrayBuffer {
+  const json =
+    events.length === 0 ? new Uint8Array() : new TextEncoder().encode(JSON.stringify(events));
+  const out = new Uint8Array(8 + json.byteLength + data.byteLength);
+  const view = new DataView(out.buffer);
+  view.setUint32(0, data.byteLength, true);
+  view.setUint32(4, json.byteLength, true);
+  out.set(json, 8);
+  out.set(data, 8 + json.byteLength);
+  return out.buffer;
+}
+
+function send(pane: Pane, text: string, events: readonly ShellEvent[] = []): void {
   pane.log = (pane.log + text).slice(-200_000);
   const bytes = new TextEncoder().encode(text);
-  internals().runCallback(pane.channel, { index: pane.index++, message: bytes.buffer });
+  internals().runCallback(pane.channel, { index: pane.index++, message: frame(bytes, events) });
 }
 
 function run(pane: Pane, id: number, line: string): void {

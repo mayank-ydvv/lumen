@@ -16,6 +16,8 @@ import {
   writePane,
   writePanes,
   type Launch,
+  type PaneOutput,
+  type ShellEvent,
 } from '../ipc/pty';
 import type { Theme } from '../themes/types';
 import { LinkProvider, type TermLink } from './linkProvider';
@@ -84,6 +86,8 @@ export class TerminalSession {
   outputVersion = 0;
   /** The shell's program name (`zsh`, `pwsh`…), once it started. */
   shellName = '';
+  /** The folder the shell's hooks last reported (local panes only). */
+  private shellCwd: string | null = null;
   private readonly grid = new GridSize();
   private readonly scheduler: WriteScheduler;
 
@@ -107,6 +111,9 @@ export class TerminalSession {
         this.ack(bytes);
       },
       requestFrame: nextFrame,
+      onEvent: (event) => {
+        this.onShellEvent(event);
+      },
     });
   }
 
@@ -142,6 +149,7 @@ export class TerminalSession {
     if (this.pane !== undefined) void killPane(this.pane).catch(() => undefined);
     this.pane = undefined;
     this.ended = false;
+    this.shellCwd = null;
     this.term.write('\r\n');
     await this.start();
   }
@@ -228,9 +236,16 @@ export class TerminalSession {
     return this.search;
   }
 
-  /** The shell's current folder, when the OS can tell. */
+  /** The shell's current folder: from its hooks when they report it (any OS), else asked
+   * from the OS (not on Windows). */
   async cwd(): Promise<string | null> {
-    return this.pane === undefined ? null : paneCwd(this.pane).catch(() => null);
+    if (this.pane === undefined) return null;
+    return this.shellCwd ?? paneCwd(this.pane).catch(() => null);
+  }
+
+  private onShellEvent(event: ShellEvent): void {
+    // A remote shell's folder is on another machine: no use for local tabs or links.
+    if (event.kind.kind === 'cwd' && !this.isRemote) this.shellCwd = event.kind.path;
   }
 
   /** Writes saved output back, then a divider; the new shell's prompt follows below it. */
@@ -391,9 +406,9 @@ export class TerminalSession {
    * says so and starts the default shell in the same folder instead of leaving a dead pane. */
   private async spawn(): Promise<Awaited<ReturnType<typeof spawnPane>>> {
     const { term } = this;
-    const onOutput = (data: Uint8Array) => {
+    const onOutput = ({ data, events, consumed }: PaneOutput) => {
       this.outputVersion++;
-      this.scheduler.push(data);
+      this.scheduler.push(data, events, consumed);
     };
     try {
       return await spawnPane(term.cols, term.rows, onOutput, this.launch);

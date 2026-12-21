@@ -1,5 +1,6 @@
 //! Headless throughput of the PTY pipeline: `cat`s a file through a real PTY, the reader,
-//! the batcher and flow control, with an instant "UI" that acks every batch.
+//! the batcher, the shell-integration parser (with a pane nonce, as in the app) and flow
+//! control, with an instant "UI" that acks every batch.
 //!
 //! Usage: `cargo run --release -p lumen-pty --example cat_bench -- <file>`
 #![allow(
@@ -9,7 +10,7 @@
     clippy::cast_precision_loss
 )]
 
-use lumen_pty::{OutputSink, PtyManager, ShellCommand, SpawnOptions};
+use lumen_pty::{Output, OutputSink, PtyManager, ShellCommand, SpawnOptions, Trust};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -26,13 +27,14 @@ struct Counter {
 }
 
 impl OutputSink for Counter {
-    fn on_output(&self, data: Vec<u8>) {
+    fn on_output(&self, out: Output) {
+        let data = out.data;
         self.bytes.fetch_add(data.len(), Ordering::Relaxed);
         self.batches.fetch_add(1, Ordering::Relaxed);
         self.largest.fetch_max(data.len(), Ordering::Relaxed);
         let queries = data.windows(4).filter(|w| *w == b"\x1b[6n").count();
         if let Some((manager, pane)) = self.manager.get() {
-            let _ = manager.ack(*pane, data.len());
+            let _ = manager.ack(*pane, out.consumed);
             for _ in 0..queries {
                 let _ = manager.write(*pane, b"\x1b[1;1R");
             }
@@ -72,6 +74,7 @@ fn main() {
         env: vec![],
         cols: 120,
         rows: 40,
+        trust: Trust::Nonce("0123456789abcdef0123456789abcdef".into()),
     };
     let start = Instant::now();
     let sink = Arc::clone(&counter);

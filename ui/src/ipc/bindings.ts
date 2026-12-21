@@ -278,6 +278,59 @@ export type EnvVar = {
 	value: string,
 };
 
+/**  The kinds of shell-integration event. */
+export type EventKind = EventKind_Serialize | EventKind_Deserialize;
+
+/**  The kinds of shell-integration event. */
+export type EventKind_Deserialize = 
+/**  The prompt starts drawing (OSC 133;A). */
+{ kind: "promptStart" } | 
+/**  The prompt is drawn; the user types from here (OSC 133;B). */
+{ kind: "inputStart" } | 
+/**  The user ran a command (OSC 133;C). */
+{ kind: "commandStart"; 
+/**  The command line, when the shell sent it. */
+command?: string | null; 
+/**  The command line was cut short (longer than the marker limit). */
+truncated: boolean } | 
+/**  The command finished (OSC 133;D). */
+{ kind: "commandEnd"; 
+/**  Its exit status, when known. */
+exit?: number | null } | 
+/**  The shell's working folder. */
+{ kind: "cwd"; 
+/**  Absolute path, as the shell spells it. */
+path: string } | 
+/**  The active Python environment changed. */
+{ kind: "context"; 
+/**  Name or path of the virtualenv / conda env; `None` when none is active. */
+venv?: string | null };
+
+/**  The kinds of shell-integration event. */
+export type EventKind_Serialize = 
+/**  The prompt starts drawing (OSC 133;A). */
+{ kind: "promptStart" } | 
+/**  The prompt is drawn; the user types from here (OSC 133;B). */
+{ kind: "inputStart" } | 
+/**  The user ran a command (OSC 133;C). */
+{ kind: "commandStart"; 
+/**  The command line, when the shell sent it. */
+command: string | null; 
+/**  The command line was cut short (longer than the marker limit). */
+truncated: boolean } | 
+/**  The command finished (OSC 133;D). */
+{ kind: "commandEnd"; 
+/**  Its exit status, when known. */
+exit: number | null } | 
+/**  The shell's working folder. */
+{ kind: "cwd"; 
+/**  Absolute path, as the shell spells it. */
+path: string } | 
+/**  The active Python environment changed. */
+{ kind: "context"; 
+/**  Name or path of the virtualenv / conda env; `None` when none is active. */
+venv: string | null };
+
 /**  Error returned by any command: a stable machine-readable `code` plus a message. */
 export type IpcError = {
 	/**  Stable identifier, e.g. `unknown_pane`. */
@@ -527,6 +580,11 @@ export type Settings_Deserialize = {
 	/**  Reopen the last tabs, panes and scrollback on launch. */
 	restoreSession?: boolean,
 	/**
+	 *  Start bash, zsh, fish and PowerShell with Lumen's hooks, which mark prompts,
+	 *  commands and exit codes (command blocks and history). Dotfiles are never edited.
+	 */
+	shellIntegration?: boolean,
+	/**
 	 *  Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
 	 *  key from every other app.
 	 */
@@ -562,10 +620,34 @@ export type Settings_Serialize = {
 	/**  Reopen the last tabs, panes and scrollback on launch. */
 	restoreSession: boolean,
 	/**
+	 *  Start bash, zsh, fish and PowerShell with Lumen's hooks, which mark prompts,
+	 *  commands and exit codes (command blocks and history). Dotfiles are never edited.
+	 */
+	shellIntegration: boolean,
+	/**
 	 *  Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
 	 *  key from every other app.
 	 */
 	quakeHotkey: QuakeHotkey,
+};
+
+/**  A shell-integration event at a byte offset in the parsed output. */
+export type ShellEvent = ShellEvent_Serialize | ShellEvent_Deserialize;
+
+/**  A shell-integration event at a byte offset in the parsed output. */
+export type ShellEvent_Deserialize = {
+	/**  Position in this chunk's output: the event happened after `offset` bytes. */
+	offset: number,
+	/**  What happened. */
+	kind: EventKind_Deserialize,
+};
+
+/**  A shell-integration event at a byte offset in the parsed output. */
+export type ShellEvent_Serialize = {
+	/**  Position in this chunk's output: the event happened after `offset` bytes. */
+	offset: number,
+	/**  What happened. */
+	kind: EventKind_Serialize,
 };
 
 /**  An installed shell, as the picker shows it. */

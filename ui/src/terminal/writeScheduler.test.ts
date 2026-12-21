@@ -5,16 +5,18 @@ function setup() {
   const frames: (() => void)[] = [];
   const writes: { data: Uint8Array; done: () => void }[] = [];
   const ack = vi.fn<(bytes: number) => void>();
+  const fired: string[] = [];
   const scheduler = new WriteScheduler({
     write: (data, done) => writes.push({ data, done }),
     ack,
     requestFrame: (cb) => frames.push(cb),
+    onEvent: (e) => fired.push(`${e.kind.kind}@${String(e.offset)}`),
   });
   const runFrame = () => {
     const cb = frames.shift();
     cb?.();
   };
-  return { scheduler, frames, writes, ack, runFrame };
+  return { scheduler, frames, writes, ack, runFrame, fired };
 }
 
 const bytes = (s: string) => new TextEncoder().encode(s);
@@ -109,5 +111,42 @@ describe('nextFrame', () => {
     expect(cb).toHaveBeenCalledTimes(1);
     raf.mockRestore();
     vi.useRealTimers();
+  });
+});
+
+describe('WriteScheduler with shell events', () => {
+  const prompt = (offset: number) => ({ offset, kind: { kind: 'promptStart' as const } });
+  const end = (offset: number) => ({ offset, kind: { kind: 'commandEnd' as const, exit: 0 } });
+
+  it('splits the frame at events and fires each after the bytes before it are parsed', () => {
+    const { scheduler, writes, ack, runFrame, fired } = setup();
+    scheduler.push(bytes('out\r\n'), [end(5)], 30);
+    scheduler.push(bytes('$ '), [prompt(0)], 20);
+    runFrame();
+    expect(writes.map((w) => text(w.data))).toEqual(['out\r\n', '$ ']);
+    expect(fired).toEqual([]);
+    writes[0]?.done();
+    expect(fired).toEqual(['commandEnd@5', 'promptStart@5']);
+    expect(ack).not.toHaveBeenCalled();
+    writes[1]?.done();
+    expect(ack).toHaveBeenCalledWith(50);
+  });
+
+  it('keeps an event at the very start behind earlier writes with an empty write', () => {
+    const { scheduler, writes, runFrame, fired } = setup();
+    scheduler.push(bytes('$ '), [prompt(0)], 2);
+    runFrame();
+    expect(writes.map((w) => text(w.data))).toEqual(['', '$ ']);
+    writes[0]?.done();
+    expect(fired).toEqual(['promptStart@0']);
+  });
+
+  it('acks a batch that was only markers', () => {
+    const { scheduler, writes, ack, runFrame, fired } = setup();
+    scheduler.push(new Uint8Array(), [prompt(0)], 25);
+    runFrame();
+    for (const w of writes) w.done();
+    expect(fired).toEqual(['promptStart@0']);
+    expect(ack).toHaveBeenCalledWith(25);
   });
 });

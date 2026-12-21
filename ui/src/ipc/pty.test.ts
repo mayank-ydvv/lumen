@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { commands, events } from './bindings';
-import { binaryStringToBytes, onPaneExit, spawnPane } from './pty';
+import { binaryStringToBytes, onPaneExit, spawnPane, unframe } from './pty';
 
 type Listener = (event: { payload: { pane: number; code: number | null } }) => void;
 
@@ -33,7 +33,7 @@ describe('ipc/pty', () => {
   it('spawns with the channel id and delivers raw output as bytes', async () => {
     vi.mocked(commands.ptySpawn).mockResolvedValue({ pane: 7, shell: 'zsh' });
     const received: Uint8Array[] = [];
-    const pane = await spawnPane(80, 24, (d) => received.push(d));
+    const pane = await spawnPane(80, 24, (out) => received.push(out.data));
     expect(pane).toEqual({ pane: 7, shell: 'zsh' });
     expect(commands.ptySpawn).toHaveBeenCalledWith({
       cols: 80,
@@ -42,8 +42,8 @@ describe('ipc/pty', () => {
       profile: null,
       cwd: null,
     });
-    channels[0]?.handler(new Uint8Array([104, 105]).buffer);
-    channels[0]?.handler([33]);
+    channels[0]?.handler(new Uint8Array([2, 0, 0, 0, 0, 0, 0, 0, 104, 105]).buffer);
+    channels[0]?.handler([1, 0, 0, 0, 0, 0, 0, 0, 33]);
     expect(received.map((b) => Array.from(b))).toEqual([[104, 105], [33]]);
   });
 
@@ -63,5 +63,19 @@ describe('ipc/pty', () => {
 
   it('turns xterm binary strings into bytes', () => {
     expect(binaryStringToBytes('\x1b[M ÿ')).toEqual([27, 91, 77, 32, 255]);
+  });
+
+  it('unframes acked bytes, events and data', () => {
+    const json = new TextEncoder().encode('[{"offset":1,"kind":{"kind":"promptStart"}}]');
+    const msg = new Uint8Array(8 + json.byteLength + 2);
+    const view = new DataView(msg.buffer);
+    view.setUint32(0, 40, true);
+    view.setUint32(4, json.byteLength, true);
+    msg.set(json, 8);
+    msg.set([36, 32], 8 + json.byteLength);
+    const out = unframe(msg);
+    expect(out.consumed).toBe(40);
+    expect(out.events).toEqual([{ offset: 1, kind: { kind: 'promptStart' } }]);
+    expect(Array.from(out.data)).toEqual([36, 32]);
   });
 });

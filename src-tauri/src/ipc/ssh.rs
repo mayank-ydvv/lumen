@@ -379,7 +379,9 @@ pub async fn ssh_open(
     let runtime = tokio::runtime::Handle::current();
     let known: Arc<dyn KnownHosts> = Arc::new(StoreKnown(Arc::clone(&store)));
     let prompt_app = app.clone();
+    // A remote shell may ship its own integration: standard OSC 133 / OSC 7 are accepted.
     let pane = manager.attach(
+        lumen_pty::Trust::Plain,
         |pane, sink| {
             let ask = asker(prompt_app, pane);
             let deps = lumen_ssh::Deps {

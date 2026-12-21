@@ -66,6 +66,20 @@ export function TerminalPanel() {
           />
         </Row>
       </Section>
+      <Section title="Shell integration">
+        <Row
+          label="Mark commands"
+          hint="Lets Lumen see where each command starts and ends in bash, zsh, fish and PowerShell, for command blocks and history. Your dotfiles are never changed. Applies to new tabs."
+        >
+          <Switch
+            label="Mark commands"
+            checked={settings.shellIntegration}
+            onChange={(shellIntegration) => {
+              update({ shellIntegration });
+            }}
+          />
+        </Row>
+      </Section>
     </>
   );
 }

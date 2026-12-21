@@ -7,17 +7,46 @@ import {
   type PathOpened,
   type PtyInput,
   type SearchResults,
+  type ShellEvent_Serialize,
   type SpawnedPane,
 } from './bindings';
 import { sshHostId } from '../ssh/hosts';
 
 export type { PtyInput, SpawnedPane };
 
+/** A shell-integration event (prompt, command, exit code, folder) at a byte offset. */
+export type ShellEvent = ShellEvent_Serialize;
+
+/** One output message from the core. */
+export interface PaneOutput {
+  /** Terminal bytes to draw, with shell-integration markers removed. */
+  data: Uint8Array;
+  /** Events with offsets into `data`. */
+  events: ShellEvent[];
+  /** Bytes to ack for flow control (the raw count, markers included). */
+  consumed: number;
+}
+
 /** Raw output arrives as an ArrayBuffer; older transports may deliver a byte array. */
 type RawOutput = ArrayBuffer | number[];
 
 function toBytes(data: RawOutput): Uint8Array {
   return data instanceof ArrayBuffer ? new Uint8Array(data) : Uint8Array.from(data);
+}
+
+/**
+ * Reads a framed message: `[u32 LE consumed][u32 LE n][n bytes JSON events][data]`
+ * (`frame` in `src-tauri/src/ipc/pty.rs`). The data is a view, not a copy. O(n) only in
+ * the event JSON, which is empty for most messages.
+ */
+export function unframe(bytes: Uint8Array): PaneOutput {
+  if (bytes.byteLength < 8) return { data: bytes, events: [], consumed: bytes.byteLength };
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const consumed = view.getUint32(0, true);
+  const n = Math.min(view.getUint32(4, true), bytes.byteLength - 8);
+  const events =
+    n === 0 ? [] : (JSON.parse(new TextDecoder().decode(bytes.subarray(8, 8 + n))) as ShellEvent[]);
+  return { data: bytes.subarray(8 + n), events, consumed };
 }
 
 /** What to start: a saved profile or detected shell id (default when absent), and a folder. */
@@ -28,16 +57,16 @@ export interface Launch {
 
 /**
  * Starts a shell in a new pane of `cols` × `rows` cells. `onOutput` receives every
- * output batch in order. Resolves to the pane id and shell name.
+ * output message in order. Resolves to the pane id and shell name.
  */
 export async function spawnPane(
   cols: number,
   rows: number,
-  onOutput: (data: Uint8Array) => void,
+  onOutput: (output: PaneOutput) => void,
   launch: Launch = {},
 ): Promise<SpawnedPane> {
   const output = new Channel<RawOutput>((data) => {
-    onOutput(toBytes(data));
+    onOutput(unframe(toBytes(data)));
   });
   const hostId = sshHostId(launch.profile);
   if (hostId !== undefined) {

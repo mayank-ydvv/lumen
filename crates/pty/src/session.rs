@@ -6,6 +6,7 @@ use crate::batcher::Batcher;
 use crate::error::{PtyError, Result};
 use crate::flow::FlowGate;
 use crate::shell::ShellCommand;
+use lumen_shell_integration::{ShellEvent, Trust};
 use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_system};
 use std::io::{ErrorKind, Read, Write};
 use std::path::PathBuf;
@@ -23,10 +24,36 @@ const QUEUE_DEPTH: usize = 16;
 /// the exit (on Windows the reader may never see end-of-file).
 const EXIT_LINGER: Duration = Duration::from_millis(100);
 
+/// One batch of a pane's output.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct Output {
+    /// Terminal output to draw (any bytes, not necessarily valid UTF-8), with
+    /// shell-integration markers removed once the pane's sink layer has parsed it.
+    pub data: Vec<u8>,
+    /// Shell-integration events, with offsets into `data`.
+    pub events: Vec<ShellEvent>,
+    /// Raw bytes this batch stands for, markers included: what flow control counts, so the
+    /// UI acks this number, not `data.len()`.
+    pub consumed: usize,
+}
+
+impl Output {
+    /// Raw output with no events yet.
+    #[must_use]
+    pub fn raw(data: Vec<u8>) -> Self {
+        let consumed = data.len();
+        Self {
+            data,
+            events: Vec::new(),
+            consumed,
+        }
+    }
+}
+
 /// Receives a pane's output and exit, on the pane's batcher thread.
 pub trait OutputSink: Send + Sync + 'static {
-    /// A batch of raw terminal output (any bytes, not necessarily valid UTF-8).
-    fn on_output(&self, data: Vec<u8>);
+    /// A batch of output.
+    fn on_output(&self, out: Output);
     /// The child exited; `None` when it was ended by a signal.
     fn on_exit(&self, code: Option<u32>);
 }
@@ -44,6 +71,8 @@ pub struct SpawnOptions {
     pub cols: u16,
     /// Height in character cells.
     pub rows: u16,
+    /// Which shell-integration markers to accept (see [`Trust`]).
+    pub trust: Trust,
 }
 
 impl SpawnOptions {
@@ -56,6 +85,7 @@ impl SpawnOptions {
             env: Vec::new(),
             cols,
             rows,
+            trust: Trust::Plain,
         }
     }
 }
@@ -346,7 +376,7 @@ fn batch_loop(rx: &Receiver<Msg>, flow: &FlowGate, sink: &dyn OutputSink) {
     let mut exit_code: Option<Option<u32>> = None;
     let emit = |batch: Vec<u8>| {
         flow.add(batch.len());
-        sink.on_output(batch);
+        sink.on_output(Output::raw(batch));
     };
     loop {
         // Returns at once after the pane is closed, so a closing pane still drains to

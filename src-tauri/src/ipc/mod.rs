@@ -2,6 +2,8 @@
 //!
 //! TypeScript bindings are generated from these types into `ui/src/ipc/bindings.ts`
 //! by the `export_bindings` test. Bump [`IPC_SCHEMA`] on any breaking change.
+//!
+//! Schema 3: pane output messages are framed (see [`pty::frame`]) and carry shell events.
 
 pub mod fonts;
 pub mod lifecycle;
@@ -17,7 +19,7 @@ use specta::Type;
 use tauri_specta::{Builder, collect_commands, collect_events};
 
 /// Version of the IPC contract. The UI refuses to run against a different version.
-pub const IPC_SCHEMA: u32 = 2;
+pub const IPC_SCHEMA: u32 = 3;
 
 /// Path of the generated TypeScript bindings, relative to `src-tauri/`.
 pub const BINDINGS_PATH: &str = "../ui/src/ipc/bindings.ts";
@@ -108,6 +110,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             lifecycle::QuitRequested,
             ssh::SshPrompt
         ])
+        // Sent inside framed channel messages, which specta can't see: exported by hand.
+        .typ::<lumen_pty::ShellEvent>()
 }
 
 #[cfg(test)]

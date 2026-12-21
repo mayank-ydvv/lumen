@@ -1,7 +1,7 @@
 //! Terminal pane commands: spawn, write, resize, ack, kill, and the exit event.
 //!
 //! Output travels over a per-pane [`Channel`] as raw bytes (an `ArrayBuffer` in the UI),
-//! so the hot path has no JSON or base64. Specta cannot type a raw-byte channel, so the
+//! so the hot path has no base64; each message is framed with its shell events ([`frame`]). Specta cannot type a raw-byte channel, so the
 //! UI passes the channel's id string (`channel.toJSON()`) in [`SpawnRequest`], the
 //! pattern tauri-specta documents; `ui/src/ipc/pty.ts` hides this from components.
 
@@ -9,13 +9,15 @@
 #![allow(clippy::needless_pass_by_value)]
 
 use super::IpcError;
-use lumen_pty::{OutputSink, PaneId, PtyManager};
+use super::settings::Settings;
+use lumen_pty::{Output, OutputSink, PaneId, PtyManager, SpawnOptions, Trust};
+use lumen_shell_integration::{ShellKind, inject, install};
 use lumen_storage::Store;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::sync::Arc;
 use tauri::ipc::{Channel, InvokeResponseBody, JavaScriptChannelId};
-use tauri::{AppHandle, State, Webview};
+use tauri::{AppHandle, Manager, State, Webview};
 use tauri_specta::Event;
 
 /// Input for a pane.
@@ -81,9 +83,9 @@ impl ChannelSink {
 }
 
 impl OutputSink for ChannelSink {
-    fn on_output(&self, data: Vec<u8>) {
+    fn on_output(&self, out: Output) {
         // A send fails only when the webview is gone; the pane is being torn down then.
-        let _ = self.output.send(InvokeResponseBody::Raw(data));
+        let _ = self.output.send(InvokeResponseBody::Raw(frame(&out)));
     }
 
     fn on_exit(&self, code: Option<u32>) {
@@ -92,6 +94,67 @@ impl OutputSink for ChannelSink {
             code,
         }
         .emit(&self.app);
+    }
+}
+
+/// One output message: `[u32 LE consumed][u32 LE n][n bytes: JSON array of ShellEvent]
+/// [terminal bytes]`. `consumed` is what the UI acks (flow control counts raw bytes, markers
+/// included); event offsets index into the terminal bytes. With no events `n` is 0.
+///
+/// Complexity: O(n) — one copy of the batch plus the (usually empty) event JSON.
+pub(crate) fn frame(out: &Output) -> Vec<u8> {
+    let events = if out.events.is_empty() {
+        Vec::new()
+    } else {
+        serde_json::to_vec(&out.events).unwrap_or_default()
+    };
+    let len = |n: usize| u32::try_from(n).unwrap_or(u32::MAX).to_le_bytes();
+    let mut buf = Vec::with_capacity(8 + events.len() + out.data.len());
+    buf.extend_from_slice(&len(out.consumed));
+    buf.extend_from_slice(&len(events.len()));
+    buf.extend_from_slice(&events);
+    buf.extend_from_slice(&out.data);
+    buf
+}
+
+/// Adds Lumen's shell hooks when the setting is on and the shell is one Lumen knows (bash,
+/// zsh, fish, PowerShell) started interactively. Otherwise the pane accepts standard
+/// markers from shells that ship their own integration. Scripts are (re)written on every
+/// spawn — a few small files, compared before writing — so a deleted folder can never leave
+/// zsh pointed at a missing `ZDOTDIR`.
+fn add_hooks(app: &AppHandle, store: &Store, opts: &mut SpawnOptions) {
+    let on = store
+        .get::<Settings>("settings")
+        .ok()
+        .flatten()
+        .is_none_or(|s| s.shell_integration);
+    let Some(kind) = ShellKind::of(&opts.command.program).filter(|_| on) else {
+        return;
+    };
+    let scripts = match app
+        .path()
+        .app_data_dir()
+        .map_err(std::io::Error::other)
+        .and_then(|d| install(&d))
+    {
+        Ok(dir) => dir,
+        Err(err) => {
+            eprintln!("lumen: shell integration unavailable: {err}");
+            return;
+        }
+    };
+    let env = &opts.env;
+    let getenv = |key: &str| {
+        env.iter()
+            .rev()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.clone())
+            .or_else(|| std::env::var(key).ok())
+    };
+    if let Some(hooks) = inject(kind, &scripts, &opts.command.args, getenv) {
+        opts.command.args = hooks.args;
+        opts.env.extend(hooks.env);
+        opts.trust = Trust::Nonce(hooks.nonce);
     }
 }
 
@@ -130,6 +193,7 @@ pub fn pty_spawn(
         "TERM_PROGRAM_VERSION".to_owned(),
         env!("CARGO_PKG_VERSION").to_owned(),
     ));
+    add_hooks(&app, &store, &mut opts);
     let shell = shell_name(&opts.command.program);
     let pane = manager.spawn(&opts, |pane| Arc::new(ChannelSink { pane, output, app }))?;
     Ok(SpawnedPane { pane, shell })
@@ -251,6 +315,29 @@ pub async fn pty_cwd(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use lumen_pty::{EventKind, ShellEvent};
+
+    #[test]
+    fn frames_carry_acked_bytes_events_and_data() {
+        let plain = frame(&Output::raw(b"hi".to_vec()));
+        assert_eq!(plain, [2, 0, 0, 0, 0, 0, 0, 0, b'h', b'i']);
+        let framed = frame(&Output {
+            data: b"$ ".to_vec(),
+            events: vec![ShellEvent {
+                offset: 0,
+                kind: EventKind::PromptStart,
+            }],
+            consumed: 30,
+        });
+        assert_eq!(framed[..4], 30u32.to_le_bytes());
+        let n = u32::from_le_bytes(framed[4..8].try_into().unwrap()) as usize;
+        let json: serde_json::Value = serde_json::from_slice(&framed[8..8 + n]).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!([{ "offset": 0, "kind": { "kind": "promptStart" } }])
+        );
+        assert_eq!(&framed[8 + n..], b"$ ");
+    }
 
     #[test]
     fn text_input_is_utf8_and_bytes_pass_through() {

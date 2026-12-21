@@ -1,7 +1,11 @@
 /**
  * Batches PTY output so xterm.js is written at most once per animation frame, and acks
- * the bytes back to the core after xterm has parsed them (flow control).
+ * the bytes back to the core after xterm has parsed them (flow control). Shell events are
+ * fired in order, each right after the bytes before it are parsed, so a marker registered
+ * then lands on the exact line.
  */
+
+import type { ShellEvent } from '../ipc/pty';
 
 export interface WriteSchedulerDeps {
   /** Writes to the terminal; calls `done` once the data is parsed. */
@@ -10,6 +14,8 @@ export interface WriteSchedulerDeps {
   ack: (bytes: number) => void;
   /** Runs `cb` before the next frame (see {@link nextFrame}). */
   requestFrame: (cb: () => void) => void;
+  /** A shell event, once the output before it is parsed. */
+  onEvent?: (event: ShellEvent) => void;
 }
 
 /**
@@ -55,17 +61,28 @@ export function nextFrame(cb: () => void): void {
 
 export class WriteScheduler {
   private chunks: Uint8Array[] = [];
+  private events: ShellEvent[] = [];
   private queuedBytes = 0;
+  private consumed = 0;
   private scheduled = false;
   private disposed = false;
 
   constructor(private readonly deps: WriteSchedulerDeps) {}
 
-  /** Queues output; the first chunk of a frame schedules the flush. O(1). */
-  push(chunk: Uint8Array): void {
-    if (this.disposed || chunk.byteLength === 0) return;
+  /**
+   * Queues output; the first chunk of a frame schedules the flush. `events` have offsets
+   * into `chunk`; `consumed` is what to ack (the core's raw byte count, markers included).
+   * A chunk can be empty and still carry events or bytes to ack. O(events).
+   */
+  push(chunk: Uint8Array, events: readonly ShellEvent[] = [], consumed = chunk.byteLength): void {
+    if (this.disposed || (chunk.byteLength === 0 && events.length === 0 && consumed === 0)) return;
+    for (const event of events) {
+      const offset = Math.min(event.offset, chunk.byteLength) + this.queuedBytes;
+      this.events.push({ ...event, offset });
+    }
     this.chunks.push(chunk);
     this.queuedBytes += chunk.byteLength;
+    this.consumed += consumed;
     if (!this.scheduled) {
       this.scheduled = true;
       this.deps.requestFrame(() => {
@@ -83,17 +100,37 @@ export class WriteScheduler {
   dispose(): void {
     this.disposed = true;
     this.chunks = [];
+    this.events = [];
     this.queuedBytes = 0;
+    this.consumed = 0;
   }
 
+  /** One write when there are no events; otherwise one per event position (an empty write
+   * keeps an event at the very start in order behind earlier writes). O(bytes + events). */
   private flush(): void {
     this.scheduled = false;
-    if (this.disposed || this.queuedBytes === 0) return;
+    if (this.disposed || this.chunks.length === 0) return;
     const data = concatChunks(this.chunks, this.queuedBytes);
+    const { events, consumed } = this;
     this.chunks = [];
+    this.events = [];
     this.queuedBytes = 0;
-    this.deps.write(data, () => {
-      this.deps.ack(data.byteLength);
-    });
+    this.consumed = 0;
+    let start = 0;
+    let i = 0;
+    while (i < events.length) {
+      const at = events[i]?.offset ?? start;
+      const group: ShellEvent[] = [];
+      for (let e = events[i]; e?.offset === at; e = events[++i]) group.push(e);
+      this.deps.write(data.subarray(start, at), () => {
+        for (const event of group) this.deps.onEvent?.(event);
+      });
+      start = at;
+    }
+    if (start < data.byteLength || consumed > 0 || events.length === 0) {
+      this.deps.write(data.subarray(start), () => {
+        if (consumed > 0) this.deps.ack(consumed);
+      });
+    }
   }
 }

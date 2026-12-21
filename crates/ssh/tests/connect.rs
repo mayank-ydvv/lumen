@@ -13,7 +13,7 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use lumen_pty::{OutputSink, PaneId, PtyManager};
+use lumen_pty::{Output, OutputSink, PaneId, PtyManager, Trust};
 use lumen_ssh::{Answer, AuthMethod, Deps, KnownHosts, Question, SecretKind, Secrets, Target};
 use russh::keys::{Algorithm, PrivateKey, PublicKey};
 use russh::server::{self, Auth, Msg, Session};
@@ -176,8 +176,8 @@ enum Event {
 struct Collector(UnboundedSender<Event>);
 
 impl OutputSink for Collector {
-    fn on_output(&self, data: Vec<u8>) {
-        let _ = self.0.send(Event::Out(data));
+    fn on_output(&self, out: Output) {
+        let _ = self.0.send(Event::Out(out.data));
     }
     fn on_exit(&self, code: Option<u32>) {
         let _ = self.0.send(Event::Exit(code));
@@ -227,6 +227,7 @@ impl Pane {
         let (tx, rx) = unbounded_channel();
         let id = manager
             .attach(
+                Trust::Plain,
                 |id, sink| lumen_ssh::open(id, sink, target, 80, 24, deps),
                 |_| Arc::new(Collector(tx)),
             )

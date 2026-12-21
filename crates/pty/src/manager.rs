@@ -4,7 +4,8 @@ use crate::PaneId;
 use crate::backend::PaneBackend;
 use crate::error::{PtyError, Result};
 use crate::mirror::MirrorHub;
-use crate::session::{OutputSink, PtySession, SpawnOptions};
+use crate::session::{Output, OutputSink, PtySession, SpawnOptions};
+use lumen_shell_integration::{Parser, Trust};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -31,17 +32,30 @@ impl std::fmt::Debug for PtyManager {
     }
 }
 
-/// Passes output on to the app's sink and a copy to the text mirror.
-struct Mirrored {
+/// Finds shell-integration markers in a pane's output, then passes the output with them
+/// removed to the app's sink, and a copy to the text mirror.
+struct Integrated {
     pane: PaneId,
     inner: Arc<dyn OutputSink>,
     mirrors: MirrorHub,
+    /// Only the pane's batcher thread calls `on_output`, so this lock is never contended.
+    parser: Mutex<Parser>,
 }
 
-impl OutputSink for Mirrored {
-    fn on_output(&self, data: Vec<u8>) {
-        self.mirrors.feed(self.pane, &data);
-        self.inner.on_output(data);
+impl OutputSink for Integrated {
+    /// O(n) in the batch (see [`Parser::feed`]).
+    fn on_output(&self, out: Output) {
+        let parsed = self
+            .parser
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .feed(out.data);
+        self.mirrors.feed(self.pane, &parsed.data);
+        self.inner.on_output(Output {
+            data: parsed.data,
+            events: parsed.events,
+            consumed: out.consumed,
+        });
     }
 
     fn on_exit(&self, code: Option<u32>) {
@@ -67,6 +81,7 @@ impl PtyManager {
         make_sink: impl FnOnce(PaneId) -> Arc<dyn OutputSink>,
     ) -> Result<PaneId> {
         self.attach(
+            opts.trust.clone(),
             |id, sink| {
                 let session: Arc<dyn PaneBackend> = Arc::new(PtySession::spawn(id, opts, sink)?);
                 Ok(session)
@@ -76,20 +91,23 @@ impl PtyManager {
     }
 
     /// Adds a pane run by another backend (an SSH connection). `start` receives the new
-    /// pane's id and the sink its output must go to (through [`crate::start_output`]).
+    /// pane's id and the sink its output must go to (through [`crate::start_output`]);
+    /// `trust` says which shell-integration markers its output may carry.
     ///
     /// # Errors
     /// Whatever `start` returns.
     pub fn attach(
         &self,
+        trust: Trust,
         start: impl FnOnce(PaneId, Arc<dyn OutputSink>) -> Result<Arc<dyn PaneBackend>>,
         make_sink: impl FnOnce(PaneId) -> Arc<dyn OutputSink>,
     ) -> Result<PaneId> {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed) + 1;
-        let sink = Arc::new(Mirrored {
+        let sink = Arc::new(Integrated {
             pane: id,
             inner: make_sink(id),
             mirrors: self.mirrors.clone(),
+            parser: Mutex::new(Parser::new(trust)),
         });
         self.mirrors.open(id);
         match start(id, sink) {

@@ -2668,6 +2668,7 @@ dependencies = [
  "keyring",
  "keyring-core",
  "lumen-pty",
+ "lumen-shell-integration",
  "lumen-ssh",
  "lumen-storage",
  "open",
@@ -2704,6 +2705,7 @@ name = "lumen-pty"
 version = "0.1.0"
 dependencies = [
  "criterion",
+ "lumen-shell-integration",
  "nix 0.28.0",
  "portable-pty",
  "regex",
