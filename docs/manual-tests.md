@@ -47,3 +47,11 @@ Build and start: `pnpm tauri dev` (or a release build: `pnpm tauri build --no-bu
 9. Turn off Settings → Terminal → "Restore previous session", quit, relaunch: fresh start.
 10. Windows: restored panes open in your home folder (Windows has no reliable way to read another process's
     current folder; Phase 1C's shell integration will report it).
+
+## Phase 1C: core extras
+### Find in pane
+1. Print something (`ls -la`), press Cmd+F (Ctrl+Shift+F): a find bar opens over the focused pane.
+2. Type a word: every match is highlighted, the current one stronger, with "n of m".
+3. Enter / Shift+Enter move between matches; the toggles do case, whole word and regex; a broken regex says
+   "Invalid regex".
+4. Esc closes the bar, clears the highlights and puts the cursor back in the terminal.

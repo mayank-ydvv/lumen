@@ -11,13 +11,14 @@ export type Action =
   | { type: 'splitDown' }
   | { type: 'focusPane'; dir: Direction }
   | { type: 'toggleZoom' }
-  | { type: 'openSettings' };
+  | { type: 'openSettings' }
+  | { type: 'find' };
 
 export type Preset = 'lumen' | 'vscode' | 'iterm';
 
 interface ActionInfo {
   label: string;
-  group: 'Tabs' | 'Panes' | 'App';
+  group: 'Tabs' | 'Panes' | 'Terminal' | 'App';
   action: Action;
 }
 
@@ -54,6 +55,7 @@ export const ACTIONS = {
   focusRight: focus('right', 'right'),
   focusUp: focus('up', 'above'),
   focusDown: focus('down', 'below'),
+  find: { label: 'Find in pane', group: 'Terminal', action: { type: 'find' } },
   openSettings: { label: 'Open settings', group: 'App', action: { type: 'openSettings' } },
 } satisfies Record<string, ActionInfo>;
 
@@ -164,6 +166,7 @@ function lumenBindings(os: Os): Bindings {
     focusRight: [mac ? 'Alt+Cmd+Right' : 'Ctrl+Shift+Right'],
     focusUp: [mac ? 'Alt+Cmd+Up' : 'Ctrl+Shift+Up'],
     focusDown: [mac ? 'Alt+Cmd+Down' : 'Ctrl+Shift+Down'],
+    find: [`${m}+F`],
     openSettings: [mac ? 'Cmd+,' : 'Ctrl+,'],
   };
   for (let n = 1; n <= 9; n++) {

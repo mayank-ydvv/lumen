@@ -1,4 +1,5 @@
 import { FitAddon } from '@xterm/addon-fit';
+import type { SearchAddon } from '@xterm/addon-search';
 import { SerializeAddon } from '@xterm/addon-serialize';
 import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebglAddon } from '@xterm/addon-webgl';
@@ -16,6 +17,7 @@ import {
   type Launch,
 } from '../ipc/pty';
 import type { Theme } from '../themes/types';
+import { findDecorations, type FindOptions, type FindResults } from './find';
 import { fontStack, lookOptions, RESIZE_DEBOUNCE_MS, terminalOptions } from './config';
 import { bench } from './frameStats';
 import { debounce, GridSize } from './resize';
@@ -55,6 +57,11 @@ export class TerminalSession {
   private readonly term: Terminal;
   private readonly fit = new FitAddon();
   private readonly serializer = new SerializeAddon();
+  /** Loaded on first find, so startup doesn't pay for it. */
+  private search?: Promise<SearchAddon>;
+  private theme: Theme;
+  /** Receives match counts while the find bar is open. */
+  onFindResults: ((results: FindResults) => void) | undefined;
   /** Bumped on every output batch, so the session saver can skip unchanged panes. */
   outputVersion = 0;
   private readonly grid = new GridSize();
@@ -67,6 +74,7 @@ export class TerminalSession {
     private readonly events: SessionEvents,
     private readonly launch: Launch,
   ) {
+    this.theme = theme;
     this.term = new Terminal(terminalOptions(theme, settings));
     this.scheduler = new WriteScheduler({
       write: (data, done) => {
@@ -101,6 +109,7 @@ export class TerminalSession {
 
   /** Applies theme and appearance settings live; refits when the cell size changes. */
   setLook(theme: Theme, settings: Settings): void {
+    this.theme = theme;
     const next = lookOptions(theme, settings);
     const { options } = this.term;
     const resized =
@@ -127,6 +136,41 @@ export class TerminalSession {
       excludeAltBuffer: true,
       excludeModes: true,
     });
+  }
+
+  /** Finds `query` in this pane's output, highlighting every match; `backwards` for Shift+Enter.
+   * Returns whether there is a match. */
+  async find(query: string, options: FindOptions, backwards = false): Promise<boolean> {
+    const search = await this.searchAddon();
+    if (this.disposed) return false;
+    const opts = { ...options, decorations: findDecorations(this.theme) };
+    if (query === '') {
+      search.clearDecorations();
+      return false;
+    }
+    return backwards
+      ? search.findPrevious(query, opts)
+      : search.findNext(query, { ...opts, incremental: true });
+  }
+
+  /** Removes match highlights (when the find bar closes). */
+  clearFind(): void {
+    void this.search?.then((s) => {
+      s.clearDecorations();
+    });
+    this.term.clearSelection();
+  }
+
+  private searchAddon(): Promise<SearchAddon> {
+    this.search ??= import('@xterm/addon-search').then(({ SearchAddon }) => {
+      const addon = new SearchAddon();
+      this.term.loadAddon(addon);
+      addon.onDidChangeResults(({ resultIndex, resultCount }) => {
+        this.onFindResults?.({ index: resultIndex, count: resultCount });
+      });
+      return addon;
+    });
+    return this.search;
   }
 
   /** The shell's current folder, when the OS can tell. */

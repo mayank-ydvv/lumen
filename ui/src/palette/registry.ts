@@ -51,6 +51,11 @@ export function runAction(action: Action): void {
     case 'openSettings':
       useUi.getState().setSettingsOpen(!useUi.getState().settingsOpen);
       break;
+    case 'find': {
+      const tab = ws.tabs.find((t) => t.id === ws.activeId);
+      if (tab) useUi.getState().openFind(tab.focusedPaneId);
+      break;
+    }
   }
 }
 
@@ -60,6 +65,7 @@ export function isAvailable(action: Action): boolean {
   const tab = ws.tabs.find((t) => t.id === ws.activeId);
   switch (action.type) {
     case 'closePane':
+    case 'find':
     case 'splitRight':
     case 'splitDown':
       return tab !== undefined;

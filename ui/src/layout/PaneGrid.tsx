@@ -1,7 +1,9 @@
 import { useRef, type PointerEvent } from 'react';
 import { type Divider, layout } from '../layout/tree';
 import { useTabs, type Tab } from '../store/tabs';
+import { FindBar } from '../terminal/FindBar';
 import { TerminalPane } from '../terminal/TerminalPane';
+import { useUi } from '../store/ui';
 import { PaneMenu } from './PaneMenu';
 
 const pct = (n: number) => `${String(n * 100)}%`;
@@ -67,6 +69,7 @@ function DividerHandle({
 export function PaneGrid({ tab, active }: { tab: Tab; active: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const focusPane = useTabs((s) => s.focusPane);
+  const findPane = useUi((s) => s.findPane);
   const { panes, dividers } = layout(tab.root);
   const multi = panes.length > 1;
 
@@ -86,6 +89,7 @@ export function PaneGrid({ tab, active }: { tab: Tab; active: boolean }) {
               }}
             >
               <TerminalPane paneId={id} focused={active && focused} />
+              {findPane === id && !hidden && <FindBar paneId={id} />}
               {multi && !focused && !tab.zoomed && (
                 <div aria-hidden className="pointer-events-none absolute inset-0 bg-chrome/35" />
               )}
