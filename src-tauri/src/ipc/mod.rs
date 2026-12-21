@@ -4,6 +4,7 @@
 //! by the `export_bindings` test. Bump [`IPC_SCHEMA`] on any breaking change.
 
 pub mod pty;
+pub mod settings;
 
 use serde::Serialize;
 use specta::Type;
@@ -72,6 +73,13 @@ pub fn builder() -> Builder<tauri::Wry> {
             pty::pty_resize,
             pty::pty_ack,
             pty::pty_kill,
+            settings::settings_get,
+            settings::settings_set,
+            settings::profiles_get,
+            settings::profiles_set,
+            settings::session_save,
+            settings::session_load,
+            settings::session_clear,
         ])
         .events(collect_events![pty::PtyExited])
 }

@@ -17,6 +17,13 @@
     "allow-pty-write",
     "allow-pty-resize",
     "allow-pty-ack",
-    "allow-pty-kill"
+    "allow-pty-kill",
+    "allow-settings-get",
+    "allow-settings-set",
+    "allow-profiles-get",
+    "allow-profiles-set",
+    "allow-session-save",
+    "allow-session-load",
+    "allow-session-clear"
   ]
 }

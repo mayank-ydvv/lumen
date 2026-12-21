@@ -1,0 +1,326 @@
+//! Settings, profiles and session-restore commands, backed by `lumen-storage`.
+//!
+//! The documents are typed here (and in the generated TypeScript); storage keeps them as
+//! JSON, so adding a field with a `#[serde(default)]` needs no database migration.
+#![allow(clippy::needless_pass_by_value)] // Tauri commands take their arguments by value
+
+use super::IpcError;
+use lumen_storage::{SessionPane, StorageError, Store};
+use serde::{Deserialize, Serialize};
+use specta::Type;
+use std::sync::Arc;
+use tauri::State;
+
+impl From<StorageError> for IpcError {
+    fn from(err: StorageError) -> Self {
+        Self {
+            code: "storage".to_owned(),
+            message: err.to_string(),
+        }
+    }
+}
+
+/// Cursor shape in the terminal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum CursorStyle {
+    /// Full cell.
+    Block,
+    /// Thin vertical bar (Lumen's default).
+    Bar,
+    /// Line under the cell.
+    Underline,
+}
+
+/// Which built-in shortcut set the user starts from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum KeymapPreset {
+    /// Lumen's defaults (iTerm2-like on macOS, Windows Terminal-like elsewhere).
+    Lumen,
+    /// VS Code's integrated-terminal habits.
+    Vscode,
+    /// iTerm2's bindings.
+    Iterm,
+}
+
+/// One user change to the preset: bind `action` to `chord`, or unbind it (`None`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct KeyBinding {
+    /// Action id, e.g. `splitRight` or `focusPane.left`.
+    pub action: String,
+    /// Chord such as `Shift+Cmd+D`; `None` removes the binding.
+    pub chord: Option<String>,
+}
+
+/// App-wide preferences. Missing fields take their defaults, so older files still load.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    /// Theme id, e.g. `lumen-dark`.
+    pub theme: String,
+    /// CSS font-family list for the terminal.
+    pub font_family: String,
+    /// Terminal font size in CSS pixels.
+    pub font_size: f32,
+    /// Line height as a multiple of the font size.
+    pub line_height: f32,
+    /// Cursor shape.
+    pub cursor_style: CursorStyle,
+    /// Whether the cursor blinks.
+    pub cursor_blink: bool,
+    /// Lines kept above the viewport per pane.
+    pub scrollback: u32,
+    /// Window opacity, 0.5–1.0.
+    pub opacity: f32,
+    /// Blur behind a translucent window (macOS and Windows).
+    pub blur: bool,
+    /// Starting shortcut set.
+    pub keymap_preset: KeymapPreset,
+    /// The user's changes to that set.
+    pub keybindings: Vec<KeyBinding>,
+    /// Profile new tabs use; `None` = the system default shell.
+    pub default_profile: Option<String>,
+    /// Reopen the last tabs, panes and scrollback on launch.
+    pub restore_session: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            theme: "lumen-dark".to_owned(),
+            font_family: String::new(), // empty = the bundled JetBrains Mono stack
+            font_size: 13.5,
+            line_height: 1.2,
+            cursor_style: CursorStyle::Bar,
+            cursor_blink: true,
+            scrollback: 10_000,
+            opacity: 1.0,
+            blur: false,
+            keymap_preset: KeymapPreset::Lumen,
+            keybindings: Vec::new(),
+            default_profile: None,
+            restore_session: true,
+        }
+    }
+}
+
+/// An environment variable set for a profile's shell.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct EnvVar {
+    /// Variable name.
+    pub name: String,
+    /// Its value.
+    pub value: String,
+}
+
+/// How to start a shell: program, arguments, folder, environment and look.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Profile {
+    /// Stable id.
+    pub id: String,
+    /// Name shown in menus.
+    pub name: String,
+    /// Program to run; `None` = the system default shell.
+    #[serde(default)]
+    pub program: Option<String>,
+    /// Arguments for the program.
+    #[serde(default)]
+    pub args: Vec<String>,
+    /// Starting folder; `None` = home.
+    #[serde(default)]
+    pub cwd: Option<String>,
+    /// Extra environment variables.
+    #[serde(default)]
+    pub env: Vec<EnvVar>,
+    /// Theme override for this profile.
+    #[serde(default)]
+    pub theme: Option<String>,
+    /// Font size override for this profile.
+    #[serde(default)]
+    pub font_size: Option<f32>,
+}
+
+/// A pane's state in a saved session.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedPane {
+    /// The UI's pane id.
+    pub pane_id: String,
+    /// Folder to reopen the shell in.
+    pub cwd: Option<String>,
+    /// Last lines of output, with colours (xterm serialize format).
+    pub scrollback: String,
+}
+
+/// The session to restore on the next launch.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedSession {
+    /// When it was saved (Unix milliseconds).
+    pub saved_at: f64,
+    /// UI-owned JSON: tabs and pane trees.
+    pub layout: String,
+    /// Each pane's state.
+    pub panes: Vec<SavedPane>,
+}
+
+const SETTINGS_KEY: &str = "settings";
+
+/// Runs a storage call off the IPC thread.
+async fn blocking<T: Send + 'static>(
+    store: &Arc<Store>,
+    f: impl FnOnce(&Store) -> lumen_storage::Result<T> + Send + 'static,
+) -> Result<T, IpcError> {
+    let store = Arc::clone(store);
+    tauri::async_runtime::spawn_blocking(move || f(&store))
+        .await
+        .map_err(|e| IpcError {
+            code: "storage".to_owned(),
+            message: e.to_string(),
+        })?
+        .map_err(Into::into)
+}
+
+/// The saved settings, or defaults when none are saved yet (or the saved ones are unreadable).
+///
+/// # Errors
+/// Fails only if the database cannot be read at all.
+#[tauri::command]
+pub async fn settings_get(store: State<'_, Arc<Store>>) -> Result<Settings, IpcError> {
+    blocking(&store, |s| match s.get::<Settings>(SETTINGS_KEY) {
+        Ok(found) => Ok(found.unwrap_or_default()),
+        Err(StorageError::Json(_)) => Ok(Settings::default()),
+        Err(e) => Err(e),
+    })
+    .await
+}
+
+/// Saves the settings.
+///
+/// # Errors
+/// Fails if the database cannot be written.
+#[tauri::command]
+pub async fn settings_set(
+    store: State<'_, Arc<Store>>,
+    settings: Settings,
+) -> Result<(), IpcError> {
+    blocking(&store, move |s| s.put(SETTINGS_KEY, &settings)).await
+}
+
+/// All profiles in the user's order.
+///
+/// # Errors
+/// Fails if the database cannot be read.
+#[tauri::command]
+pub async fn profiles_get(store: State<'_, Arc<Store>>) -> Result<Vec<Profile>, IpcError> {
+    blocking(&store, Store::profiles::<Profile>).await
+}
+
+/// Replaces all profiles.
+///
+/// # Errors
+/// Fails if the database cannot be written.
+#[tauri::command]
+pub async fn profiles_set(
+    store: State<'_, Arc<Store>>,
+    profiles: Vec<Profile>,
+) -> Result<(), IpcError> {
+    blocking(&store, move |s| {
+        let rows: Vec<(String, &Profile)> = profiles.iter().map(|p| (p.id.clone(), p)).collect();
+        s.set_profiles(&rows)
+    })
+    .await
+}
+
+/// Saves the session to restore on the next launch, replacing the previous one.
+///
+/// # Errors
+/// Fails if the database cannot be written.
+#[tauri::command]
+pub async fn session_save(
+    store: State<'_, Arc<Store>>,
+    layout: String,
+    panes: Vec<SavedPane>,
+) -> Result<(), IpcError> {
+    blocking(&store, move |s| {
+        let panes: Vec<SessionPane> = panes
+            .into_iter()
+            .map(|p| SessionPane {
+                pane_id: p.pane_id,
+                cwd: p.cwd,
+                scrollback: p.scrollback,
+            })
+            .collect();
+        s.save_session(&layout, &panes)
+    })
+    .await
+}
+
+/// The saved session, if any.
+///
+/// # Errors
+/// Fails if the database cannot be read.
+#[tauri::command]
+pub async fn session_load(store: State<'_, Arc<Store>>) -> Result<Option<SavedSession>, IpcError> {
+    blocking(&store, |s| {
+        Ok(s.load_session()?.map(|session| SavedSession {
+            #[allow(clippy::cast_precision_loss)] // ms timestamps fit f64 exactly until year 287,000
+            saved_at: session.saved_at as f64,
+            layout: session.layout,
+            panes: session
+                .panes
+                .into_iter()
+                .map(|p| SavedPane {
+                    pane_id: p.pane_id,
+                    cwd: p.cwd,
+                    scrollback: p.scrollback,
+                })
+                .collect(),
+        }))
+    })
+    .await
+}
+
+/// Forgets the saved session.
+///
+/// # Errors
+/// Fails if the database cannot be written.
+#[tauri::command]
+pub async fn session_clear(store: State<'_, Arc<Store>>) -> Result<(), IpcError> {
+    blocking(&store, Store::clear_session).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_fill_missing_fields_with_defaults() {
+        let partial: Settings = serde_json::from_str(r#"{"theme":"nord","fontSize":15}"#).unwrap();
+        assert_eq!(partial.theme, "nord");
+        assert!((partial.font_size - 15.0).abs() < f32::EPSILON);
+        assert_eq!(partial.cursor_style, CursorStyle::Bar);
+        assert!(partial.restore_session);
+    }
+
+    #[test]
+    fn settings_round_trip_through_storage() {
+        let store = Store::open_in_memory().unwrap();
+        let mut settings = Settings::default();
+        settings.keybindings.push(KeyBinding {
+            action: "splitRight".into(),
+            chord: Some("Ctrl+Alt+D".into()),
+        });
+        store.put(SETTINGS_KEY, &settings).unwrap();
+        assert_eq!(store.get::<Settings>(SETTINGS_KEY).unwrap(), Some(settings));
+    }
+
+    #[test]
+    fn profiles_accept_minimal_documents() {
+        let p: Profile = serde_json::from_str(r#"{"id":"zsh","name":"Zsh"}"#).unwrap();
+        assert_eq!(p.program, None);
+        assert_eq!(p.args, Vec::<String>::new());
+    }
+}

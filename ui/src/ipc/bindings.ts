@@ -41,6 +41,55 @@ export const commands = {
 	 * Fails for an unknown pane.
 	 */
 	ptyKill: (pane: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("pty_kill", { pane }, options),
+	/**
+	 * The saved settings, or defaults when none are saved yet (or the saved ones are unreadable).
+	 * 
+	 * # Errors
+	 * Fails only if the database cannot be read at all.
+	 */
+	settingsGet: (options?: InvokeOptions) => __TAURI_INVOKE<Settings_Serialize>("settings_get", undefined, options),
+	/**
+	 * Saves the settings.
+	 * 
+	 * # Errors
+	 * Fails if the database cannot be written.
+	 */
+	settingsSet: (settings: Settings_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("settings_set", { settings }, options),
+	/**
+	 * All profiles in the user's order.
+	 * 
+	 * # Errors
+	 * Fails if the database cannot be read.
+	 */
+	profilesGet: (options?: InvokeOptions) => __TAURI_INVOKE<Profile_Serialize[]>("profiles_get", undefined, options),
+	/**
+	 * Replaces all profiles.
+	 * 
+	 * # Errors
+	 * Fails if the database cannot be written.
+	 */
+	profilesSet: (profiles: Profile_Deserialize[], options?: InvokeOptions) => __TAURI_INVOKE<null>("profiles_set", { profiles }, options),
+	/**
+	 * Saves the session to restore on the next launch, replacing the previous one.
+	 * 
+	 * # Errors
+	 * Fails if the database cannot be written.
+	 */
+	sessionSave: (layout: string, panes: SavedPane_Deserialize[], options?: InvokeOptions) => __TAURI_INVOKE<null>("session_save", { layout, panes }, options),
+	/**
+	 * The saved session, if any.
+	 * 
+	 * # Errors
+	 * Fails if the database cannot be read.
+	 */
+	sessionLoad: (options?: InvokeOptions) => __TAURI_INVOKE<SavedSession_Serialize | null>("session_load", undefined, options),
+	/**
+	 * Forgets the saved session.
+	 * 
+	 * # Errors
+	 * Fails if the database cannot be written.
+	 */
+	sessionClear: (options?: InvokeOptions) => __TAURI_INVOKE<null>("session_clear", undefined, options),
 };
 
 /** Events */
@@ -93,12 +142,100 @@ export type AppVersion = {
 	ipcSchema: number,
 };
 
+/**  Cursor shape in the terminal. */
+export type CursorStyle = 
+/**  Full cell. */
+"block" | 
+/**  Thin vertical bar (Lumen's default). */
+"bar" | 
+/**  Line under the cell. */
+"underline";
+
+/**  An environment variable set for a profile's shell. */
+export type EnvVar = {
+	/**  Variable name. */
+	name: string,
+	/**  Its value. */
+	value: string,
+};
+
 /**  Error returned by any command: a stable machine-readable `code` plus a message. */
 export type IpcError = {
 	/**  Stable identifier, e.g. `unknown_pane`. */
 	code: string,
 	/**  Human-readable explanation. */
 	message: string,
+};
+
+/**  One user change to the preset: bind `action` to `chord`, or unbind it (`None`). */
+export type KeyBinding = KeyBinding_Serialize | KeyBinding_Deserialize;
+
+/**  One user change to the preset: bind `action` to `chord`, or unbind it (`None`). */
+export type KeyBinding_Deserialize = {
+	/**  Action id, e.g. `splitRight` or `focusPane.left`. */
+	action: string,
+	/**  Chord such as `Shift+Cmd+D`; `None` removes the binding. */
+	chord?: string | null,
+};
+
+/**  One user change to the preset: bind `action` to `chord`, or unbind it (`None`). */
+export type KeyBinding_Serialize = {
+	/**  Action id, e.g. `splitRight` or `focusPane.left`. */
+	action: string,
+	/**  Chord such as `Shift+Cmd+D`; `None` removes the binding. */
+	chord: string | null,
+};
+
+/**  Which built-in shortcut set the user starts from. */
+export type KeymapPreset = 
+/**  Lumen's defaults (iTerm2-like on macOS, Windows Terminal-like elsewhere). */
+"lumen" | 
+/**  VS Code's integrated-terminal habits. */
+"vscode" | 
+/**  iTerm2's bindings. */
+"iterm";
+
+/**  How to start a shell: program, arguments, folder, environment and look. */
+export type Profile = Profile_Serialize | Profile_Deserialize;
+
+/**  How to start a shell: program, arguments, folder, environment and look. */
+export type Profile_Deserialize = {
+	/**  Stable id. */
+	id: string,
+	/**  Name shown in menus. */
+	name: string,
+	/**  Program to run; `None` = the system default shell. */
+	program?: string | null,
+	/**  Arguments for the program. */
+	args?: string[],
+	/**  Starting folder; `None` = home. */
+	cwd?: string | null,
+	/**  Extra environment variables. */
+	env?: EnvVar[],
+	/**  Theme override for this profile. */
+	theme?: string | null,
+	/**  Font size override for this profile. */
+	fontSize?: number | null,
+};
+
+/**  How to start a shell: program, arguments, folder, environment and look. */
+export type Profile_Serialize = {
+	/**  Stable id. */
+	id: string,
+	/**  Name shown in menus. */
+	name: string,
+	/**  Program to run; `None` = the system default shell. */
+	program: string | null,
+	/**  Arguments for the program. */
+	args: string[],
+	/**  Starting folder; `None` = home. */
+	cwd: string | null,
+	/**  Extra environment variables. */
+	env: EnvVar[],
+	/**  Theme override for this profile. */
+	theme: string | null,
+	/**  Font size override for this profile. */
+	fontSize: number | null,
 };
 
 /**  Emitted when a pane's process exits. */
@@ -126,6 +263,115 @@ export type PtyInput =
 { kind: "text"; data: string } | 
 /**  Raw bytes, e.g. legacy mouse reports from xterm's `onBinary`. */
 { kind: "bytes"; data: number[] };
+
+/**  A pane's state in a saved session. */
+export type SavedPane = SavedPane_Serialize | SavedPane_Deserialize;
+
+/**  A pane's state in a saved session. */
+export type SavedPane_Deserialize = {
+	/**  The UI's pane id. */
+	paneId: string,
+	/**  Folder to reopen the shell in. */
+	cwd?: string | null,
+	/**  Last lines of output, with colours (xterm serialize format). */
+	scrollback: string,
+};
+
+/**  A pane's state in a saved session. */
+export type SavedPane_Serialize = {
+	/**  The UI's pane id. */
+	paneId: string,
+	/**  Folder to reopen the shell in. */
+	cwd: string | null,
+	/**  Last lines of output, with colours (xterm serialize format). */
+	scrollback: string,
+};
+
+/**  The session to restore on the next launch. */
+export type SavedSession = SavedSession_Serialize | SavedSession_Deserialize;
+
+/**  The session to restore on the next launch. */
+export type SavedSession_Deserialize = {
+	/**  When it was saved (Unix milliseconds). */
+	savedAt: number | null,
+	/**  UI-owned JSON: tabs and pane trees. */
+	layout: string,
+	/**  Each pane's state. */
+	panes: SavedPane_Deserialize[],
+};
+
+/**  The session to restore on the next launch. */
+export type SavedSession_Serialize = {
+	/**  When it was saved (Unix milliseconds). */
+	savedAt: number | null,
+	/**  UI-owned JSON: tabs and pane trees. */
+	layout: string,
+	/**  Each pane's state. */
+	panes: SavedPane_Serialize[],
+};
+
+/**  App-wide preferences. Missing fields take their defaults, so older files still load. */
+export type Settings = Settings_Serialize | Settings_Deserialize;
+
+/**  App-wide preferences. Missing fields take their defaults, so older files still load. */
+export type Settings_Deserialize = {
+	/**  Theme id, e.g. `lumen-dark`. */
+	theme?: string,
+	/**  CSS font-family list for the terminal. */
+	fontFamily?: string,
+	/**  Terminal font size in CSS pixels. */
+	fontSize?: number | null,
+	/**  Line height as a multiple of the font size. */
+	lineHeight?: number | null,
+	/**  Cursor shape. */
+	cursorStyle?: CursorStyle,
+	/**  Whether the cursor blinks. */
+	cursorBlink?: boolean,
+	/**  Lines kept above the viewport per pane. */
+	scrollback?: number,
+	/**  Window opacity, 0.5–1.0. */
+	opacity?: number | null,
+	/**  Blur behind a translucent window (macOS and Windows). */
+	blur?: boolean,
+	/**  Starting shortcut set. */
+	keymapPreset?: KeymapPreset,
+	/**  The user's changes to that set. */
+	keybindings?: KeyBinding_Deserialize[],
+	/**  Profile new tabs use; `None` = the system default shell. */
+	defaultProfile?: string | null,
+	/**  Reopen the last tabs, panes and scrollback on launch. */
+	restoreSession?: boolean,
+};
+
+/**  App-wide preferences. Missing fields take their defaults, so older files still load. */
+export type Settings_Serialize = {
+	/**  Theme id, e.g. `lumen-dark`. */
+	theme: string,
+	/**  CSS font-family list for the terminal. */
+	fontFamily: string,
+	/**  Terminal font size in CSS pixels. */
+	fontSize: number | null,
+	/**  Line height as a multiple of the font size. */
+	lineHeight: number | null,
+	/**  Cursor shape. */
+	cursorStyle: CursorStyle,
+	/**  Whether the cursor blinks. */
+	cursorBlink: boolean,
+	/**  Lines kept above the viewport per pane. */
+	scrollback: number,
+	/**  Window opacity, 0.5–1.0. */
+	opacity: number | null,
+	/**  Blur behind a translucent window (macOS and Windows). */
+	blur: boolean,
+	/**  Starting shortcut set. */
+	keymapPreset: KeymapPreset,
+	/**  The user's changes to that set. */
+	keybindings: KeyBinding_Serialize[],
+	/**  Profile new tabs use; `None` = the system default shell. */
+	defaultProfile: string | null,
+	/**  Reopen the last tabs, panes and scrollback on launch. */
+	restoreSession: boolean,
+};
 
 /**  Request of [`pty_spawn`]. */
 export type SpawnRequest = {

@@ -11,6 +11,13 @@ fn main() {
         "pty_resize",
         "pty_ack",
         "pty_kill",
+        "settings_get",
+        "settings_set",
+        "profiles_get",
+        "profiles_set",
+        "session_save",
+        "session_load",
+        "session_clear",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .unwrap_or_else(|err| panic!("tauri build step failed: {err:#}"));
