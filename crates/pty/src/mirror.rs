@@ -6,8 +6,8 @@
 //! full-screen programs (the alternate screen: vim, less, htop) and keeps the last
 //! [`MIRROR_BYTES`] of text per pane.
 
-use std::collections::{HashMap, VecDeque};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::thread;
@@ -68,6 +68,13 @@ pub struct Hit {
     pub lines_ago: usize,
 }
 
+/// Memory a stored line costs beyond its text (the `String` header in the deque).
+const LINE_OVERHEAD: usize = std::mem::size_of::<String>();
+
+fn cost(line: &str) -> usize {
+    line.len() + LINE_OVERHEAD
+}
+
 /// The text side of a terminal: what was printed, line by line.
 #[derive(Debug)]
 struct Text {
@@ -94,14 +101,16 @@ impl Text {
         }
     }
 
-    /// Amortised O(1): each line is pushed and popped once.
+    /// Amortised O(1): each line is pushed and popped once. Each line is charged its text plus
+    /// [`LINE_OVERHEAD`], so floods of empty or short lines stay within the cap too.
     fn end_line(&mut self) {
-        let line = std::mem::take(&mut self.current);
-        self.bytes += line.len();
+        let mut line = std::mem::take(&mut self.current);
+        line.shrink_to_fit();
+        self.bytes += cost(&line);
         self.lines.push_back(line);
         while self.bytes > self.cap {
             match self.lines.pop_front() {
-                Some(old) => self.bytes -= old.len(),
+                Some(old) => self.bytes -= cost(&old),
                 None => break,
             }
         }
@@ -171,6 +180,14 @@ impl Mirror {
         }
     }
 
+    /// After lost output: start a fresh line outside full-screen mode.
+    fn resync(&mut self) {
+        self.parser = Parser::new();
+        self.text.alt = false;
+        self.text.overwrite = false;
+        self.text.current.clear();
+    }
+
     /// O(n) in the bytes fed.
     fn feed(&mut self, bytes: &[u8]) {
         self.parser.advance(&mut self.text, bytes);
@@ -193,10 +210,15 @@ enum Msg {
 
 #[derive(Default)]
 struct Shared {
-    mirrors: Mutex<HashMap<PaneId, Mirror>>,
+    /// Each pane has its own lock, so a search or a busy pane never holds up the others.
+    mirrors: Mutex<HashMap<PaneId, Arc<Mutex<Mirror>>>>,
     sender: OnceLock<SyncSender<Msg>>,
     /// Batches skipped because the mirror fell behind (diagnostics).
     skipped: AtomicU64,
+    /// Panes that lost a batch since their last one was mirrored. Their full-screen state is
+    /// unknown, so it is reset: a missed "leave full screen" must not hide the pane from search.
+    lost: Mutex<HashSet<PaneId>>,
+    any_lost: AtomicBool,
 }
 
 /// Every pane's text mirror and the one thread that fills them. Cheap to clone.
@@ -220,7 +242,8 @@ impl MirrorHub {
     }
 
     fn open_with_cap(&self, pane: PaneId, cap: usize) {
-        self.map().insert(pane, Mirror::new(cap));
+        self.map()
+            .insert(pane, Arc::new(Mutex::new(Mirror::new(cap))));
     }
 
     /// Forgets a pane's text.
@@ -233,6 +256,8 @@ impl MirrorHub {
         if let Err(TrySendError::Full(_)) = self.sender().try_send(Msg::Data(pane, bytes.to_vec()))
         {
             self.shared.skipped.fetch_add(1, Ordering::Relaxed);
+            lock_one(&self.shared.lost).insert(pane);
+            self.shared.any_lost.store(true, Ordering::Release);
         }
     }
 
@@ -246,14 +271,16 @@ impl MirrorHub {
     /// in all. O(total mirrored text).
     #[must_use]
     pub fn search(&self, re: &Regex, per_pane: usize, limit: usize) -> Vec<Hit> {
-        let map = self.map();
-        let mut panes: Vec<_> = map.keys().copied().collect();
-        panes.sort_unstable();
+        // Snapshot the pane list, then lock one pane at a time.
+        let mut panes: Vec<(PaneId, Arc<Mutex<Mirror>>)> = self
+            .map()
+            .iter()
+            .map(|(id, m)| (*id, Arc::clone(m)))
+            .collect();
+        panes.sort_unstable_by_key(|(id, _)| *id);
         let mut hits = Vec::new();
-        for pane in panes {
-            let Some(mirror) = map.get(&pane) else {
-                continue;
-            };
+        for (pane, mirror) in panes {
+            let mirror = lock_one(&mirror);
             let found = mirror
                 .lines_newest_first()
                 .enumerate()
@@ -294,12 +321,12 @@ impl MirrorHub {
         })
     }
 
-    fn map(&self) -> MutexGuard<'_, HashMap<PaneId, Mirror>> {
-        lock(&self.shared.mirrors)
+    fn map(&self) -> MutexGuard<'_, HashMap<PaneId, Arc<Mutex<Mirror>>>> {
+        lock_one(&self.shared.mirrors)
     }
 }
 
-fn lock(m: &Mutex<HashMap<PaneId, Mirror>>) -> MutexGuard<'_, HashMap<PaneId, Mirror>> {
+fn lock_one<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -310,8 +337,20 @@ fn mirror_loop(rx: &Receiver<Msg>, shared: &std::sync::Weak<Shared>) {
                 let Some(shared) = shared.upgrade() else {
                     return;
                 };
-                // Output of a pane that was closed meanwhile is dropped.
-                if let Some(mirror) = lock(&shared.mirrors).get_mut(&pane) {
+                // Output of a pane that was closed meanwhile is dropped. The map lock is
+                // released before parsing.
+                let resync = shared.any_lost.load(Ordering::Acquire) && {
+                    let mut lost = lock_one(&shared.lost);
+                    let was_lost = lost.remove(&pane);
+                    shared.any_lost.store(!lost.is_empty(), Ordering::Release);
+                    was_lost
+                };
+                let mirror = lock_one(&shared.mirrors).get(&pane).map(Arc::clone);
+                if let Some(mirror) = mirror {
+                    let mut mirror = lock_one(&mirror);
+                    if resync {
+                        mirror.resync();
+                    }
                     mirror.feed(&bytes);
                 }
             }
@@ -355,11 +394,30 @@ mod tests {
 
     #[test]
     fn keeps_only_the_newest_text_within_the_cap() {
-        let mut m = Mirror::new(10);
+        let cap = 2 * cost("aaaa");
+        let mut m = Mirror::new(cap);
         m.feed(b"aaaa\nbbbb\ncccc\n");
         let lines: Vec<&str> = m.lines_newest_first().collect();
         assert_eq!(lines, ["cccc", "bbbb"]);
-        assert!(m.text.bytes <= 10);
+        assert!(m.text.bytes <= cap);
+    }
+
+    #[test]
+    fn floods_of_empty_lines_stay_within_the_cap() {
+        let cap = 64 * 1024;
+        let mut m = Mirror::new(cap);
+        m.feed(&vec![b'\n'; 1_000_000]);
+        assert!(m.text.bytes <= cap);
+        assert!(m.text.lines.len() <= cap / LINE_OVERHEAD);
+    }
+
+    #[test]
+    fn resync_leaves_full_screen_mode() {
+        let mut m = Mirror::new(MIRROR_BYTES);
+        m.feed(b"\x1b[?1049hscreen");
+        m.resync();
+        m.feed(b"after\n");
+        assert_eq!(m.lines_newest_first().collect::<Vec<_>>(), ["after"]);
     }
 
     #[test]
