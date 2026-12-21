@@ -93,3 +93,14 @@ budget (`docs/perf.md`), so new addons load on first use, not at startup.
   channel while the batcher's queue is full. Known hosts: trust on first use, one key per host:port kept in
   Lumen's own store (not `~/.ssh/known_hosts`); a changed key ends the connection with no override. Input typed
   before the remote shell is up is dropped. Tests: 7 against an in-process server on 127.0.0.1.
+- SSH in the app: saved servers live in the settings store as a JSON row (`ssh.hosts`), known host keys in
+  another (`ssh.knownHosts`), so no schema migration. `keyring` 4.2.0 (MIT/Apache-2.0, very active) supplies
+  the native stores behind `keyring-core`: Apple Keychain, Windows Credential Manager, Secret Service (zbus,
+  pure Rust) on Linux. Passwords/passphrases are kept only when "Remember in the system keychain" is ticked,
+  only after they worked, and are removed when the server is deleted or with "Forget saved password". An SSH
+  pane is the profile `ssh:<host id>`, so tabs, splits (which inherit it) and session restore need no new
+  code; restored SSH panes stay disconnected until Reconnect. Links in SSH panes are URLs only (paths name
+  remote files). "Use system ssh" runs the `ssh` program in a PTY with arguments built in Rust from the saved
+  server (`-p`, `-l`, `-i`, `--`, host), so `~/.ssh/config`, jump hosts and agents apply. Questions (trust,
+  password, passphrase) are a typed event answered with `ssh_answer`; no answer within 180 s, a closed dialog
+  or a closed pane counts as "no". The SFTP browser is deferred (QUESTIONS 9).

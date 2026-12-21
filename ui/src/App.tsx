@@ -4,6 +4,8 @@ import { applyTheme } from './design/applyTheme';
 import { matchKey } from './keys/keymap';
 import { runAction } from './palette/registry';
 import { SearchAll } from './search/SearchAll';
+import { SshPromptDialog } from './ssh/SshPromptDialog';
+import { useSshHosts } from './store/sshHosts';
 import { LinkHint } from './terminal/LinkHint';
 import { PasteDialog } from './terminal/PasteDialog';
 import { PaneGrid } from './layout/PaneGrid';
@@ -103,6 +105,7 @@ function Workspace({ version }: { version: string }) {
       <PasteDialog />
       <LinkHint />
       <SearchAll />
+      <SshPromptDialog />
       <BenchOverlay />
     </div>
   );
@@ -123,7 +126,11 @@ export function App() {
     // Terminals open with the saved look, so wait for it (a failed load means defaults).
     // The saved session loads alongside, so restoring adds no round trip.
     const session = WINDOW_KIND === 'main' ? loadSession() : Promise.resolve(null);
-    void Promise.allSettled([useSettings.getState().load(), useProfiles.getState().load()])
+    void Promise.allSettled([
+      useSettings.getState().load(),
+      useProfiles.getState().load(),
+      useSshHosts.getState().load(),
+    ])
       .then(() => restoreSession(session)) // needs the "restore session" setting
       .finally(() => {
         setSettingsReady(true);

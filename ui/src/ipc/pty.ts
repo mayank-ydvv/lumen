@@ -9,6 +9,7 @@ import {
   type SearchResults,
   type SpawnedPane,
 } from './bindings';
+import { sshHostId } from '../ssh/hosts';
 
 export type { PtyInput, SpawnedPane };
 
@@ -38,6 +39,10 @@ export async function spawnPane(
   const output = new Channel<RawOutput>((data) => {
     onOutput(toBytes(data));
   });
+  const hostId = sshHostId(launch.profile);
+  if (hostId !== undefined) {
+    return commands.sshOpen({ hostId, cols, rows, output: output.toJSON() });
+  }
   return commands.ptySpawn({
     cols,
     rows,

@@ -19,6 +19,7 @@ import {
 } from '../ipc/pty';
 import type { Theme } from '../themes/types';
 import { LinkProvider, type TermLink } from './linkProvider';
+import { sshHostId } from '../ssh/hosts';
 import { createImageAddon, whenIdle } from './images';
 import { findDecorations, type FindOptions, type FindResults } from './find';
 import { needsPasteWarning, sanitizePaste } from './paste';
@@ -64,6 +65,10 @@ async function fontsReady(settings: Settings): Promise<void> {
  */
 export class TerminalSession {
   private pane: number | undefined;
+  /** The pane's program or connection has ended (an SSH pane can reconnect). */
+  private ended = false;
+  /** Listeners of the current shell or connection, replaced on reconnect. */
+  private readonly connection: (() => void)[] = [];
   private pendingAck = 0;
   private disposed = false;
   private readonly cleanups: (() => void)[] = [];
@@ -105,7 +110,8 @@ export class TerminalSession {
     });
   }
 
-  /** Creates the terminal inside `container` and starts the user's shell. */
+  /** Creates the terminal inside `container` and starts the user's shell. With `connect` false
+   * (a restored SSH pane) nothing starts until [`connect`](TerminalSession.connect). */
   static async open(
     container: HTMLElement,
     theme: Theme,
@@ -113,13 +119,31 @@ export class TerminalSession {
     events: SessionEvents = {},
     launch: Launch = {},
     restored?: string,
+    connect = true,
   ): Promise<TerminalSession> {
     await fontsReady(settings);
     const session = new TerminalSession(container, theme, settings, events, launch);
     session.mount();
-    if (restored) session.showRestored(restored);
-    await session.start();
+    if (restored) session.showRestored(restored, connect ? 'restored' : 'disconnected');
+    if (connect) await session.start();
     return session;
+  }
+
+  /** A remote (SSH) pane: its paths aren't local files. */
+  get isRemote(): boolean {
+    return sshHostId(this.launch.profile) !== undefined;
+  }
+
+  /** (Re)connects a remote pane that isn't running: a restored one, or one whose connection
+   * ended. Output continues below what is already there. */
+  async connect(): Promise<void> {
+    if (this.disposed || (this.pane !== undefined && !this.ended)) return;
+    for (const cleanup of this.connection.splice(0)) cleanup();
+    if (this.pane !== undefined) void killPane(this.pane).catch(() => undefined);
+    this.pane = undefined;
+    this.ended = false;
+    this.term.write('\r\n');
+    await this.start();
   }
 
   /** Applies theme and appearance settings live; refits when the cell size changes. */
@@ -210,15 +234,15 @@ export class TerminalSession {
   }
 
   /** Writes saved output back, then a divider; the new shell's prompt follows below it. */
-  private showRestored(saved: string): void {
+  private showRestored(saved: string, how: 'restored' | 'disconnected'): void {
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    this.term.write(`${saved}\x1b[0m\r\n${DIM}── restored · ${time} ──${RESET}\r\n`);
+    this.term.write(`${saved}\x1b[0m\r\n${DIM}── ${how} · ${time} ──${RESET}\r\n`);
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    for (const cleanup of this.cleanups.splice(0)) cleanup();
+    for (const cleanup of [...this.connection.splice(0), ...this.cleanups.splice(0)]) cleanup();
     this.scheduler.dispose();
     if (this.pane !== undefined) void killPane(this.pane).catch(() => undefined);
     this.term.dispose();
@@ -257,11 +281,16 @@ export class TerminalSession {
     };
     this.container.addEventListener('paste', onPaste, { capture: true });
     const links = term.registerLinkProvider(
-      new LinkProvider(term, () => this.pane, {
-        activate: (link, event) => this.events.onLinkActivate?.(link, event),
-        hover: (link, event) => this.events.onLinkHover?.(link, event),
-        leave: () => this.events.onLinkLeave?.(),
-      }),
+      new LinkProvider(
+        term,
+        () => this.pane,
+        {
+          activate: (link, event) => this.events.onLinkActivate?.(link, event),
+          hover: (link, event) => this.events.onLinkHover?.(link, event),
+          leave: () => this.events.onLinkLeave?.(),
+        },
+        this.isRemote,
+      ),
     );
     this.cleanups.push(() => {
       links.dispose();
@@ -320,12 +349,13 @@ export class TerminalSession {
         this.loadImages();
       });
       const unlisten = await onPaneExit(pane, (code) => {
+        this.ended = true;
         term.write(
           `\r\n${DIM}[process exited with code ${code === null ? 'signal' : String(code)}]${RESET}\r\n`,
         );
         this.events.onExit?.(code);
       });
-      this.cleanups.push(unlisten);
+      this.connection.push(unlisten);
       const onData = term.onData((data) => {
         bench?.markInput();
         const targets = this.events.broadcastTargets?.();
@@ -338,7 +368,7 @@ export class TerminalSession {
           () => undefined,
         );
       });
-      this.cleanups.push(
+      this.connection.push(
         () => {
           onData.dispose();
         },

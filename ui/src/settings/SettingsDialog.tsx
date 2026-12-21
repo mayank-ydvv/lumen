@@ -1,15 +1,17 @@
-import { Keyboard, Palette, SquareTerminal, UserRound, X } from 'lucide-react';
+import { Keyboard, Palette, Server, SquareTerminal, UserRound, X } from 'lucide-react';
 import { Dialog, Tabs } from 'radix-ui';
 import { useUi, type SettingsSection } from '../store/ui';
 import { AppearancePanel } from './AppearancePanel';
 import { KeyboardPanel } from './KeyboardPanel';
 import { ProfilesPanel } from './ProfilesPanel';
+import { SshPanel } from './SshPanel';
 import { TerminalPanel } from './TerminalPanel';
 
 const SECTIONS = [
   { id: 'appearance', label: 'Appearance', Icon: Palette, Panel: AppearancePanel },
   { id: 'terminal', label: 'Terminal', Icon: SquareTerminal, Panel: TerminalPanel },
   { id: 'profiles', label: 'Profiles', Icon: UserRound, Panel: ProfilesPanel },
+  { id: 'ssh', label: 'SSH', Icon: Server, Panel: SshPanel },
   { id: 'keyboard', label: 'Shortcuts', Icon: Keyboard, Panel: KeyboardPanel },
 ] as const satisfies readonly {
   id: SettingsSection;

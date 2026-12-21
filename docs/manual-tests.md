@@ -110,3 +110,21 @@ Build and start: `pnpm tauri dev` (or a release build: `pnpm tauri build --no-bu
 4. ↑/↓ then Enter (or click): that tab and pane come forward and its find bar opens on the same query.
 5. Open `vim` or `less`, then search for text on its screen: not found (full-screen programs aren't history).
 6. `cat` a 100 MB file in one tab, then search: the app stays responsive; only the last 2 MB per pane is searched.
+
+### SSH — needs a real server (not checked natively yet; flow checked in the browser mock)
+1. Settings → SSH → New server: name, host, user; pick SSH agent, Key file or Password. A missing host or a
+   bad user name shows a warning and isn't saved until fixed.
+2. Connect (or the new-tab menu → SSH → the server). First time: a dialog shows the key fingerprint; compare it
+   with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the server, then Trust and connect.
+3. Password login: a wrong password asks again ("That didn't work"); tick "Remember in the system keychain"
+   with the right one. Next connection asks nothing. Keychain Access (macOS) shows `dev.lumen.terminal.ssh`.
+4. Key file with a passphrase: the passphrase is asked for, and can be remembered the same way.
+5. In the remote shell: `vim`, `htop`, resize the window, split the pane (the split connects too), broadcast
+   input, search all tabs. Paths in output are not links; URLs are.
+6. Change the server's host key (or point the host at another server): the connection stops with
+   "host key CHANGED" and offers no way through. Settings → Forget host key, then connect to trust it again.
+7. Quit and relaunch: the SSH tab comes back with its output and "Not connected to …"; nothing connects until
+   Reconnect. Kill the connection (`kill` the remote sshd session or drop the network): "Disconnected from …",
+   Reconnect works.
+8. "Use system ssh" on: connects through your `ssh` program, so a `~/.ssh/config` alias or `ProxyJump` works.
+9. Delete the server: its remembered password is removed from the keychain.

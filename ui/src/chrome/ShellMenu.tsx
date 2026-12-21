@@ -1,6 +1,8 @@
-import { ChevronDown, Settings2, SquareTerminal, UserRound } from 'lucide-react';
+import { ChevronDown, Server, Settings2, SquareTerminal, UserRound } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
+import { sshProfile } from '../ssh/hosts';
 import { useProfiles } from '../store/profiles';
+import { useSshHosts } from '../store/sshHosts';
 import { useTabs } from '../store/tabs';
 import { useUi } from '../store/ui';
 
@@ -12,6 +14,7 @@ const heading = 'px-2 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-
 export function ShellMenu() {
   const profiles = useProfiles((s) => s.profiles);
   const shells = useProfiles((s) => s.shells);
+  const hosts = useSshHosts((s) => s.hosts);
   const open = (id: string) => {
     useTabs.getState().add(id);
   };
@@ -74,6 +77,33 @@ export function ShellMenu() {
               </span>
             </DropdownMenu.Item>
           ))}
+          <DropdownMenu.Separator className="mx-1 my-1 h-px bg-line" />
+          <DropdownMenu.Label className={heading}>SSH</DropdownMenu.Label>
+          {hosts.map((h) => (
+            <DropdownMenu.Item
+              key={h.id}
+              className={item}
+              onSelect={() => {
+                open(sshProfile(h.id));
+              }}
+            >
+              <Server size={14} className="text-fg-muted" aria-hidden />
+              <span className="flex-1">{h.name}</span>
+              <span className="max-w-40 truncate pl-4 font-mono text-[11px] text-fg-faint">
+                {h.user ? `${h.user}@` : ''}
+                {h.host}
+              </span>
+            </DropdownMenu.Item>
+          ))}
+          <DropdownMenu.Item
+            className={item}
+            onSelect={() => {
+              useUi.getState().openSettingsAt('ssh');
+            }}
+          >
+            <Server size={14} className="text-fg-faint" aria-hidden />
+            {hosts.length === 0 ? 'Add an SSH server…' : 'Edit SSH servers…'}
+          </DropdownMenu.Item>
           <DropdownMenu.Separator className="mx-1 my-1 h-px bg-line" />
           <DropdownMenu.Item
             className={item}

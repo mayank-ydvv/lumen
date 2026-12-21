@@ -164,12 +164,56 @@ export const commands = {
 	 * `bad_query` for an invalid or oversized regex; `io` if the search thread fails.
 	 */
 	searchPanes: (query: string, options: SearchOptions, _options?: InvokeOptions) => __TAURI_INVOKE<SearchResults>("search_panes", { query, options }, _options),
+	/**
+	 * The saved hosts.
+	 * 
+	 * # Errors
+	 * Never; a damaged row reads as no hosts.
+	 */
+	sshHostsGet: (options?: InvokeOptions) => __TAURI_INVOKE<SshHosts_Serialize>("ssh_hosts_get", undefined, options),
+	/**
+	 * Replaces the saved hosts. Secrets of removed hosts are deleted from the keychain.
+	 * 
+	 * # Errors
+	 * `bad_host` for an invalid host name, user, port or duplicate id.
+	 */
+	sshHostsSet: (hosts: SshHost_Deserialize[], options?: InvokeOptions) => __TAURI_INVOKE<null>("ssh_hosts_set", { hosts }, options),
+	/**
+	 * Opens a saved host in a new pane and returns at once; connecting, questions and errors
+	 * show in the pane. Uses the system `ssh` in a local terminal when the host says so.
+	 * 
+	 * # Errors
+	 * `unknown_host`, `no_system_ssh`, `bad_host`, or a pane that can't start.
+	 */
+	sshOpen: (request: SshOpenRequest, options?: InvokeOptions) => __TAURI_INVOKE<SpawnedPane>("ssh_open", { request }, options),
+	/**
+	 * Answers a question shown by the UI. Unknown or already answered ids are ignored.
+	 * 
+	 * # Errors
+	 * Never.
+	 */
+	sshAnswer: (id: number, answer: SshAnswer, options?: InvokeOptions) => __TAURI_INVOKE<null>("ssh_answer", { id, answer }, options),
+	/**
+	 * Forgets the accepted key of `host:port`, so the next connection asks again.
+	 * 
+	 * # Errors
+	 * `storage` if the store can't be written.
+	 */
+	sshForgetHostKey: (host: string, port: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("ssh_forget_host_key", { host, port }, options),
+	/**
+	 * Deletes a host's remembered password and passphrase from the keychain.
+	 * 
+	 * # Errors
+	 * Never.
+	 */
+	sshForgetSecrets: (hostId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("ssh_forget_secrets", { hostId }, options),
 };
 
 /** Events */
 export const events = {
 	ptyExited: makeEvent<PtyExited_Serialize, PtyExited_Deserialize>("pty-exited"),
 	quitRequested: makeEvent<QuitRequested, QuitRequested>("quit-requested"),
+	sshPrompt: makeEvent<SshPrompt, SshPrompt>("ssh-prompt"),
 };
 
 /** Built-in Tauri events */
@@ -572,6 +616,135 @@ export type SpawnedPane = {
 	/**  Shell name for display, e.g. `zsh` or `pwsh` (file stem of the program). */
 	shell: string,
 };
+
+/**  The user's reply to an [`SshPrompt`]. */
+export type SshAnswer = 
+/**  Trust / go ahead. */
+{ kind: "yes" } | 
+/**  Cancel. */
+{ kind: "no" } | 
+/**  A password or passphrase. Never logged. */
+{ kind: "secret"; 
+/**  The secret. */
+value: string; 
+/**  Save it in the OS keychain once it works. */
+remember: boolean };
+
+/**  How a saved host logs in. */
+export type SshAuth = 
+/**  Keys in the running ssh-agent. */
+{ kind: "agent" } | 
+/**  A private key file. */
+{ kind: "key"; 
+/**  Path; `~` = home. */
+path: string } | 
+/**  The account password (asked for, or from the keychain). */
+{ kind: "password" };
+
+/**  A saved SSH host. */
+export type SshHost = SshHost_Serialize | SshHost_Deserialize;
+
+/**  A saved SSH host. */
+export type SshHost_Deserialize = {
+	/**  Stable id. */
+	id: string,
+	/**  Name shown in menus and on the tab. */
+	name: string,
+	/**  Host name or address. */
+	host: string,
+	/**  Port (22 by default). */
+	port: number,
+	/**  Remote user; empty = the system `ssh` default (the built-in client needs one). */
+	user?: string,
+	/**  How to log in. */
+	auth: SshAuth,
+	/**  Run the system's `ssh` in a local terminal instead (honours `~/.ssh/config`). */
+	systemSsh?: boolean,
+};
+
+/**  A saved SSH host. */
+export type SshHost_Serialize = {
+	/**  Stable id. */
+	id: string,
+	/**  Name shown in menus and on the tab. */
+	name: string,
+	/**  Host name or address. */
+	host: string,
+	/**  Port (22 by default). */
+	port: number,
+	/**  Remote user; empty = the system `ssh` default (the built-in client needs one). */
+	user: string,
+	/**  How to log in. */
+	auth: SshAuth,
+	/**  Run the system's `ssh` in a local terminal instead (honours `~/.ssh/config`). */
+	systemSsh: boolean,
+};
+
+/**  Saved hosts plus what this system supports. */
+export type SshHosts = SshHosts_Serialize | SshHosts_Deserialize;
+
+/**  Saved hosts plus what this system supports. */
+export type SshHosts_Deserialize = {
+	/**  The hosts, in the user's order. */
+	hosts: SshHost_Deserialize[],
+	/**  Whether a system `ssh` was found. */
+	systemSsh: boolean,
+};
+
+/**  Saved hosts plus what this system supports. */
+export type SshHosts_Serialize = {
+	/**  The hosts, in the user's order. */
+	hosts: SshHost_Serialize[],
+	/**  Whether a system `ssh` was found. */
+	systemSsh: boolean,
+};
+
+/**  Opening a saved host in a new pane. */
+export type SshOpenRequest = {
+	/**  The saved host. */
+	hostId: string,
+	/**  Width in cells. */
+	cols: number,
+	/**  Height in cells. */
+	rows: number,
+	/**  Channel for the pane's output (`channel.toJSON()`). */
+	output: string,
+};
+
+/**  A question from a connecting pane, for the UI to show as a dialog. */
+export type SshPrompt = {
+	/**  Answer with `ssh_answer(id, …)`. */
+	id: number,
+	/**  The pane asking. */
+	pane: number,
+	/**  What is asked. */
+	question: SshQuestion,
+};
+
+/**  See [`lumen_ssh::Question`]. */
+export type SshQuestion = 
+/**  First connection: trust this key? */
+{ kind: "trustHost"; 
+/**  Host. */
+host: string; 
+/**  Port. */
+port: number; 
+/**  Key type. */
+algorithm: string; 
+/**  `SHA256:…`. */
+fingerprint: string } | 
+/**  Password for `user@host`. */
+{ kind: "password"; 
+/**  `user@host`. */
+account: string; 
+/**  The last one was wrong. */
+retry: boolean } | 
+/**  Passphrase for a key file. */
+{ kind: "passphrase"; 
+/**  The key file. */
+key: string; 
+/**  The last one was wrong. */
+retry: boolean };
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

@@ -36,6 +36,12 @@
     "allow-paths-stat",
     "allow-path-open",
     "allow-path-reveal",
-    "allow-search-panes"
+    "allow-search-panes",
+    "allow-ssh-hosts-get",
+    "allow-ssh-hosts-set",
+    "allow-ssh-open",
+    "allow-ssh-answer",
+    "allow-ssh-forget-host-key",
+    "allow-ssh-forget-secrets"
   ]
 }

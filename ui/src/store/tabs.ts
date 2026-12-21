@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { sshHostId } from '../ssh/hosts';
+import { hostName } from './sshHosts';
 import {
   type Direction,
   type PaneNode,
@@ -19,7 +21,9 @@ export interface PaneInfo {
   /** Shell name reported by the core once the pane has started. */
   shell?: string;
   /** Set when the shell exited and the pane stays open to show why. */
-  exitCode?: number | null;
+  exitCode?: number | null | undefined;
+  /** A restored SSH pane that hasn't reconnected yet. */
+  disconnected?: boolean;
   /** Profile or shell id the pane was started with; `undefined` = the default. */
   profile?: string;
 }
@@ -181,6 +185,8 @@ export function tabLabel(tab: Tab, panes: Record<string, PaneInfo>): string {
   const info = panes[tab.focusedPaneId];
   const title = info?.title?.trim();
   if (title) return title;
+  const host = sshHostId(info?.profile);
+  if (host !== undefined) return hostName(host) ?? 'SSH';
   return info?.shell ?? 'Terminal';
 }
 

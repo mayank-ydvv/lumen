@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ssh-hosts-set"
+description = "Enables the ssh_hosts_set command without any pre-configured scope."
+commands.allow = ["ssh_hosts_set"]
+
+[[permission]]
+identifier = "deny-ssh-hosts-set"
+description = "Denies the ssh_hosts_set command without any pre-configured scope."
+commands.deny = ["ssh_hosts_set"]

@@ -68,10 +68,16 @@ pub struct PtyExited {
     pub code: Option<u32>,
 }
 
-struct ChannelSink {
+pub(crate) struct ChannelSink {
     pane: PaneId,
     output: Channel<InvokeResponseBody>,
     app: AppHandle,
+}
+
+impl ChannelSink {
+    pub(crate) fn new(pane: PaneId, output: Channel<InvokeResponseBody>, app: AppHandle) -> Self {
+        Self { pane, output, app }
+    }
 }
 
 impl OutputSink for ChannelSink {

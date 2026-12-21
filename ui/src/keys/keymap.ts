@@ -14,7 +14,8 @@ export type Action =
   | { type: 'openSettings' }
   | { type: 'find' }
   | { type: 'toggleBroadcast' }
-  | { type: 'searchAll' };
+  | { type: 'searchAll' }
+  | { type: 'sshServers' };
 
 export type Preset = 'lumen' | 'vscode' | 'iterm';
 
@@ -64,6 +65,7 @@ export const ACTIONS = {
   },
   find: { label: 'Find in pane', group: 'Terminal', action: { type: 'find' } },
   searchAll: { label: 'Search all tabs', group: 'Terminal', action: { type: 'searchAll' } },
+  sshServers: { label: 'SSH servers…', group: 'Tabs', action: { type: 'sshServers' } },
   openSettings: { label: 'Open settings', group: 'App', action: { type: 'openSettings' } },
 } satisfies Record<string, ActionInfo>;
 

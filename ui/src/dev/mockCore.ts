@@ -57,6 +57,8 @@ const MOCK_FONTS = ['Fira Code', 'JetBrains Mono', 'Menlo', 'Monaco', 'SF Mono',
 
 interface Pane {
   channel: number;
+  /** Prompt shown after each command (a remote one in SSH panes). */
+  prompt?: string;
   /** Everything sent, for the mock search (capped). */
   log: string;
   index: number;
@@ -89,7 +91,78 @@ function run(pane: Pane, id: number, line: string): void {
       : cmd === 'imgcat sunrise.png'
         ? sampleImage()
         : (RESPONSES[cmd] ?? `zsh: command not found: ${cmd}`);
-  send(pane, `\r\n${out === undefined ? '' : `${out}\r\n`}${PROMPT}`);
+  send(pane, `\r\n${out === undefined ? '' : `${out}\r\n`}${pane.prompt ?? PROMPT}`);
+}
+
+/** Mock SSH: questions waiting for `ssh_answer`. */
+const answers = new Map<number, (answer: { kind: string; value?: string }) => void>();
+let nextPrompt = 1;
+
+function askUser(
+  pane: number,
+  question: Record<string, unknown>,
+): Promise<{ kind: string; value?: string }> {
+  const id = nextPrompt++;
+  return new Promise((resolve) => {
+    answers.set(id, resolve);
+    void emit('ssh-prompt', { id, pane, question });
+  });
+}
+
+interface MockHost {
+  id: string;
+  name: string;
+  host: string;
+  port: number;
+  user?: string;
+  auth: { kind: string };
+}
+
+/** Plays a connection: trust on first use, a password ("wrong" fails once), then a remote shell. */
+async function connectMock(pane: Pane, id: number, h: MockHost): Promise<void> {
+  const dim = (t: string) => `\x1b[2m${t}\x1b[0m\r\n`;
+  send(pane, dim(`Connecting to ${h.user ?? ''}@${h.host}:${String(h.port)}…`));
+  const known = (store.get('knownHosts') ?? {}) as Record<string, string>;
+  const key = `${h.host}:${String(h.port)}`;
+  const fail = (why: string) => {
+    send(pane, `\x1b[31m✖ ${why}\x1b[0m\r\n`);
+    setTimeout(() => void emit('pty-exited', { pane: id, code: 255 }), 50); // after the text, as the core does
+  };
+  if (!(key in known)) {
+    const a = await askUser(id, {
+      kind: 'trustHost',
+      host: h.host,
+      port: h.port,
+      algorithm: 'ssh-ed25519',
+      fingerprint: 'SHA256:7xQm2+Yb9q3VfA1kXzW0p4nLrS8cDuE6tHgJ5iOaBvM',
+    });
+    if (a.kind !== 'yes') {
+      fail('host key not trusted, so not connected');
+      return;
+    }
+    store.set('knownHosts', { ...known, [key]: 'ssh-ed25519 AAAA' });
+  }
+  if (h.auth.kind === 'password') {
+    let retry = false;
+    for (;;) {
+      const a = await askUser(id, {
+        kind: 'password',
+        account: `${h.user ?? ''}@${h.host}`,
+        retry,
+      });
+      if (a.kind !== 'secret') {
+        fail('cancelled');
+        return;
+      }
+      if (a.value !== 'wrong') break;
+      retry = true;
+    }
+  }
+  pane.prompt = `\x1b[32m${h.user ?? 'me'}@${h.name}\x1b[0m:\x1b[34m~\x1b[0m$ `;
+  send(
+    pane,
+    `Welcome to Ubuntu 26.04 LTS (GNU/Linux 6.14 x86_64)\r\n\r\n${dim('Last login: Mon Dec 21 09:12:44 2026 from 10.0.0.12')}${pane.prompt}`,
+  );
 }
 
 export function installMockCore(): void {
@@ -139,6 +212,45 @@ export function installMockCore(): void {
         case 'pty_write_many':
           for (const id of a.panes as number[]) type(id, a.input);
           return (a.panes as number[]).length;
+        case 'ssh_hosts_get':
+          return { hosts: store.get('sshHosts') ?? [], systemSsh: true };
+        case 'ssh_hosts_set':
+          return store.set('sshHosts', a.hosts);
+        case 'ssh_open': {
+          const request = a.request as { output: string; hostId: string };
+          const host = ((store.get('sshHosts') ?? []) as MockHost[]).find(
+            (h) => h.id === request.hostId,
+          );
+          if (!host) throw new Error('that SSH host no longer exists');
+          const id = nextId++;
+          const pane: Pane = {
+            channel: Number(request.output.split(':')[1]),
+            index: 0,
+            line: '',
+            log: '',
+          };
+          panes.set(id, pane);
+          setTimeout(() => {
+            void connectMock(pane, id, host);
+          }, 30);
+          return { pane: id, shell: 'ssh' };
+        }
+        case 'ssh_answer': {
+          const resolve = answers.get(a.id as number);
+          answers.delete(a.id as number);
+          resolve?.(a.answer as { kind: string; value?: string });
+          return null;
+        }
+        case 'ssh_forget_host_key': {
+          const key = `${String(a.host)}:${String(a.port)}`;
+          const known = (store.get('knownHosts') ?? {}) as Record<string, string>;
+          return store.set(
+            'knownHosts',
+            Object.fromEntries(Object.entries(known).filter(([k]) => k !== key)),
+          );
+        }
+        case 'ssh_forget_secrets':
+          return null;
         case 'pty_kill':
           panes.delete(a.pane as number);
           return null;

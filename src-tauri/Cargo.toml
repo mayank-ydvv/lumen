@@ -17,6 +17,9 @@ anyhow.workspace = true
 fontdb.workspace = true
 lumen-pty = { path = "../crates/pty" }
 lumen-storage = { path = "../crates/storage" }
+lumen-ssh = { path = "../crates/ssh" }
+keyring.workspace = true
+keyring-core.workspace = true
 open.workspace = true
 serde.workspace = true
 specta.workspace = true

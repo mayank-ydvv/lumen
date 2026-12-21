@@ -66,3 +66,13 @@ Inline images work with iTerm2's protocol (`imgcat`, `chafa -f iterm`, `wezterm 
 policy blocks. Allowing it means adding `'wasm-unsafe-eval'` to `script-src`: it permits compiling WebAssembly,
 not running `eval`'d JavaScript, so the added risk is small — but it is a loosening, so it's your call.
 Enable Sixel?
+
+## 9. SSH choices to confirm (made while you were away)
+- **SFTP browser not built yet.** The SSH terminal, saved servers, keychain and host-key checks are done; the
+  file browser (`russh-sftp` + a virtualised list) is the next SSH piece. Build it before Phase 2, or after?
+- **Lumen keeps its own list of trusted host keys**, separate from `~/.ssh/known_hosts`, so it never writes to
+  your SSH files. A server you already trust in `ssh` is asked about once more in Lumen. Want Lumen to read
+  (not write) `~/.ssh/known_hosts` too? ("Use system ssh" already uses your files.)
+- **Without a keychain** (e.g. Linux with no Secret Service running), "Remember" does nothing and passwords
+  are asked each time. Hide the checkbox in that case?
+- **Typing `exit` closes an SSH tab** like a local shell; a dropped connection keeps it open with Reconnect.

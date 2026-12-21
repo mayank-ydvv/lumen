@@ -10,6 +10,7 @@ pub mod pty;
 pub mod search;
 pub mod settings;
 pub mod shells;
+pub mod ssh;
 
 use serde::Serialize;
 use specta::Type;
@@ -95,8 +96,18 @@ pub fn builder() -> Builder<tauri::Wry> {
             links::path_open,
             links::path_reveal,
             search::search_panes,
+            ssh::ssh_hosts_get,
+            ssh::ssh_hosts_set,
+            ssh::ssh_open,
+            ssh::ssh_answer,
+            ssh::ssh_forget_host_key,
+            ssh::ssh_forget_secrets,
         ])
-        .events(collect_events![pty::PtyExited, lifecycle::QuitRequested])
+        .events(collect_events![
+            pty::PtyExited,
+            lifecycle::QuitRequested,
+            ssh::SshPrompt
+        ])
 }
 
 #[cfg(test)]

@@ -10,8 +10,12 @@ vi.mock('./ipc/bindings', () => ({
     settingsGet: vi.fn(() => Promise.reject(new Error('no db'))),
     profilesGet: vi.fn(() => Promise.resolve([])),
     sessionLoad: vi.fn(() => Promise.resolve(null)),
+    sshHostsGet: vi.fn(() => Promise.resolve({ hosts: [], systemSsh: false })),
   },
-  events: { quitRequested: { listen: () => Promise.resolve(() => undefined) } },
+  events: {
+    quitRequested: { listen: () => Promise.resolve(() => undefined) },
+    sshPrompt: { listen: () => Promise.resolve(() => undefined) },
+  },
 }));
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ close: vi.fn() }) }));
 vi.mock('./session/saver', () => ({

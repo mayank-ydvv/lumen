@@ -1,3 +1,4 @@
+import { RotateCw } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import '@xterm/xterm/css/xterm.css';
 import { contains, leaves } from '../layout/tree';
@@ -8,6 +9,8 @@ import { useUi } from '../store/ui';
 import { hasLinkModifier, openLink } from './linkActions';
 import { openSessions, pendingRestores } from './registry';
 import { TerminalSession } from './session';
+import { sshHostId } from '../ssh/hosts';
+import { hostName } from '../store/sshHosts';
 
 function currentLook(profile: string | undefined) {
   const { theme, settings } = useSettings.getState();
@@ -40,6 +43,10 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
     const launchProfile = useTabs.getState().panes[paneId]?.profile;
     const look = currentLook(launchProfile);
     const restore = pendingRestores.get(paneId);
+    // Restored SSH panes never reconnect on their own.
+    const remote = sshHostId(launchProfile) !== undefined;
+    const waitForUser = remote && restore !== undefined;
+    if (waitForUser) updatePane(paneId, { disconnected: true });
     void TerminalSession.open(
       el,
       look.theme,
@@ -81,6 +88,7 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
       },
       { profile: launchProfile ?? null, cwd: restore?.cwd ?? null },
       restore?.scrollback,
+      !waitForUser,
     ).then((s) => {
       if (cancelled) {
         s.dispose();
@@ -111,10 +119,46 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
 
   // Padding lives on the container: FitAddon sizes the grid to its content box.
   return (
-    <div
-      ref={container}
-      className="box-border h-full w-full overflow-hidden pt-2 pr-1 pb-1 pl-3"
-      data-testid="terminal"
-    />
+    <div className="relative h-full w-full">
+      <div
+        ref={container}
+        className="box-border h-full w-full overflow-hidden pt-2 pr-1 pb-1 pl-3"
+        data-testid="terminal"
+      />
+      <Reconnect
+        paneId={paneId}
+        onReconnect={() => {
+          useTabs.getState().updatePane(paneId, { disconnected: false, exitCode: undefined });
+          void session.current?.connect().then(() => session.current?.focus());
+        }}
+      />
+    </div>
+  );
+}
+
+/** Over an SSH pane that isn't connected: restored from the last session, or its connection ended. */
+function Reconnect({ paneId, onReconnect }: { paneId: string; onReconnect: () => void }) {
+  const info = useTabs((s) => s.panes[paneId]);
+  const hostId = sshHostId(info?.profile);
+  if (hostId === undefined || !(info?.disconnected === true || info?.exitCode !== undefined)) {
+    return null;
+  }
+  const name = hostName(hostId) ?? 'this server';
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center">
+      <div className="pointer-events-auto flex items-center gap-3 rounded-panel border border-line-strong bg-raised/95 py-1.5 pr-1.5 pl-3.5 text-ui shadow-xl backdrop-blur-sm animate-[pop-in_160ms_var(--ease-snappy)]">
+        <span className="text-fg-muted">
+          {info.disconnected === true ? 'Not connected to ' : 'Disconnected from '}
+          <span className="text-fg">{name}</span>
+        </span>
+        <button
+          type="button"
+          onClick={onReconnect}
+          className="flex items-center gap-1.5 rounded-control bg-accent px-2.5 py-1 font-medium text-canvas transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+        >
+          <RotateCw size={13} aria-hidden /> Reconnect
+        </button>
+      </div>
+    </div>
   );
 }

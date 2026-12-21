@@ -62,12 +62,16 @@ export class LinkProvider implements ILinkProvider {
     private readonly term: Terminal,
     private readonly pane: () => number | undefined,
     private readonly handlers: LinkHandlers,
+    /** Paths in a remote (SSH) pane name remote files, so only URLs are links there. */
+    private readonly urlsOnly = false,
   ) {}
 
   provideLinks(bufferLineNumber: number, callback: (links: ILink[] | undefined) => void): void {
     const { text, cells } = logicalLine(this.term, bufferLineNumber - 1);
-    const found = findLinks(text).filter((m) =>
-      cells.slice(m.start, m.end).some((c) => c.y === bufferLineNumber),
+    const found = findLinks(text).filter(
+      (m) =>
+        (!this.urlsOnly || m.kind === 'url') &&
+        cells.slice(m.start, m.end).some((c) => c.y === bufferLineNumber),
     );
     if (found.length === 0) {
       callback(undefined);

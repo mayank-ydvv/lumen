@@ -38,6 +38,7 @@ pub fn run() -> anyhow::Result<()> {
     let app = tauri::Builder::default()
         .manage(PtyManager::new())
         .manage(ipc::lifecycle::QuitState::default())
+        .manage(ipc::ssh::SshState::default())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(quake::on_shortcut)
