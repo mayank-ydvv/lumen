@@ -8,3 +8,15 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+keyring-core.workspace = true
+lumen-pty = { path = "../pty" }
+russh.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["rt", "net", "sync", "time", "macros", "io-util"] }
+
+[dev-dependencies]
+keyring-core = { workspace = true, features = ["sample"] }
+rand = { version = "=0.10.5", features = ["thread_rng"] }
+tokio = { workspace = true, features = ["rt-multi-thread"] }

@@ -1,6 +1,7 @@
 //! All open panes, addressed by id.
 
 use crate::PaneId;
+use crate::backend::PaneBackend;
 use crate::error::{PtyError, Result};
 use crate::mirror::MirrorHub;
 use crate::session::{OutputSink, PtySession, SpawnOptions};
@@ -15,11 +16,19 @@ const HANG_UP_GRACE: Duration = Duration::from_millis(300);
 
 /// Owns every pane's [`PtySession`]. Thread-safe; the map lock is held only to look
 /// up a session, never during I/O, so a slow pane cannot block the others.
-#[derive(Debug, Default)]
+#[derive(Default)]
 pub struct PtyManager {
     next_id: AtomicU32,
-    sessions: Mutex<HashMap<PaneId, Arc<PtySession>>>,
+    sessions: Mutex<HashMap<PaneId, Arc<dyn PaneBackend>>>,
     mirrors: MirrorHub,
+}
+
+impl std::fmt::Debug for PtyManager {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PtyManager")
+            .field("panes", &self.len())
+            .finish_non_exhaustive()
+    }
 }
 
 /// Passes output on to the app's sink and a copy to the text mirror.
@@ -57,6 +66,25 @@ impl PtyManager {
         opts: &SpawnOptions,
         make_sink: impl FnOnce(PaneId) -> Arc<dyn OutputSink>,
     ) -> Result<PaneId> {
+        self.attach(
+            |id, sink| {
+                let session: Arc<dyn PaneBackend> = Arc::new(PtySession::spawn(id, opts, sink)?);
+                Ok(session)
+            },
+            make_sink,
+        )
+    }
+
+    /// Adds a pane run by another backend (an SSH connection). `start` receives the new
+    /// pane's id and the sink its output must go to (through [`crate::start_output`]).
+    ///
+    /// # Errors
+    /// Whatever `start` returns.
+    pub fn attach(
+        &self,
+        start: impl FnOnce(PaneId, Arc<dyn OutputSink>) -> Result<Arc<dyn PaneBackend>>,
+        make_sink: impl FnOnce(PaneId) -> Arc<dyn OutputSink>,
+    ) -> Result<PaneId> {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed) + 1;
         let sink = Arc::new(Mirrored {
             pane: id,
@@ -64,9 +92,9 @@ impl PtyManager {
             mirrors: self.mirrors.clone(),
         });
         self.mirrors.open(id);
-        match PtySession::spawn(id, opts, sink) {
-            Ok(session) => {
-                self.map().insert(id, Arc::new(session));
+        match start(id, sink) {
+            Ok(backend) => {
+                self.map().insert(id, backend);
                 Ok(id)
             }
             Err(err) => {
@@ -163,14 +191,14 @@ impl PtyManager {
         self.map().is_empty()
     }
 
-    fn get(&self, id: PaneId) -> Result<Arc<PtySession>> {
+    fn get(&self, id: PaneId) -> Result<Arc<dyn PaneBackend>> {
         self.map()
             .get(&id)
             .cloned()
             .ok_or(PtyError::UnknownPane(id))
     }
 
-    fn map(&self) -> MutexGuard<'_, HashMap<PaneId, Arc<PtySession>>> {
+    fn map(&self) -> MutexGuard<'_, HashMap<PaneId, Arc<dyn PaneBackend>>> {
         self.sessions.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }

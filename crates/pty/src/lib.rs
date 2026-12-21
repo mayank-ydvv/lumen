@@ -6,6 +6,7 @@
 //! queue, a **batcher** that coalesces output ([`batcher`]) and respects the UI's
 //! flow control ([`flow`]), and a **waiter** that reports the child's exit.
 
+mod backend;
 pub mod batcher;
 pub mod cwd;
 mod error;
@@ -16,10 +17,11 @@ mod session;
 pub mod shell;
 pub mod shells;
 
+pub use backend::{Fed, OutputFeed, PaneBackend};
 pub use error::{PtyError, Result};
 pub use manager::PtyManager;
 pub use mirror::{Hit, MatchOptions, MirrorHub};
-pub use session::{OutputSink, PtySession, SpawnOptions};
+pub use session::{OutputSink, PtySession, SpawnOptions, start_output};
 pub use shell::{ShellCommand, default_shell};
 pub use shells::{DetectedShell, detect_shells};
 

@@ -82,3 +82,14 @@ budget (`docs/perf.md`), so new addons load on first use, not at startup.
   thread, max 50 hits per pane / 300 total. Measured with `cat_bench` (100 MB): 207–227 MB/s vs 188 MB/s before
   (no slowdown), mirror skipped 0 of 1,602 batches and had caught up when the last byte arrived. History search
   (commands across sessions) waits for blocks in Phase 2; this searches live output only.
+- SSH core (`crates/ssh`): `russh` 0.66.2 (Apache-2.0, very active; the de-facto pure-Rust SSH) with
+  `default-features = false` + the `ring` backend instead of `aws-lc-rs` (which needs cmake/nasm on Windows),
+  ciphers AES-CTR/GCM + chacha (built in), ECDH/DH kex, Ed25519/ECDSA/RSA keys, encrypted key files.
+  `keyring-core` 1.1.0 (MIT/Apache-2.0) is the keychain API; the crate takes a store handle, so tests use the
+  in-memory `sample` store and never touch the real keychain. `rand` 0.10.5 is dev-only (already in the tree
+  via russh). An SSH pane is a `PaneBackend` in the PTY manager (new trait; `PtySession` implements it), and its
+  output goes through the same batcher thread (`start_output`), flow control, search mirror and exit event, so
+  write/resize/ack/kill, broadcast and search work unchanged. Backpressure: the async task stops reading the SSH
+  channel while the batcher's queue is full. Known hosts: trust on first use, one key per host:port kept in
+  Lumen's own store (not `~/.ssh/known_hosts`); a changed key ends the connection with no override. Input typed
+  before the remote shell is up is dropped. Tests: 7 against an in-process server on 127.0.0.1.

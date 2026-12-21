@@ -1,6 +1,7 @@
 //! One running pseudo-terminal: the child process plus its reader, batcher and waiter threads.
 
 use crate::PaneId;
+use crate::backend::{OutputFeed, PaneBackend};
 use crate::batcher::Batcher;
 use crate::error::{PtyError, Result};
 use crate::flow::FlowGate;
@@ -59,7 +60,7 @@ impl SpawnOptions {
     }
 }
 
-enum Msg {
+pub(crate) enum Msg {
     Data(Vec<u8>),
     Exited(Option<u32>),
 }
@@ -221,6 +222,51 @@ impl PtySession {
             .unwrap_or_else(PoisonError::into_inner)
             .kill();
     }
+}
+
+impl PaneBackend for PtySession {
+    fn write(&self, data: &[u8]) -> Result<()> {
+        Self::write(self, data)
+    }
+
+    fn resize(&self, cols: u16, rows: u16) -> Result<()> {
+        Self::resize(self, cols, rows)
+    }
+
+    fn ack(&self, bytes: usize) {
+        Self::ack(self, bytes);
+    }
+
+    fn pid(&self) -> Option<u32> {
+        Self::pid(self)
+    }
+
+    fn has_exited(&self) -> bool {
+        Self::has_exited(self)
+    }
+
+    fn hang_up(&self) {
+        Self::hang_up(self);
+    }
+
+    fn force_kill(&self) {
+        Self::force_kill(self);
+    }
+}
+
+/// Starts a batcher thread for a backend that isn't a local PTY. Returns where to send its
+/// output and the flow gate to [`ack`](FlowGate::ack) and [`close`](FlowGate::close).
+///
+/// # Errors
+/// If the thread can't be created.
+pub fn start_output(id: PaneId, sink: Arc<dyn OutputSink>) -> Result<(OutputFeed, Arc<FlowGate>)> {
+    let flow = Arc::new(FlowGate::new());
+    let (tx, rx) = sync_channel::<Msg>(QUEUE_DEPTH);
+    spawn_thread(format!("pane-{id}-batcher"), {
+        let flow = Arc::clone(&flow);
+        move || batch_loop(&rx, &flow, sink.as_ref())
+    })?;
+    Ok((OutputFeed { tx }, flow))
 }
 
 impl Drop for PtySession {
