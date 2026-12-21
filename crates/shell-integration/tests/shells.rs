@@ -280,10 +280,11 @@ fn exercise(sh: &mut Shell, syntax: &Syntax, home: &Path) {
     std::fs::create_dir_all(&spaced).unwrap();
     let spaced = spaced.to_str().unwrap().to_owned();
     let ev = sh.run(&format!("cd '{spaced}'"));
+    // The same folder may be spelled differently (Windows short names such as RUNNER~1).
+    let real = |p: &str| std::fs::canonicalize(p).ok();
     assert!(
-        ev.contains(&EventKind::Cwd {
-            path: spaced.clone()
-        }),
+        ev.iter()
+            .any(|e| matches!(e, EventKind::Cwd { path } if real(path) == real(&spaced))),
         "{ev:#?}"
     );
 
