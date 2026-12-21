@@ -4,8 +4,13 @@ import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
 import { TerminalSession } from './session';
 
-/** The terminal of one tab, filling its parent. Kept mounted while the tab is hidden. */
-export function TerminalPane({ tabId, active }: { tabId: string; active: boolean }) {
+function isFocused(paneId: string): boolean {
+  const { tabs, activeId } = useTabs.getState();
+  return tabs.find((t) => t.id === activeId)?.focusedPaneId === paneId;
+}
+
+/** One pane's terminal, filling its parent. Stays mounted while its tab is hidden. */
+export function TerminalPane({ paneId, focused }: { paneId: string; focused: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const session = useRef<TerminalSession | undefined>(undefined);
   const theme = useSettings((s) => s.theme);
@@ -15,18 +20,18 @@ export function TerminalPane({ tabId, active }: { tabId: string; active: boolean
     const el = container.current;
     if (!el) return;
     let cancelled = false;
-    const { updateTab, closeTab } = useTabs.getState();
+    const { updatePane, closePane } = useTabs.getState();
     void TerminalSession.open(el, themeAtMount.current, {
       onTitle: (title) => {
-        updateTab(tabId, { title });
+        updatePane(paneId, { title });
       },
       onStart: (shell) => {
-        updateTab(tabId, { shell });
+        updatePane(paneId, { shell });
       },
-      // A clean exit closes the tab; otherwise keep it open so the message stays readable.
+      // A clean exit closes the pane; otherwise keep it open so the message stays readable.
       onExit: (code) => {
-        if (code === 0) closeTab(tabId);
-        else updateTab(tabId, { exitCode: code });
+        if (code === 0) closePane(paneId);
+        else updatePane(paneId, { exitCode: code });
       },
     }).then((s) => {
       if (cancelled) {
@@ -35,22 +40,22 @@ export function TerminalPane({ tabId, active }: { tabId: string; active: boolean
       }
       session.current = s;
       s.setTheme(useSettings.getState().theme);
-      if (useTabs.getState().activeId === tabId) s.focus();
+      if (isFocused(paneId)) s.focus();
     });
     return () => {
       cancelled = true;
       session.current?.dispose();
       session.current = undefined;
     };
-  }, [tabId]);
+  }, [paneId]);
 
   useEffect(() => {
     session.current?.setTheme(theme);
   }, [theme]);
 
   useEffect(() => {
-    if (active) session.current?.focus();
-  }, [active]);
+    if (focused) session.current?.focus();
+  }, [focused]);
 
   // Padding lives on the container: FitAddon sizes the grid to its content box.
   return (

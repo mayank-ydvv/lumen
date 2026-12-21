@@ -2,40 +2,56 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useRef } from 'react';
 import { TitleBar } from './chrome/TitleBar';
 import { applyTheme } from './design/applyTheme';
-import { matchShortcut, type Action } from './keys/shortcuts';
+import { defaultKeymap, matchKey, type Action } from './keys/keymap';
+import { PaneGrid } from './layout/PaneGrid';
 import { OS } from './platform';
 import { useAppStore } from './store/appStore';
 import { useSettings } from './store/settings';
 import { useTabs } from './store/tabs';
 import { BenchOverlay } from './terminal/BenchOverlay';
-import { TerminalPane } from './terminal/TerminalPane';
 
 function runAction(action: Action): void {
-  const tabs = useTabs.getState();
+  const ws = useTabs.getState();
   switch (action.type) {
     case 'newTab':
-      tabs.newTab();
+      ws.add();
       break;
-    case 'closeTab':
-      if (tabs.activeId) tabs.closeTab(tabs.activeId);
+    case 'closePane': {
+      const tab = ws.tabs.find((t) => t.id === ws.activeId);
+      if (tab) ws.closePane(tab.focusedPaneId);
       break;
+    }
     case 'nextTab':
-      tabs.cycle(1);
+      ws.cycle(1);
       break;
     case 'prevTab':
-      tabs.cycle(-1);
+      ws.cycle(-1);
       break;
     case 'selectTab':
-      tabs.activateIndex(action.index);
+      ws.activateIndex(action.index);
+      break;
+    case 'splitRight':
+      ws.split('row');
+      break;
+    case 'splitDown':
+      ws.split('column');
+      break;
+    case 'focusPane':
+      ws.focusDirection(action.dir);
+      break;
+    case 'toggleZoom':
+      ws.toggleZoom();
       break;
   }
 }
+
+const KEYMAP = defaultKeymap(OS);
 
 /** App-wide shortcuts, handled before xterm sees the key. */
 function useShortcuts(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const action = matchShortcut(e, OS);
+      const action = matchKey(e, KEYMAP);
       if (!action) return;
       e.preventDefault();
       e.stopPropagation();
@@ -55,7 +71,7 @@ function useTabLifecycle(): void {
   useEffect(() => {
     if (!opened.current) {
       opened.current = true;
-      if (count === 0) useTabs.getState().newTab();
+      if (count === 0) useTabs.getState().add();
     } else if (count === 0) {
       void getCurrentWindow().close();
     }
@@ -82,7 +98,7 @@ function Workspace({ version }: { version: string }) {
             aria-hidden={tab.id !== activeId}
             className={`absolute inset-0 ${tab.id === activeId ? '' : 'invisible'}`}
           >
-            <TerminalPane tabId={tab.id} active={tab.id === activeId} />
+            <PaneGrid tab={tab} active={tab.id === activeId} />
           </div>
         ))}
       </main>

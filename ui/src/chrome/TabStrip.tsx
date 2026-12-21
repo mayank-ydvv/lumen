@@ -1,11 +1,14 @@
-import { Plus, SquareTerminal, X } from 'lucide-react';
+import { Columns2, Plus, SquareTerminal, X } from 'lucide-react';
 import { tabLabel, useTabs, type Tab } from '../store/tabs';
 
 function TabButton({ tab, active }: { tab: Tab; active: boolean }) {
   const activate = useTabs((s) => s.activate);
-  const closeTab = useTabs((s) => s.closeTab);
-  const label = tabLabel(tab);
-  const exited = tab.exitCode !== undefined;
+  const closeTab = useTabs((s) => s.close);
+  const panes = useTabs((s) => s.panes);
+  const label = tabLabel(tab, panes);
+  const exited = panes[tab.focusedPaneId]?.exitCode !== undefined;
+  const split = tab.root.kind === 'split';
+  const Icon = split ? Columns2 : SquareTerminal;
 
   return (
     <div
@@ -30,7 +33,7 @@ function TabButton({ tab, active }: { tab: Tab; active: boolean }) {
           : 'text-fg-muted hover:bg-raised hover:text-fg'
       }`}
     >
-      <SquareTerminal
+      <Icon
         size={14}
         strokeWidth={1.75}
         aria-hidden
@@ -69,7 +72,7 @@ function TabButton({ tab, active }: { tab: Tab; active: boolean }) {
 export function TabStrip() {
   const tabs = useTabs((s) => s.tabs);
   const activeId = useTabs((s) => s.activeId);
-  const newTab = useTabs((s) => s.newTab);
+  const newTab = useTabs((s) => s.add);
 
   return (
     <div className="flex min-w-0 shrink items-center gap-1">

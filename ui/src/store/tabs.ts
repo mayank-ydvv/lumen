@@ -1,36 +1,84 @@
 import { create } from 'zustand';
+import {
+  type Direction,
+  type PaneNode,
+  type SplitDir,
+  contains,
+  leaf,
+  leaves,
+  neighbour,
+  removePane,
+  setRatio,
+  splitPane,
+} from '../layout/tree';
 
-export interface Tab {
-  id: string;
+/** What the UI knows about one pane's program. */
+export interface PaneInfo {
   /** Title set by the program (OSC 0/2), if any. */
   title?: string;
   /** Shell name reported by the core once the pane has started. */
   shell?: string;
-  /** Set when the shell has exited and the tab stays open to show why. */
+  /** Set when the shell exited and the pane stays open to show why. */
   exitCode?: number | null;
+}
+
+export interface Tab {
+  id: string;
+  root: PaneNode;
+  focusedPaneId: string;
+  /** The focused pane fills the tab while zoomed. */
+  zoomed: boolean;
 }
 
 export interface TabsState {
   tabs: Tab[];
   activeId: string | undefined;
+  panes: Record<string, PaneInfo>;
   nextId: number;
 }
 
-/** Pure tab operations; each is O(n) in the number of tabs. */
+function omit(panes: Record<string, PaneInfo>, ids: readonly string[]): Record<string, PaneInfo> {
+  const out = { ...panes };
+  for (const id of ids) Reflect.deleteProperty(out, id);
+  return out;
+}
+
+function activeTab(s: TabsState): Tab | undefined {
+  return s.tabs.find((t) => t.id === s.activeId);
+}
+
+function withTab(s: TabsState, tabId: string, change: (tab: Tab) => Tab): TabsState {
+  return { ...s, tabs: s.tabs.map((t) => (t.id === tabId ? change(t) : t)) };
+}
+
+/** Pure workspace operations; each is O(tabs + panes). */
 export const tabOps = {
   add(s: TabsState): TabsState {
-    const id = `tab-${String(s.nextId)}`;
-    return { tabs: [...s.tabs, { id }], activeId: id, nextId: s.nextId + 1 };
+    const n = String(s.nextId);
+    const tab: Tab = {
+      id: `tab-${n}`,
+      root: leaf(`pane-${n}`),
+      focusedPaneId: `pane-${n}`,
+      zoomed: false,
+    };
+    return {
+      ...s,
+      tabs: [...s.tabs, tab],
+      activeId: tab.id,
+      panes: { ...s.panes, [tab.focusedPaneId]: {} },
+      nextId: s.nextId + 1,
+    };
   },
 
-  /** Removes a tab; if it was active, its right neighbour (else left) becomes active. */
+  /** Removes a tab and its panes; if it was active, its right neighbour (else left) becomes active. */
   close(s: TabsState, id: string): TabsState {
     const index = s.tabs.findIndex((t) => t.id === id);
-    if (index < 0) return s;
+    const closing = s.tabs[index];
+    if (!closing) return s;
     const tabs = s.tabs.filter((t) => t.id !== id);
     let { activeId } = s;
     if (activeId === id) activeId = (tabs[index] ?? tabs[index - 1])?.id;
-    return { ...s, tabs, activeId };
+    return { ...s, tabs, activeId, panes: omit(s.panes, leaves(closing.root)) };
   },
 
   activate(s: TabsState, id: string): TabsState {
@@ -54,47 +102,91 @@ export const tabOps = {
     return tabOps.activateIndex(s, (((current + delta) % n) + n) % n);
   },
 
-  update(s: TabsState, id: string, patch: Partial<Omit<Tab, 'id'>>): TabsState {
-    return { ...s, tabs: s.tabs.map((t) => (t.id === id ? { ...t, ...patch } : t)) };
+  /** Splits the active tab's focused pane; the new pane gets focus. */
+  split(s: TabsState, dir: SplitDir): TabsState {
+    const tab = activeTab(s);
+    if (!tab) return s;
+    const n = String(s.nextId);
+    const paneId = `pane-${n}`;
+    const next = withTab(s, tab.id, (t) => ({
+      ...t,
+      root: splitPane(t.root, t.focusedPaneId, dir, paneId, `split-${n}`),
+      focusedPaneId: paneId,
+      zoomed: false,
+    }));
+    return { ...next, panes: { ...s.panes, [paneId]: {} }, nextId: s.nextId + 1 };
+  },
+
+  /** Closes one pane; closing a tab's last pane closes the tab. */
+  closePane(s: TabsState, paneId: string): TabsState {
+    const tab = s.tabs.find((t) => contains(t.root, paneId));
+    if (!tab) return s;
+    const root = removePane(tab.root, paneId);
+    if (!root) return tabOps.close(s, tab.id);
+    const order = leaves(tab.root);
+    const focusedPaneId =
+      tab.focusedPaneId === paneId
+        ? (order[order.indexOf(paneId) - 1] ?? leaves(root)[0] ?? paneId)
+        : tab.focusedPaneId;
+    const next = withTab(s, tab.id, (t) => ({ ...t, root, focusedPaneId, zoomed: false }));
+    return { ...next, panes: omit(s.panes, [paneId]) };
+  },
+
+  /** Focuses a pane and activates its tab. */
+  focusPane(s: TabsState, paneId: string): TabsState {
+    const tab = s.tabs.find((t) => contains(t.root, paneId));
+    if (!tab) return s;
+    return { ...withTab(s, tab.id, (t) => ({ ...t, focusedPaneId: paneId })), activeId: tab.id };
+  },
+
+  focusDirection(s: TabsState, dir: Direction): TabsState {
+    const tab = activeTab(s);
+    if (!tab || tab.zoomed) return s;
+    const target = neighbour(tab.root, tab.focusedPaneId, dir);
+    return target ? tabOps.focusPane(s, target) : s;
+  },
+
+  toggleZoom(s: TabsState): TabsState {
+    const tab = activeTab(s);
+    if (!tab || tab.root.kind === 'leaf') return s;
+    return withTab(s, tab.id, (t) => ({ ...t, zoomed: !t.zoomed }));
+  },
+
+  resize(s: TabsState, tabId: string, splitId: string, ratio: number): TabsState {
+    return withTab(s, tabId, (t) => ({ ...t, root: setRatio(t.root, splitId, ratio) }));
+  },
+
+  updatePane(s: TabsState, paneId: string, patch: PaneInfo): TabsState {
+    const current = s.panes[paneId];
+    if (!current) return s;
+    return { ...s, panes: { ...s.panes, [paneId]: { ...current, ...patch } } };
   },
 };
 
-/** What a tab shows: program title, else shell name, else a neutral label. */
-export function tabLabel(tab: Tab): string {
-  const title = tab.title?.trim();
+/** What a tab shows: its focused pane's program title, else shell name, else a neutral label. */
+export function tabLabel(tab: Tab, panes: Record<string, PaneInfo>): string {
+  const info = panes[tab.focusedPaneId];
+  const title = info?.title?.trim();
   if (title) return title;
-  return tab.shell ?? 'Terminal';
+  return info?.shell ?? 'Terminal';
 }
 
-interface TabsStore extends TabsState {
-  newTab: () => void;
-  closeTab: (id: string) => void;
-  activate: (id: string) => void;
-  activateIndex: (index: number) => void;
-  cycle: (delta: number) => void;
-  updateTab: (id: string, patch: Partial<Omit<Tab, 'id'>>) => void;
-}
+type Ops = typeof tabOps;
+type Bound = {
+  [K in keyof Ops]: Ops[K] extends (s: TabsState, ...args: infer A) => TabsState
+    ? (...args: A) => void
+    : never;
+};
 
-export const useTabs = create<TabsStore>()((set) => ({
-  tabs: [],
-  activeId: undefined,
-  nextId: 1,
-  newTab: () => {
-    set((s) => tabOps.add(s));
-  },
-  closeTab: (id) => {
-    set((s) => tabOps.close(s, id));
-  },
-  activate: (id) => {
-    set((s) => tabOps.activate(s, id));
-  },
-  activateIndex: (index) => {
-    set((s) => tabOps.activateIndex(s, index));
-  },
-  cycle: (delta) => {
-    set((s) => tabOps.cycle(s, delta));
-  },
-  updateTab: (id, patch) => {
-    set((s) => tabOps.update(s, id, patch));
-  },
-}));
+export const useTabs = create<TabsState & Bound>()((set) => {
+  const bound = {} as Record<string, (...args: unknown[]) => void>;
+  for (const [name, op] of Object.entries(tabOps) as [
+    string,
+    (s: TabsState, ...a: unknown[]) => TabsState,
+  ][]) {
+    bound[name] = (...args) => {
+      set((s) => op(s, ...args));
+    };
+  }
+  return { tabs: [], activeId: undefined, panes: {}, nextId: 1, ...(bound as Bound) };
+});

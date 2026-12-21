@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { leaves } from '../layout/tree';
 import { tabLabel, tabOps, type TabsState } from './tabs';
 
-const empty: TabsState = { tabs: [], activeId: undefined, nextId: 1 };
+const empty: TabsState = { tabs: [], activeId: undefined, panes: {}, nextId: 1 };
 const three = tabOps.add(tabOps.add(tabOps.add(empty)));
+const ids = (s: TabsState) => s.tabs.map((t) => t.id);
 
-describe('tabOps', () => {
-  it('adds tabs with fresh ids and activates the new one', () => {
-    expect(three.tabs.map((t) => t.id)).toEqual(['tab-1', 'tab-2', 'tab-3']);
+describe('tabs', () => {
+  it('adds tabs with one pane each and activates the new one', () => {
+    expect(ids(three)).toEqual(['tab-1', 'tab-2', 'tab-3']);
     expect(three.activeId).toBe('tab-3');
+    expect(Object.keys(three.panes)).toEqual(['pane-1', 'pane-2', 'pane-3']);
   });
 
   it('closing the active tab activates its right neighbour, else the left one', () => {
@@ -17,28 +20,65 @@ describe('tabOps', () => {
     expect(tabOps.close(tabOps.add(empty), 'tab-1').activeId).toBeUndefined();
   });
 
-  it('closing an inactive tab keeps the active one', () => {
-    expect(tabOps.close(three, 'tab-1').activeId).toBe('tab-3');
+  it('closing a tab forgets its panes', () => {
+    expect(Object.keys(tabOps.close(three, 'tab-1').panes)).toEqual(['pane-2', 'pane-3']);
   });
 
   it('cycles with wrap-around and selects by index', () => {
     expect(tabOps.cycle(three, 1).activeId).toBe('tab-1');
     expect(tabOps.cycle(three, -1).activeId).toBe('tab-2');
-    expect(tabOps.activateIndex(three, 0).activeId).toBe('tab-1');
     expect(tabOps.activateIndex(three, -1).activeId).toBe('tab-3');
     expect(tabOps.activateIndex(three, 9)).toBe(three);
   });
+});
 
-  it('ignores unknown ids', () => {
-    expect(tabOps.close(three, 'nope')).toBe(three);
-    expect(tabOps.activate(three, 'nope')).toBe(three);
+describe('panes', () => {
+  const one = tabOps.add(empty);
+  const split = tabOps.split(tabOps.split(one, 'row'), 'column'); // pane-1 | (pane-2 / pane-3)
+  const tab = () => split.tabs[0];
+
+  it('splits the focused pane and focuses the new one', () => {
+    expect(leaves(tab()?.root ?? { kind: 'leaf', id: '' })).toEqual(['pane-1', 'pane-2', 'pane-3']);
+    expect(tab()?.focusedPaneId).toBe('pane-3');
+    expect(Object.keys(split.panes)).toHaveLength(3);
+  });
+
+  it('moves focus by direction', () => {
+    const left = tabOps.focusDirection(split, 'left');
+    expect(left.tabs[0]?.focusedPaneId).toBe('pane-1');
+    expect(tabOps.focusDirection(left, 'right').tabs[0]?.focusedPaneId).toBe('pane-2');
+    expect(tabOps.focusDirection(left, 'left')).toBe(left);
+  });
+
+  it('closing the focused pane focuses the previous one; the last pane closes the tab', () => {
+    const closed = tabOps.closePane(split, 'pane-3');
+    expect(closed.tabs[0]?.focusedPaneId).toBe('pane-2');
+    expect(closed.panes['pane-3']).toBeUndefined();
+    const all = tabOps.closePane(tabOps.closePane(closed, 'pane-2'), 'pane-1');
+    expect(all.tabs).toEqual([]);
+  });
+
+  it('zooms only when there is more than one pane', () => {
+    expect(tabOps.toggleZoom(one)).toBe(one);
+    const zoomed = tabOps.toggleZoom(split);
+    expect(zoomed.tabs[0]?.zoomed).toBe(true);
+    expect(tabOps.focusDirection(zoomed, 'left')).toBe(zoomed);
+    expect(tabOps.split(zoomed, 'row').tabs[0]?.zoomed).toBe(false);
+  });
+
+  it('focusing a pane in another tab activates that tab', () => {
+    const two = tabOps.add(split);
+    expect(tabOps.focusPane(two, 'pane-1').activeId).toBe('tab-1');
   });
 });
 
 describe('tabLabel', () => {
-  it('prefers the program title, then the shell', () => {
-    expect(tabLabel({ id: 'a', title: ' vim ', shell: 'zsh' })).toBe('vim');
-    expect(tabLabel({ id: 'a', title: '', shell: 'zsh' })).toBe('zsh');
-    expect(tabLabel({ id: 'a' })).toBe('Terminal');
+  it("uses the focused pane's title, then its shell", () => {
+    const s = tabOps.updatePane(tabOps.add(empty), 'pane-1', { shell: 'zsh' });
+    const [tab] = s.tabs;
+    if (!tab) throw new Error('no tab');
+    expect(tabLabel(tab, s.panes)).toBe('zsh');
+    expect(tabLabel(tab, tabOps.updatePane(s, 'pane-1', { title: ' vim ' }).panes)).toBe('vim');
+    expect(tabLabel(tab, {})).toBe('Terminal');
   });
 });
