@@ -106,12 +106,16 @@ fn passwd_shell() -> Option<PathBuf> {
 mod tests {
     use super::*;
 
+    // Unix paths: "/bin/zsh" is not absolute on Windows (no drive letter).
+    #[cfg(unix)]
     #[test]
     fn unix_prefers_shell_variable() {
         let cmd = resolve_unix(Some("/bin/zsh".into()), || Some("/bin/bash".into()), false);
         assert_eq!(cmd, ShellCommand::new("/bin/zsh"));
     }
 
+    // Unix paths: "/bin/zsh" is not absolute on Windows (no drive letter).
+    #[cfg(unix)]
     #[test]
     fn unix_falls_back_to_passwd_then_sh() {
         let cmd = resolve_unix(Some("".into()), || Some("/usr/bin/fish".into()), false);
@@ -120,6 +124,8 @@ mod tests {
         assert_eq!(cmd.program, PathBuf::from("sh"));
     }
 
+    // Unix paths: "/bin/zsh" is not absolute on Windows (no drive letter).
+    #[cfg(unix)]
     #[test]
     fn unix_login_flag_is_added_when_asked() {
         let cmd = resolve_unix(Some("/bin/zsh".into()), || None, true);
