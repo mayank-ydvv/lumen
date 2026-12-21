@@ -30,6 +30,9 @@ interface UiStore {
   /** The search-all-tabs panel. */
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
+  /** The command history panel. */
+  historyOpen: boolean;
+  setHistoryOpen: (open: boolean) => void;
   closeFind: () => void;
   /** A multi-line paste waiting for the user's choice. */
   pendingPaste: { paneId: string; text: string } | null;
@@ -65,6 +68,10 @@ export const useUi = create<UiStore>()((set) => ({
   searchOpen: false,
   setSearchOpen: (searchOpen) => {
     set({ searchOpen });
+  },
+  historyOpen: false,
+  setHistoryOpen: (historyOpen) => {
+    set({ historyOpen });
   },
   openFind: (findPane, seed) => {
     set((s) => ({ findPane, findSeed: seed ?? null, findRequest: s.findRequest + 1 }));

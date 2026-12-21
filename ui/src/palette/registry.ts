@@ -54,6 +54,9 @@ export function runAction(action: Action): void {
     case 'searchAll':
       useUi.getState().setSearchOpen(true);
       break;
+    case 'history':
+      useUi.getState().setHistoryOpen(true);
+      break;
     case 'sshServers':
       useUi.getState().openSettingsAt('ssh');
       break;
@@ -93,6 +96,7 @@ export function isAvailable(action: Action): boolean {
     case 'newTab':
     case 'openSettings':
     case 'sshServers':
+    case 'history':
       return true;
   }
 }

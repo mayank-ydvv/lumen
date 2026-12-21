@@ -15,6 +15,7 @@ export type Action =
   | { type: 'find' }
   | { type: 'toggleBroadcast' }
   | { type: 'searchAll' }
+  | { type: 'history' }
   | { type: 'sshServers' };
 
 export type Preset = 'lumen' | 'vscode' | 'iterm';
@@ -65,6 +66,7 @@ export const ACTIONS = {
   },
   find: { label: 'Find in pane', group: 'Terminal', action: { type: 'find' } },
   searchAll: { label: 'Search all tabs', group: 'Terminal', action: { type: 'searchAll' } },
+  history: { label: 'Command history', group: 'Terminal', action: { type: 'history' } },
   sshServers: { label: 'SSH servers…', group: 'Tabs', action: { type: 'sshServers' } },
   openSettings: { label: 'Open settings', group: 'App', action: { type: 'openSettings' } },
 } satisfies Record<string, ActionInfo>;
@@ -178,6 +180,8 @@ function lumenBindings(os: Os): Bindings {
     focusDown: [mac ? 'Alt+Cmd+Down' : 'Ctrl+Shift+Down'],
     find: [`${m}+F`],
     searchAll: [mac ? 'Shift+Cmd+F' : 'Ctrl+Alt+Shift+F'],
+    // Ctrl+R stays with the shell's own history search.
+    history: [mac ? 'Shift+Cmd+H' : 'Ctrl+Shift+H'],
     // iTerm2's binding; elsewhere B for "broadcast".
     toggleBroadcast: [mac ? 'Alt+Cmd+I' : 'Ctrl+Shift+B'],
     openSettings: [mac ? 'Cmd+,' : 'Ctrl+,'],

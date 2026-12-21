@@ -92,6 +92,136 @@ function frame(data: Uint8Array, events: readonly ShellEvent[]): ArrayBuffer {
 
 type Mark = ShellEvent['kind'];
 
+/** Command history, as the core's history writer would keep it. */
+interface Recorded {
+  id: number;
+  command: string;
+  truncated: boolean;
+  cwd: string | null;
+  startedAt: number;
+  endedAt: number;
+  exitCode: number | null;
+  outputSize: number;
+  output: string;
+}
+
+const HOME = '/Users/me';
+// eslint-disable-next-line no-control-regex -- stripping colour escapes
+const plain = (text: string) => text.replace(/\x1b\[[0-9;]*m/g, '').replace(/\r/g, '');
+
+/** A few days of earlier commands, so the panel has something to show. */
+function seedHistory(): Recorded[] {
+  const now = Date.now();
+  const h = 3_600_000;
+  const seed: [string, string, number, number, string][] = [
+    [
+      'cargo test --workspace',
+      `${HOME}/projects/lumen`,
+      0,
+      50 * h,
+      'test result: ok. 29 passed; 0 failed',
+    ],
+    [
+      'docker compose up -d',
+      `${HOME}/projects/api`,
+      1,
+      49 * h,
+      'Error: port 5432 is already allocated',
+    ],
+    ['brew upgrade', HOME, 0, 30 * h, '==> Upgrading 3 outdated packages'],
+    [
+      'git pull --rebase',
+      `${HOME}/projects/lumen`,
+      0,
+      26 * h,
+      'Successfully rebased and updated refs/heads/main.',
+    ],
+    [
+      'npm run build',
+      `${HOME}/projects/site`,
+      2,
+      25 * h,
+      "Type error: Property 'slug' does not exist",
+    ],
+    ['ssh-keygen -t ed25519', HOME, 0, 4 * h, 'Your public key has been saved'],
+    ['python3 -m venv .venv', `${HOME}/projects/ml`, 0, 3 * h, ''],
+    [
+      'pip install -r requirements.txt',
+      `${HOME}/projects/ml`,
+      0,
+      2.9 * h,
+      'Successfully installed numpy-2.4.0 torch-2.9.1',
+    ],
+    ['git push origin main', `${HOME}/projects/lumen`, 0, 1 * h, 'To github.com:me/lumen.git'],
+  ];
+  return seed.map(([command, cwd, exitCode, ago, output], i) => ({
+    id: i + 1,
+    command,
+    truncated: false,
+    cwd,
+    startedAt: now - ago,
+    endedAt: now - ago + 1200 + i * 700,
+    exitCode,
+    outputSize: output.length,
+    output,
+  }));
+}
+
+const history = seedHistory();
+
+function record(command: string, exitCode: number, output: string, startedAt = Date.now()): void {
+  const text = plain(output);
+  history.push({
+    id: (history.at(-1)?.id ?? 0) + 1,
+    command,
+    truncated: false,
+    cwd: `${HOME}/projects/lumen`,
+    startedAt,
+    endedAt: Date.now(),
+    exitCode,
+    outputSize: text.length,
+    output: text,
+  });
+}
+
+/** `history_search` over the mock history: every word must appear (case ignored). */
+function searchMockHistory(request: {
+  query: string;
+  cwd?: string | null;
+  exit: string;
+  before?: number | null;
+  limit: number;
+}) {
+  const words = request.query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w !== '');
+  const hits = history
+    .filter((r) => request.before === null || request.before === undefined || r.id < request.before)
+    .filter((r) => !request.cwd || r.cwd === request.cwd)
+    .filter((r) =>
+      request.exit === 'failed'
+        ? r.exitCode !== null && r.exitCode !== 0
+        : request.exit === 'succeeded'
+          ? r.exitCode === 0
+          : true,
+    )
+    .filter((r) => words.every((w) => `${r.command}\n${r.output}`.toLowerCase().includes(w)))
+    .sort((a, b) => b.id - a.id)
+    .slice(0, request.limit);
+  const items = hits.map((r) => ({
+    id: r.id,
+    command: r.command,
+    truncated: r.truncated,
+    cwd: r.cwd,
+    startedAt: r.startedAt,
+    endedAt: r.endedAt,
+    exitCode: r.exitCode,
+    outputSize: r.outputSize,
+  }));
+  return { items, next: hits.length === request.limit ? (hits.at(-1)?.id ?? null) : null };
+}
+
 /** Text with the marks Lumen's shell hooks would print between it; offsets are in bytes,
  * as the core reports them. SSH panes get no marks (no hooks on the server). */
 function marked(pane: Pane, parts: (string | Mark)[]): void {
@@ -114,6 +244,7 @@ function marked(pane: Pane, parts: (string | Mark)[]): void {
 /** A long-running command: a dev server logging for ~10 s, for the sticky header. */
 function streamDev(pane: Pane): void {
   marked(pane, ['\r\n', { kind: 'commandStart', command: 'pnpm dev', truncated: false }]);
+  const startedAt = Date.now();
   let n = 0;
   const timer = setInterval(() => {
     n++;
@@ -124,6 +255,7 @@ function streamDev(pane: Pane): void {
     );
     if (n === 80) {
       clearInterval(timer);
+      record('pnpm dev', 0, '[vite] hmr update /src/App.tsx (x80)', startedAt);
       marked(pane, [{ kind: 'commandEnd', exit: 0 }, ...promptMarks(pane)]);
     }
   }, 125);
@@ -161,6 +293,7 @@ function run(pane: Pane, id: number, line: string): void {
       ? sampleImage()
       : (RESPONSES[cmd] ?? `zsh: command not found: ${cmd.split(' ')[0] ?? cmd}`);
   const exit = cmd in RESPONSES || cmd.startsWith('imgcat') ? (cmd === 'pnpm test' ? 1 : 0) : 127;
+  if (!line.startsWith(' ')) record(cmd, exit, cmd.startsWith('imgcat') ? '' : out);
   marked(pane, [
     '\r\n',
     { kind: 'commandStart', command: line.startsWith(' ') ? null : cmd, truncated: false },
@@ -289,6 +422,10 @@ export function installMockCore(): void {
             integration: true,
           };
         }
+        case 'history_search':
+          return searchMockHistory(a.request as Parameters<typeof searchMockHistory>[0]);
+        case 'block_output':
+          return history.find((r) => r.id === a.id)?.output ?? null;
         case 'pty_write':
           type(a.pane as number, a.input);
           return null;

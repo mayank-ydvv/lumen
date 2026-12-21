@@ -4,6 +4,7 @@ import { applyTheme } from './design/applyTheme';
 import { matchKey } from './keys/keymap';
 import { runAction } from './palette/registry';
 import { SearchAll } from './search/SearchAll';
+import { HistoryPanel } from './history/HistoryPanel';
 import { SshPromptDialog } from './ssh/SshPromptDialog';
 import { useSshHosts } from './store/sshHosts';
 import { LinkHint } from './terminal/LinkHint';
@@ -105,6 +106,7 @@ function Workspace({ version }: { version: string }) {
       <PasteDialog />
       <LinkHint />
       <SearchAll />
+      <HistoryPanel />
       <SshPromptDialog />
       <BenchOverlay />
     </div>

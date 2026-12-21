@@ -57,3 +57,4 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | 1c-08 | After Enter on a result: that tab and pane are shown with its find bar on the same query |
 | `2-01-blocks.jpg` | Command blocks: a gutter bar per command (grey ok, red failed), `exit 127` badge, hover toolbar with exit code, time, Copy command, Copy output, Re-run, Copy as Markdown |
 | `2-02-sticky-header.png` | A long-running command whose start scrolled away: sticky header with the command and elapsed time; the toolbar moves below it |
+| `2-03-history.jpg` | Command history (⇧⌘H / Ctrl+Shift+H): search over commands and output, This folder / Failed only, day headings, exit codes, output preview of the selected command |

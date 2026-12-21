@@ -30,6 +30,7 @@ import { bench } from './frameStats';
 import { debounce, GridSize } from './resize';
 import { nextFrame, WriteScheduler } from './writeScheduler';
 import { BlockView } from '../blocks/blockView';
+import { typedCommand } from '../blocks/blockText';
 
 /** How long after the first Enter the hooks may still be starting. */
 const INTEGRATION_GRACE_MS = 2000;
@@ -202,6 +203,17 @@ export class TerminalSession {
       excludeAltBuffer: true,
       excludeModes: true,
     });
+  }
+
+  /** Types a command at the prompt without running it. Refused (returns false) when the
+   * pane has ended, or when the text isn't safe to type back (see `typedCommand`). */
+  typeCommand(command: string): boolean {
+    if (this.pane === undefined || this.ended) return false;
+    const typed = typedCommand(command, this.term.modes.bracketedPasteMode);
+    if (typed === null) return false;
+    void writePane(this.pane, { kind: 'text', data: typed }).catch(() => undefined);
+    this.term.focus();
+    return true;
   }
 
   /** Pastes text as the user would (bracketed when the program asked for it). */
