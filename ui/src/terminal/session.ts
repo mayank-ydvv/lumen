@@ -2,7 +2,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
-import { errorMessage } from '../ipc';
+import { errorMessage, type Settings } from '../ipc';
 import {
   ackPane,
   binaryStringToBytes,
@@ -13,7 +13,7 @@ import {
   writePane,
 } from '../ipc/pty';
 import type { Theme } from '../themes/types';
-import { FONT_FAMILY, FONT_SIZE, RESIZE_DEBOUNCE_MS, terminalOptions } from './config';
+import { fontStack, lookOptions, RESIZE_DEBOUNCE_MS, terminalOptions } from './config';
 import { bench } from './frameStats';
 import { debounce, GridSize } from './resize';
 import { nextFrame, WriteScheduler } from './writeScheduler';
@@ -31,11 +31,10 @@ export interface SessionEvents {
   onExit?: (code: number | null) => void;
 }
 
-/** Waits for the bundled font so xterm measures the right cell size. */
-async function fontsReady(): Promise<void> {
-  const primary = FONT_FAMILY.split(',')[0] ?? 'monospace';
+/** Waits for the font so xterm measures the right cell size. */
+async function fontsReady(settings: Settings): Promise<void> {
   try {
-    await document.fonts.load(`${String(FONT_SIZE)}px ${primary}`);
+    await document.fonts.load(`${String(settings.fontSize)}px ${fontStack(settings.fontFamily)}`);
   } catch {
     // Fallback fonts still work; cell size is measured from whatever loaded.
   }
@@ -58,9 +57,10 @@ export class TerminalSession {
   private constructor(
     private readonly container: HTMLElement,
     theme: Theme,
+    settings: Settings,
     private readonly events: SessionEvents,
   ) {
-    this.term = new Terminal(terminalOptions(theme));
+    this.term = new Terminal(terminalOptions(theme, settings));
     this.scheduler = new WriteScheduler({
       write: (data, done) => {
         this.term.write(data, () => {
@@ -79,18 +79,30 @@ export class TerminalSession {
   static async open(
     container: HTMLElement,
     theme: Theme,
+    settings: Settings,
     events: SessionEvents = {},
   ): Promise<TerminalSession> {
-    await fontsReady();
-    const session = new TerminalSession(container, theme, events);
+    await fontsReady(settings);
+    const session = new TerminalSession(container, theme, settings, events);
     session.mount();
     await session.start();
     return session;
   }
 
-  /** Switches colours live. */
-  setTheme(theme: Theme): void {
-    this.term.options.theme = theme.terminal;
+  /** Applies theme and appearance settings live; refits when the cell size changes. */
+  setLook(theme: Theme, settings: Settings): void {
+    const next = lookOptions(theme, settings);
+    const { options } = this.term;
+    const resized =
+      options.fontFamily !== next.fontFamily ||
+      options.fontSize !== next.fontSize ||
+      options.lineHeight !== next.lineHeight;
+    this.term.options = next;
+    if (resized) {
+      void fontsReady(settings).then(() => {
+        this.onContainerResize();
+      });
+    }
   }
 
   focus(): void {

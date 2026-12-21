@@ -2,6 +2,7 @@ import { useRef, type PointerEvent } from 'react';
 import { type Divider, layout } from '../layout/tree';
 import { useTabs, type Tab } from '../store/tabs';
 import { TerminalPane } from '../terminal/TerminalPane';
+import { PaneMenu } from './PaneMenu';
 
 const pct = (n: number) => `${String(n * 100)}%`;
 
@@ -76,19 +77,20 @@ export function PaneGrid({ tab, active }: { tab: Tab; active: boolean }) {
         const hidden = tab.zoomed && !focused;
         const r = tab.zoomed && focused ? { x: 0, y: 0, w: 1, h: 1 } : rect;
         return (
-          <div
-            key={id}
-            className={`absolute ${hidden ? 'invisible' : ''}`}
-            style={{ left: pct(r.x), top: pct(r.y), width: pct(r.w), height: pct(r.h) }}
-            onMouseDownCapture={() => {
-              if (!focused) focusPane(id);
-            }}
-          >
-            <TerminalPane paneId={id} focused={active && focused} />
-            {multi && !focused && !tab.zoomed && (
-              <div aria-hidden className="pointer-events-none absolute inset-0 bg-chrome/35" />
-            )}
-          </div>
+          <PaneMenu key={id} paneId={id} zoomed={tab.zoomed} canZoom={multi}>
+            <div
+              className={`absolute ${hidden ? 'invisible' : ''}`}
+              style={{ left: pct(r.x), top: pct(r.y), width: pct(r.w), height: pct(r.h) }}
+              onMouseDownCapture={() => {
+                if (!focused) focusPane(id);
+              }}
+            >
+              <TerminalPane paneId={id} focused={active && focused} />
+              {multi && !focused && !tab.zoomed && (
+                <div aria-hidden className="pointer-events-none absolute inset-0 bg-chrome/35" />
+              )}
+            </div>
+          </PaneMenu>
         );
       })}
       {!tab.zoomed &&

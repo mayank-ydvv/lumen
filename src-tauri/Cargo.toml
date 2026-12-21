@@ -14,6 +14,7 @@ tauri-build.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+fontdb.workspace = true
 lumen-pty = { path = "../crates/pty" }
 lumen-storage = { path = "../crates/storage" }
 serde.workspace = true

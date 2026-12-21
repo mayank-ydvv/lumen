@@ -90,6 +90,14 @@ export const commands = {
 	 * Fails if the database cannot be written.
 	 */
 	sessionClear: (options?: InvokeOptions) => __TAURI_INVOKE<null>("session_clear", undefined, options),
+	/**
+	 * Installed monospace font families, alphabetically. Takes tens of milliseconds the
+	 * first time (it reads every font file's header), so it runs off the IPC thread.
+	 * 
+	 * # Errors
+	 * Fails only if the background task cannot run.
+	 */
+	fontsList: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("fonts_list", undefined, options),
 };
 
 /** Events */
@@ -317,7 +325,7 @@ export type Settings = Settings_Serialize | Settings_Deserialize;
 export type Settings_Deserialize = {
 	/**  Theme id, e.g. `lumen-dark`. */
 	theme?: string,
-	/**  CSS font-family list for the terminal. */
+	/**  Terminal font family name; empty = the bundled font (`JetBrains Mono`). */
 	fontFamily?: string,
 	/**  Terminal font size in CSS pixels. */
 	fontSize?: number | null,
@@ -347,7 +355,7 @@ export type Settings_Deserialize = {
 export type Settings_Serialize = {
 	/**  Theme id, e.g. `lumen-dark`. */
 	theme: string,
-	/**  CSS font-family list for the terminal. */
+	/**  Terminal font family name; empty = the bundled font (`JetBrains Mono`). */
 	fontFamily: string,
 	/**  Terminal font size in CSS pixels. */
 	fontSize: number | null,

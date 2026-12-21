@@ -1,4 +1,6 @@
+import { Settings2 } from 'lucide-react';
 import { OS } from '../platform';
+import { useUi } from '../store/ui';
 import { TabStrip } from './TabStrip';
 import { WindowControls } from './WindowControls';
 
@@ -17,6 +19,20 @@ export function TitleBar() {
     >
       <TabStrip />
       <div data-tauri-drag-region className="h-full min-w-10 flex-1" />
+      <button
+        type="button"
+        aria-label="Settings"
+        title={OS === 'macos' ? 'Settings (⌘,)' : 'Settings (Ctrl+,)'}
+        onMouseDown={(e) => {
+          e.preventDefault(); // keep focus in the terminal
+        }}
+        onClick={() => {
+          useUi.getState().setSettingsOpen(true);
+        }}
+        className="mr-1 grid size-7 place-items-center rounded-control text-fg-faint transition-colors duration-150 hover:bg-hover hover:text-fg"
+      >
+        <Settings2 size={15} aria-hidden />
+      </button>
       {OS === 'windows' && <WindowControls />}
     </header>
   );

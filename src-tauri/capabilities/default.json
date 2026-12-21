@@ -24,6 +24,7 @@
     "allow-profiles-set",
     "allow-session-save",
     "allow-session-load",
-    "allow-session-clear"
+    "allow-session-clear",
+    "allow-fonts-list"
   ]
 }

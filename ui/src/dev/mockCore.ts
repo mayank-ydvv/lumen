@@ -17,6 +17,20 @@ const RESPONSES: Record<string, string> = {
     '\x1b[33m* 2652cd8\x1b[0m test(pty): answer ConPTY cursor query\r\n\x1b[33m* 0893810\x1b[0m docs: Phase 1A wrap-up\r\n\x1b[33m* 6b52b9e\x1b[0m fix(ui): keep output flowing',
 };
 
+/** Stands in for SQLite: kept in localStorage so a page reload acts like a relaunch. */
+const store = {
+  get(key: string): unknown {
+    const raw = localStorage.getItem(`lumen-mock:${key}`);
+    return raw === null ? null : (JSON.parse(raw) as unknown);
+  },
+  set(key: string, value: unknown): null {
+    localStorage.setItem(`lumen-mock:${key}`, JSON.stringify(value));
+    return null;
+  },
+};
+
+const MOCK_FONTS = ['Fira Code', 'JetBrains Mono', 'Menlo', 'Monaco', 'SF Mono', 'Courier New'];
+
 interface Pane {
   channel: number;
   index: number;
@@ -89,6 +103,22 @@ export function installMockCore(): void {
         case 'pty_kill':
           panes.delete(a.pane as number);
           return null;
+        case 'settings_get':
+          return store.get('settings') ?? {};
+        case 'settings_set':
+          return store.set('settings', a.settings);
+        case 'profiles_get':
+          return store.get('profiles') ?? [];
+        case 'profiles_set':
+          return store.set('profiles', a.profiles);
+        case 'session_load':
+          return store.get('session');
+        case 'session_save':
+          return store.set('session', { savedAt: Date.now(), layout: a.layout, panes: a.panes });
+        case 'session_clear':
+          return store.set('session', null);
+        case 'fonts_list':
+          return MOCK_FONTS;
         default:
           return null; // resize, ack, window commands
       }

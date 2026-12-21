@@ -12,6 +12,7 @@ publish = false
 anyhow = "=1.0.105"
 criterion = { version = "=0.8.2", default-features = false }
 nix = { version = "=0.28.0", default-features = false, features = ["signal", "user", "process"] }
+fontdb = "=0.24.0"
 portable-pty = "=0.9.0"
 rusqlite = { version = "=0.44.0", features = ["bundled"] }
 serde = { version = "=1.0.230", features = ["derive"] }

@@ -18,6 +18,7 @@ fn main() {
         "session_save",
         "session_load",
         "session_clear",
+        "fonts_list",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .unwrap_or_else(|err| panic!("tauri build step failed: {err:#}"));

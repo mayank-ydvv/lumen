@@ -14,14 +14,15 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
   const container = useRef<HTMLDivElement>(null);
   const session = useRef<TerminalSession | undefined>(undefined);
   const theme = useSettings((s) => s.theme);
-  const themeAtMount = useRef(theme);
+  const settings = useSettings((s) => s.settings);
 
   useEffect(() => {
     const el = container.current;
     if (!el) return;
     let cancelled = false;
     const { updatePane, closePane } = useTabs.getState();
-    void TerminalSession.open(el, themeAtMount.current, {
+    const look = useSettings.getState();
+    void TerminalSession.open(el, look.theme, look.settings, {
       onTitle: (title) => {
         updatePane(paneId, { title });
       },
@@ -39,7 +40,8 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
         return;
       }
       session.current = s;
-      s.setTheme(useSettings.getState().theme);
+      const latest = useSettings.getState(); // settings may have changed while it opened
+      s.setLook(latest.theme, latest.settings);
       if (isFocused(paneId)) s.focus();
     });
     return () => {
@@ -50,8 +52,8 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
   }, [paneId]);
 
   useEffect(() => {
-    session.current?.setTheme(theme);
-  }, [theme]);
+    session.current?.setLook(theme, settings);
+  }, [theme, settings]);
 
   useEffect(() => {
     if (focused) session.current?.focus();

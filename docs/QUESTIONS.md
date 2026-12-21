@@ -23,3 +23,15 @@ resizing on Linux and Windows need a person: `docs/manual-tests.md`, Phase 1A ta
 You asked for a designed look, not a basic terminal. I'm building the design system first in Phase 1B: window
 chrome, tab bar, colours, type, spacing. All tokens live in one file so changes are cheap. Screenshots are in
 `docs/design/` for you to review; tell me what to change.
+
+## 5. Window opacity and blur (Phase 1B)
+The plan has translucent windows (`window-vibrancy`). The trade-offs I found:
+- A window can only be transparent if it is **created** transparent, so changing it would need a relaunch.
+- On macOS, Tauri needs `macOSPrivateApi: true` for that, which uses private Apple APIs. That's fine outside the
+  Mac App Store, but it's a one-way door if you ever want the App Store.
+- Blending every frame with the desktop costs GPU time and memory, and idle memory is already over budget (item 1).
+- On Linux, blur is up to the compositor; opacity only.
+
+**Meanwhile:** the setting exists in storage (`opacity`, `blur`), but the UI doesn't show it, because a control that
+doesn't work would be worse. **Need from you:** ship it as "needs relaunch" with `macOSPrivateApi` (I'd measure
+memory with it on/off first), or drop it until after Phase 6.

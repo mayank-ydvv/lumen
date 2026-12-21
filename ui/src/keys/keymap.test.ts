@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { chordOf, defaultKeymap, matchKey, type KeyInput } from './keymap';
+import {
+  ACTION_IDS,
+  buildKeymap,
+  chordOf,
+  defaultKeymap,
+  formatChord,
+  matchKey,
+  resolveBindings,
+  setOverride,
+  type KeyInput,
+} from './keymap';
 
 function key(code: string, mods: Partial<KeyInput> = {}): KeyInput {
   const letter = /^Key([A-Z])$/.exec(code)?.[1]?.toLowerCase();
@@ -50,6 +60,7 @@ describe('default keymap', () => {
       type: 'selectTab',
       index: -1,
     });
+    expect(matchKey(key('Comma', { metaKey: true }), mac)).toEqual({ type: 'openSettings' });
   });
 
   it('leaves plain Ctrl keys to the shell on Windows and Linux', () => {
@@ -75,9 +86,45 @@ describe('default keymap', () => {
     });
   });
 
-  it('has no duplicate chords', () => {
-    // A Map silently keeps the last duplicate; the table must not rely on that.
-    expect(mac.size).toBe(2 + 2 + 2 + 9 + 2 + 4 + 1);
-    expect(linux.size).toBe(2 + 2 + 9 + 2 + 4 + 1);
+  it.each(['lumen', 'vscode', 'iterm'] as const)(
+    'the %s preset binds every chord to one action on every OS',
+    (preset) => {
+      for (const os of ['macos', 'windows', 'linux'] as const) {
+        const all = Object.values(resolveBindings(preset, os)).flat();
+        expect(new Set(all).size).toBe(all.length);
+        expect(buildKeymap(preset, os).size).toBe(all.length);
+      }
+    },
+  );
+});
+
+describe('overrides', () => {
+  it('rebinds an action and takes the chord from its previous owner', () => {
+    const b = resolveBindings('lumen', 'macos', [{ action: 'splitDown', chord: 'Cmd+D' }]);
+    expect(b.splitDown).toEqual(['Cmd+D']);
+    expect(b.splitRight).toEqual([]);
+  });
+
+  it('unbinds with null and ignores unknown actions', () => {
+    const b = resolveBindings('lumen', 'linux', [
+      { action: 'closePane', chord: null },
+      { action: 'fromTheFuture', chord: 'Ctrl+Shift+W' },
+    ]);
+    expect(b.closePane).toEqual([]);
+    expect(Object.keys(b)).toEqual(ACTION_IDS);
+  });
+
+  it('keeps one override per action', () => {
+    const once = setOverride([], { action: 'newTab', chord: 'Cmd+N' });
+    expect(setOverride(once, { action: 'newTab', chord: null })).toEqual([
+      { action: 'newTab', chord: null },
+    ]);
+  });
+});
+
+describe('formatChord', () => {
+  it('uses symbols on macOS and words elsewhere', () => {
+    expect(formatChord('Alt+Shift+Cmd+Left', 'macos')).toBe('⌥⇧⌘←');
+    expect(formatChord('Ctrl+Shift+D', 'windows')).toBe('Ctrl+Shift+D');
   });
 });

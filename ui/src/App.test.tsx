@@ -4,13 +4,16 @@ import { App } from './App';
 import { commands } from './ipc/bindings';
 import { useAppStore } from './store/appStore';
 
-vi.mock('./ipc/bindings', () => ({ commands: { appVersion: vi.fn() } }));
+vi.mock('./ipc/bindings', () => ({
+  commands: { appVersion: vi.fn(), settingsGet: vi.fn(() => Promise.reject(new Error('no db'))) },
+}));
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ close: vi.fn() }) }));
 vi.mock('./terminal/TerminalPane', () => ({ TerminalPane: () => <div>terminal pane</div> }));
 const appVersion = vi.mocked(commands.appVersion);
 
 describe('App', () => {
   beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     useAppStore.setState({ version: { status: 'loading' } });
     appVersion.mockReset();
   });

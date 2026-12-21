@@ -1,15 +1,64 @@
 import { create } from 'zustand';
-import { DEFAULT_THEME, themeById, type Theme } from '../themes';
+import { DEFAULT_SETTINGS, errorMessage, loadSettings, saveSettings, type Settings } from '../ipc';
+import { buildKeymap, type Keymap } from '../keys/keymap';
+import { OS } from '../platform';
+import { themeById, type Theme } from '../themes';
+
+/** Saves wait this long after the last change, so dragging a slider writes once. */
+export const SAVE_DELAY_MS = 300;
 
 interface SettingsStore {
+  settings: Settings;
+  /** Derived from `settings`; kept here so components don't recompute them. */
   theme: Theme;
-  setTheme: (id: string) => void;
+  keymap: Keymap;
+  /** Loads the saved settings from the core. Falls back to defaults on failure. */
+  load: () => Promise<void>;
+  /** Applies a change at once and saves it shortly after. */
+  update: (patch: Partial<Settings>) => void;
 }
 
-/** Live appearance settings. Persistence arrives with the storage crate. */
-export const useSettings = create<SettingsStore>()((set) => ({
-  theme: DEFAULT_THEME,
-  setTheme: (id) => {
-    set({ theme: themeById(id) });
+function derive(settings: Settings): Pick<SettingsStore, 'settings' | 'theme' | 'keymap'> {
+  return {
+    settings,
+    theme: themeById(settings.theme),
+    keymap: buildKeymap(settings.keymapPreset, OS, settings.keybindings),
+  };
+}
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Writes any pending change now (e.g. before the window closes). */
+export async function flushSettings(): Promise<void> {
+  if (saveTimer === undefined) return;
+  clearTimeout(saveTimer);
+  saveTimer = undefined;
+  await persist();
+}
+
+async function persist(): Promise<void> {
+  try {
+    await saveSettings(useSettings.getState().settings);
+  } catch (err) {
+    console.warn(`lumen: settings not saved: ${errorMessage(err)}`);
+  }
+}
+
+export const useSettings = create<SettingsStore>()((set, get) => ({
+  ...derive(DEFAULT_SETTINGS),
+  load: async () => {
+    try {
+      set(derive({ ...DEFAULT_SETTINGS, ...(await loadSettings()) }));
+    } catch (err) {
+      console.warn(`lumen: using default settings: ${errorMessage(err)}`);
+    }
+  },
+  update: (patch) => {
+    set(derive({ ...get().settings, ...patch }));
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      saveTimer = undefined;
+      void persist();
+    }, SAVE_DELAY_MS);
   },
 }));

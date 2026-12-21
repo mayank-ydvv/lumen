@@ -3,6 +3,7 @@
 //! TypeScript bindings are generated from these types into `ui/src/ipc/bindings.ts`
 //! by the `export_bindings` test. Bump [`IPC_SCHEMA`] on any breaking change.
 
+pub mod fonts;
 pub mod pty;
 pub mod settings;
 
@@ -80,6 +81,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             settings::session_save,
             settings::session_load,
             settings::session_clear,
+            fonts::fonts_list,
         ])
         .events(collect_events![pty::PtyExited])
 }

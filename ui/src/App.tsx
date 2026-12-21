@@ -1,13 +1,14 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TitleBar } from './chrome/TitleBar';
 import { applyTheme } from './design/applyTheme';
-import { defaultKeymap, matchKey, type Action } from './keys/keymap';
+import { matchKey, type Action } from './keys/keymap';
 import { PaneGrid } from './layout/PaneGrid';
-import { OS } from './platform';
+import { SettingsDialog } from './settings/SettingsDialog';
 import { useAppStore } from './store/appStore';
-import { useSettings } from './store/settings';
+import { flushSettings, useSettings } from './store/settings';
 import { useTabs } from './store/tabs';
+import { useUi } from './store/ui';
 import { BenchOverlay } from './terminal/BenchOverlay';
 
 function runAction(action: Action): void {
@@ -42,17 +43,22 @@ function runAction(action: Action): void {
     case 'toggleZoom':
       ws.toggleZoom();
       break;
+    case 'openSettings':
+      useUi.getState().setSettingsOpen(!useUi.getState().settingsOpen);
+      break;
   }
 }
-
-const KEYMAP = defaultKeymap(OS);
 
 /** App-wide shortcuts, handled before xterm sees the key. */
 function useShortcuts(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const action = matchKey(e, KEYMAP);
+      const ui = useUi.getState();
+      if (ui.recordingKeys) return; // the shortcut editor wants this key
+      const action = matchKey(e, useSettings.getState().keymap);
       if (!action) return;
+      // Behind the settings sheet only its own toggle works, so Cmd+W can't close a hidden pane.
+      if (ui.settingsOpen && action.type !== 'openSettings') return;
       e.preventDefault();
       e.stopPropagation();
       runAction(action);
@@ -73,7 +79,7 @@ function useTabLifecycle(): void {
       opened.current = true;
       if (count === 0) useTabs.getState().add();
     } else if (count === 0) {
-      void getCurrentWindow().close();
+      void flushSettings().finally(() => getCurrentWindow().close());
     }
   }, [count]);
 }
@@ -102,6 +108,7 @@ function Workspace({ version }: { version: string }) {
           </div>
         ))}
       </main>
+      <SettingsDialog />
       <BenchOverlay />
     </div>
   );
@@ -111,6 +118,7 @@ export function App() {
   const version = useAppStore((s) => s.version);
   const loadVersion = useAppStore((s) => s.loadVersion);
   const theme = useSettings((s) => s.theme);
+  const [settingsReady, setSettingsReady] = useState(false);
 
   useEffect(() => {
     applyTheme(theme);
@@ -118,9 +126,16 @@ export function App() {
 
   useEffect(() => {
     void loadVersion();
+    // Terminals open with the saved look, so wait for it (a failed load means defaults).
+    void useSettings
+      .getState()
+      .load()
+      .finally(() => {
+        setSettingsReady(true);
+      });
   }, [loadVersion]);
 
-  if (version.status === 'ready') return <Workspace version={version.version} />;
+  if (version.status === 'ready' && settingsReady) return <Workspace version={version.version} />;
 
   return (
     <main

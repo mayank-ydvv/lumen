@@ -59,7 +59,7 @@ pub struct KeyBinding {
 pub struct Settings {
     /// Theme id, e.g. `lumen-dark`.
     pub theme: String,
-    /// CSS font-family list for the terminal.
+    /// Terminal font family name; empty = the bundled font (`JetBrains Mono`).
     pub font_family: String,
     /// Terminal font size in CSS pixels.
     pub font_size: f32,
@@ -89,7 +89,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: "lumen-dark".to_owned(),
-            font_family: String::new(), // empty = the bundled JetBrains Mono stack
+            font_family: String::new(),
             font_size: 13.5,
             line_height: 1.2,
             cursor_style: CursorStyle::Bar,
