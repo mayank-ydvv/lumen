@@ -15,6 +15,7 @@
     "allow-app-version",
     "allow-pty-spawn",
     "allow-pty-write",
+    "allow-pty-write-many",
     "allow-pty-resize",
     "allow-pty-ack",
     "allow-pty-kill",

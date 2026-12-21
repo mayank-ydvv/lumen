@@ -51,3 +51,4 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `1c-02-paste-warning.jpg` | Asking before a 5-line paste that would run line by line |
 | `1c-03-links.jpg` | Hovering a URL: underline plus a hint saying what a click does |
 | `1c-04-link-menu.jpg` | Right-click on a script path: Show in Finder, cd here, Copy path (no Open: programs never run from a click) |
+| `1c-05-broadcast.jpg` | Broadcast on: amber bar with Stop, amber outline on every pane (stronger on the focused one), radio icon on the tab |

@@ -63,6 +63,24 @@ function run(pane: Pane, id: number, line: string): void {
 }
 
 export function installMockCore(): void {
+  /** A tiny line editor standing in for the shell: echoes, backspace, Enter runs. */
+  const type = (id: number, raw: unknown) => {
+    const pane = panes.get(id);
+    const input = raw as { kind: string; data: unknown };
+    if (!pane || input.kind !== 'text' || typeof input.data !== 'string') return;
+    for (const ch of input.data) {
+      if (ch === '\r') {
+        run(pane, id, pane.line);
+        pane.line = '';
+      } else if (ch === '\x7f') {
+        if (pane.line) send(pane, '\b \b');
+        pane.line = pane.line.slice(0, -1);
+      } else if (ch >= ' ') {
+        pane.line += ch;
+        send(pane, ch);
+      }
+    }
+  };
   mockWindows('main');
   const panes = new Map<number, Pane>();
   let nextId = 1;
@@ -85,24 +103,12 @@ export function installMockCore(): void {
           const profile = (a.request as { profile?: string | null }).profile;
           return { pane: id, shell: profile && !profile.startsWith('profile-') ? profile : 'zsh' };
         }
-        case 'pty_write': {
-          const pane = panes.get(a.pane as number);
-          const input = a.input as { kind: string; data: unknown };
-          if (!pane || input.kind !== 'text' || typeof input.data !== 'string') return null;
-          for (const ch of input.data) {
-            if (ch === '\r') {
-              run(pane, a.pane as number, pane.line);
-              pane.line = '';
-            } else if (ch === '\x7f') {
-              if (pane.line) send(pane, '\b \b');
-              pane.line = pane.line.slice(0, -1);
-            } else if (ch >= ' ') {
-              pane.line += ch;
-              send(pane, ch);
-            }
-          }
+        case 'pty_write':
+          type(a.pane as number, a.input);
           return null;
-        }
+        case 'pty_write_many':
+          for (const id of a.panes as number[]) type(id, a.input);
+          return (a.panes as number[]).length;
         case 'pty_kill':
           panes.delete(a.pane as number);
           return null;
@@ -133,9 +139,15 @@ export function installMockCore(): void {
         case 'paths_stat':
           // Pretend files exist under the project, so links can be designed in a browser.
           return (a.paths as string[]).map((p) => {
-            if (/\.(sh|app)$/.test(p)) return { path: `/Users/you/projects/lumen/${p.replace(/^\.\//, '')}`, kind: 'program' };
+            if (/\.(sh|app)$/.test(p))
+              return {
+                path: `/Users/you/projects/lumen/${p.replace(/^\.\//, '')}`,
+                kind: 'program',
+              };
             if (/(^|\/)(src|docs|ui)(\/|$)|\.(md|rs|ts|tsx|json)$/.test(p)) {
-              const abs = p.startsWith('/') ? p : `/Users/you/projects/lumen/${p.replace(/^\.\//, '')}`;
+              const abs = p.startsWith('/')
+                ? p
+                : `/Users/you/projects/lumen/${p.replace(/^\.\//, '')}`;
               return { path: abs, kind: /\.\w+$/.test(p) ? 'file' : 'dir' };
             }
             return null;

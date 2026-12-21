@@ -57,3 +57,7 @@ budget (`docs/perf.md`), so new addons load on first use, not at startup.
   opened. "cd here" types the command without Enter: without shell integration Lumen can't know whether
   the prompt is empty, and `rm -rf ` + `cd …` must never run. A mapped network drive letter (Windows `Z:`)
   isn't detected as network; only UNC spellings are refused.
+- Broadcast: `pty_write_many` (one IPC call, skips exited/duplicate panes, max 64). Only keyboard/paste
+  input is broadcast; mouse reports (`onBinary`) go to their own pane. Never saved with the session.
+  Shortcut ⌥⌘I (iTerm2's) on macOS, Ctrl+Shift+B elsewhere — added to the open Windows/Linux shortcuts
+  question. New colour token `warn` (#f2b25c) for modes that change what typing does.

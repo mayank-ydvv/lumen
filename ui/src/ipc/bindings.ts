@@ -24,6 +24,14 @@ export const commands = {
 	 */
 	ptyWrite: (pane: number, input: PtyInput, options?: InvokeOptions) => __TAURI_INVOKE<null>("pty_write", { pane, input }, options),
 	/**
+	 * Broadcast input: sends the same keystrokes to several panes in one call. Panes that have
+	 * exited are skipped. Returns how many panes received it.
+	 * 
+	 * # Errors
+	 * `too_many` past [`MAX_BROADCAST`] panes.
+	 */
+	ptyWriteMany: (panes: number[], input: PtyInput, options?: InvokeOptions) => __TAURI_INVOKE<number>("pty_write_many", { panes, input }, options),
+	/**
 	 * Resizes a pane to `cols` × `rows` cells.
 	 * 
 	 * # Errors

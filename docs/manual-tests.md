@@ -76,3 +76,11 @@ Build and start: `pnpm tauri dev` (or a release build: `pnpm tauri build --no-bu
    prompt **without pressing Enter**. Try a folder with a `'` or `$(…)` in its name: it stays literal.
 5. In vim or less, right-click a path: no "cd here".
 6. Windows: a path like `\\server\share\x` is never underlined (no network lookup happens).
+
+### Broadcast input
+1. Split a tab (Cmd+D), press ⌥⌘I (Ctrl+Shift+B): an amber "Broadcasting" bar appears, every pane gets an
+   amber outline and the tab icon changes.
+2. Type `echo hi` + Enter: it runs in every pane of the tab, and only that tab.
+3. Pastes are broadcast too; mouse clicks in vim/htop go only to the pane clicked.
+4. Stop (or the shortcut) ends it and puts the cursor back in the terminal. With one pane the shortcut does
+   nothing; quitting and relaunching always starts with broadcast off.

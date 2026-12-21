@@ -66,6 +66,16 @@ describe('panes', () => {
     expect(tabOps.split(zoomed, 'row').tabs[0]?.zoomed).toBe(false);
   });
 
+  it('broadcast needs a split to turn on but can always be turned off', () => {
+    expect(tabOps.toggleBroadcast(one)).toBe(one);
+    const on = tabOps.toggleBroadcast(split);
+    expect(on.tabs[0]?.broadcast).toBe(true);
+    // Closing down to one pane leaves the flag set; it can still be switched off.
+    const single = tabOps.closePane(tabOps.closePane(on, 'pane-2'), 'pane-3');
+    expect(single.tabs[0]?.root.kind).toBe('leaf');
+    expect(tabOps.toggleBroadcast(single).tabs[0]?.broadcast).toBe(false);
+  });
+
   it('a split runs the same profile as the pane it splits', () => {
     const fish = tabOps.split(tabOps.add(empty, 'fish'), 'row');
     expect(fish.panes['pane-2']).toEqual({ profile: 'fish' });

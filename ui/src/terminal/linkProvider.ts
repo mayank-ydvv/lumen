@@ -109,9 +109,7 @@ export class LinkProvider implements ILinkProvider {
   private async resolve(found: LinkMatch[]): Promise<{ match: LinkMatch; link: TermLink }[]> {
     const pane = this.pane();
     const now = Date.now();
-    const paths = [
-      ...new Set(found.flatMap((m) => (m.kind === 'path' && m.path ? [m.path] : []))),
-    ];
+    const paths = [...new Set(found.flatMap((m) => (m.kind === 'path' && m.path ? [m.path] : [])))];
     const unknown = paths.filter((p) => {
       const hit = this.cache.get(`${String(pane)}|${p}`);
       return !hit || now - hit.at > CACHE_MS;

@@ -55,6 +55,11 @@ export async function writePane(pane: number, input: PtyInput): Promise<void> {
   await commands.ptyWrite(pane, input);
 }
 
+/** Broadcast input: the same keystrokes to several panes in one call. */
+export async function writePanes(panes: number[], input: PtyInput): Promise<void> {
+  await commands.ptyWriteMany(panes, input);
+}
+
 export async function resizePane(pane: number, cols: number, rows: number): Promise<void> {
   await commands.ptyResize(pane, cols, rows);
 }

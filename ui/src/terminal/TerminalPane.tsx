@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import '@xterm/xterm/css/xterm.css';
+import { contains, leaves } from '../layout/tree';
 import { paneLook, useProfiles } from '../store/profiles';
 import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
@@ -64,6 +65,14 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
         onLinkLeave: () => {
           const ui = useUi.getState();
           if (ui.hoveredLink?.paneId === paneId) ui.setHoveredLink(null);
+        },
+        broadcastTargets: () => {
+          const tab = useTabs.getState().tabs.find((t) => contains(t.root, paneId));
+          if (!tab?.broadcast) return undefined;
+          return leaves(tab.root).flatMap((id) => {
+            const pty = openSessions.get(id)?.ptyPane;
+            return pty === undefined ? [] : [pty];
+          });
         },
         onLinkActivate: (link, event) => {
           const s = openSessions.get(paneId);

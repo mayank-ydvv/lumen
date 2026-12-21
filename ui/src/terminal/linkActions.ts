@@ -9,7 +9,11 @@ import type { TerminalSession } from './session';
 export const LINK_MODIFIER = OS === 'macos' ? '⌘' : 'Ctrl';
 
 export const REVEAL_LABEL =
-  OS === 'macos' ? 'Show in Finder' : OS === 'windows' ? 'Show in Explorer' : 'Open containing folder';
+  OS === 'macos'
+    ? 'Show in Finder'
+    : OS === 'windows'
+      ? 'Show in Explorer'
+      : 'Open containing folder';
 
 export function hasLinkModifier(event: MouseEvent): boolean {
   return OS === 'macos' ? event.metaKey : event.ctrlKey;
@@ -20,7 +24,8 @@ export function linkHint(link: TermLink): string {
   const click = `${LINK_MODIFIER}-click`;
   if (link.kind === 'url') return `${click} to open in your browser`;
   if (link.info.kind === 'dir') return `${click} to open folder`;
-  if (link.info.kind === 'program') return `${click} to ${REVEAL_LABEL.toLowerCase()} — programs never run from a click`;
+  if (link.info.kind === 'program')
+    return `${click} to ${REVEAL_LABEL.toLowerCase()} — programs never run from a click`;
   return `${click} to open`;
 }
 

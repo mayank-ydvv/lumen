@@ -8,6 +8,7 @@ fn main() {
         "app_version",
         "pty_spawn",
         "pty_write",
+        "pty_write_many",
         "pty_resize",
         "pty_ack",
         "pty_kill",

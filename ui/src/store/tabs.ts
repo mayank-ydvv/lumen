@@ -30,6 +30,8 @@ export interface Tab {
   focusedPaneId: string;
   /** The focused pane fills the tab while zoomed. */
   zoomed: boolean;
+  /** Typing goes to every pane in the tab. Never saved: a relaunch starts with it off. */
+  broadcast?: boolean;
 }
 
 export interface TabsState {
@@ -155,6 +157,12 @@ export const tabOps = {
     const tab = activeTab(s);
     if (!tab || tab.root.kind === 'leaf') return s;
     return withTab(s, tab.id, (t) => ({ ...t, zoomed: !t.zoomed }));
+  },
+
+  toggleBroadcast(s: TabsState): TabsState {
+    const tab = activeTab(s);
+    if (!tab || (tab.root.kind === 'leaf' && !tab.broadcast)) return s;
+    return withTab(s, tab.id, (t) => ({ ...t, broadcast: !t.broadcast }));
   },
 
   resize(s: TabsState, tabId: string, splitId: string, ratio: number): TabsState {

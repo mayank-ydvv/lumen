@@ -149,6 +149,45 @@ pub fn pty_write(
     Ok(manager.write(pane, input.as_bytes())?)
 }
 
+/// Most panes one broadcast may reach (a tab never has nearly this many).
+pub const MAX_BROADCAST: usize = 64;
+
+/// Broadcast input: sends the same keystrokes to several panes in one call. Panes that have
+/// exited are skipped. Returns how many panes received it.
+///
+/// # Errors
+/// `too_many` past [`MAX_BROADCAST`] panes.
+#[tauri::command]
+pub fn pty_write_many(
+    manager: State<'_, PtyManager>,
+    panes: Vec<PaneId>,
+    input: PtyInput,
+) -> Result<u32, IpcError> {
+    write_many(&manager, &panes, input.as_bytes())
+}
+
+fn write_many(manager: &PtyManager, panes: &[PaneId], bytes: &[u8]) -> Result<u32, IpcError> {
+    if panes.len() > MAX_BROADCAST {
+        return Err(IpcError {
+            code: "too_many".to_owned(),
+            message: format!("At most {MAX_BROADCAST} panes."),
+        });
+    }
+    let mut seen = Vec::with_capacity(panes.len());
+    let mut sent = 0;
+    for &pane in panes {
+        // A pane listed twice must not get the keystrokes twice.
+        if seen.contains(&pane) {
+            continue;
+        }
+        seen.push(pane);
+        if manager.write(pane, bytes).is_ok() {
+            sent += 1;
+        }
+    }
+    Ok(sent)
+}
+
 /// Resizes a pane to `cols` × `rows` cells.
 ///
 /// # Errors
@@ -219,6 +258,17 @@ mod tests {
         assert_eq!(text, PtyInput::Text("ls\r".into()));
         let bytes: PtyInput = serde_json::from_str(r#"{"kind":"bytes","data":[27,91]}"#).unwrap();
         assert_eq!(bytes, PtyInput::Bytes(vec![27, 91]));
+    }
+
+    #[test]
+    fn broadcast_skips_unknown_and_duplicate_panes_and_caps_the_count() {
+        let manager = PtyManager::default();
+        assert_eq!(write_many(&manager, &[7, 7, 8], b"ls\r").unwrap(), 0);
+        let too_many: Vec<PaneId> = (0..=u32::try_from(MAX_BROADCAST).unwrap()).collect();
+        assert_eq!(
+            write_many(&manager, &too_many, b"x").unwrap_err().code,
+            "too_many"
+        );
     }
 
     #[test]

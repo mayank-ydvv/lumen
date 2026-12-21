@@ -32,6 +32,9 @@
   --color-accent-soft: color-mix(in oklab, var(--t-accent) 20%, transparent);
   --color-accent-glow: color-mix(in oklab, var(--t-accent) 55%, transparent);
   --color-danger: #f0717d;
+  /* Modes that change what your typing does (broadcast input). */
+  --color-warn: #f2b25c;
+  --color-warn-soft: color-mix(in oklab, #f2b25c 14%, transparent);
 
   --font-ui:
     -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', system-ui, Ubuntu,

@@ -21,7 +21,9 @@ describe('findLinks', () => {
   });
 
   it('finds absolute, home, relative and Windows paths with positions', () => {
-    const links = findLinks('error at src/main.rs:12:5 and ~/notes.md, /usr/bin/env, C:\\Users\\me');
+    const links = findLinks(
+      'error at src/main.rs:12:5 and ~/notes.md, /usr/bin/env, C:\\Users\\me',
+    );
     expect(links.map((l) => [l.path, l.line, l.col])).toEqual([
       ['src/main.rs', 12, 5],
       ['~/notes.md', undefined, undefined],

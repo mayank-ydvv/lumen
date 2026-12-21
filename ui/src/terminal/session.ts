@@ -14,6 +14,7 @@ import {
   resizePane,
   spawnPane,
   writePane,
+  writePanes,
   type Launch,
 } from '../ipc/pty';
 import type { Theme } from '../themes/types';
@@ -43,6 +44,8 @@ export interface SessionEvents {
   onLinkLeave?: () => void;
   /** A link was clicked (the handler checks the modifier). */
   onLinkActivate?: (link: TermLink, event: MouseEvent) => void;
+  /** Broadcast input: the PTY panes typing should go to, or `undefined` for just this one. */
+  broadcastTargets?: () => number[] | undefined;
 }
 
 /** Waits for the font so xterm measures the right cell size. */
@@ -309,7 +312,10 @@ export class TerminalSession {
       this.cleanups.push(unlisten);
       const onData = term.onData((data) => {
         bench?.markInput();
-        void writePane(pane, { kind: 'text', data }).catch(() => undefined);
+        const targets = this.events.broadcastTargets?.();
+        const input = { kind: 'text', data } as const;
+        if (targets && targets.length > 1) void writePanes(targets, input).catch(() => undefined);
+        else void writePane(pane, input).catch(() => undefined);
       });
       const onBinary = term.onBinary((data) => {
         void writePane(pane, { kind: 'bytes', data: binaryStringToBytes(data) }).catch(

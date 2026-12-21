@@ -4,6 +4,7 @@ import { useTabs, type Tab } from '../store/tabs';
 import { FindBar } from '../terminal/FindBar';
 import { TerminalPane } from '../terminal/TerminalPane';
 import { useUi } from '../store/ui';
+import { BroadcastBar } from './BroadcastBar';
 import { PaneMenu } from './PaneMenu';
 
 const pct = (n: number) => `${String(n * 100)}%`;
@@ -72,35 +73,45 @@ export function PaneGrid({ tab, active }: { tab: Tab; active: boolean }) {
   const findPane = useUi((s) => s.findPane);
   const { panes, dividers } = layout(tab.root);
   const multi = panes.length > 1;
+  const broadcast = multi && tab.broadcast === true;
 
   return (
-    <div ref={container} className="relative h-full w-full">
-      {panes.map(({ id, rect }) => {
-        const focused = id === tab.focusedPaneId;
-        const hidden = tab.zoomed && !focused;
-        const r = tab.zoomed && focused ? { x: 0, y: 0, w: 1, h: 1 } : rect;
-        return (
-          <PaneMenu key={id} paneId={id} zoomed={tab.zoomed} canZoom={multi}>
-            <div
-              className={`absolute ${hidden ? 'invisible' : ''}`}
-              style={{ left: pct(r.x), top: pct(r.y), width: pct(r.w), height: pct(r.h) }}
-              onMouseDownCapture={() => {
-                if (!focused) focusPane(id);
-              }}
-            >
-              <TerminalPane paneId={id} focused={active && focused} />
-              {findPane === id && !hidden && <FindBar paneId={id} />}
-              {multi && !focused && !tab.zoomed && (
-                <div aria-hidden className="pointer-events-none absolute inset-0 bg-chrome/35" />
-              )}
-            </div>
-          </PaneMenu>
-        );
-      })}
-      {!tab.zoomed &&
-        dividers.map((d) => (
-          <DividerHandle key={d.splitId} tabId={tab.id} divider={d} container={container} />
-        ))}
+    <div className="flex h-full w-full flex-col">
+      {broadcast && <BroadcastBar panes={panes.length} focusedPaneId={tab.focusedPaneId} />}
+      <div ref={container} className="relative w-full flex-1">
+        {panes.map(({ id, rect }) => {
+          const focused = id === tab.focusedPaneId;
+          const hidden = tab.zoomed && !focused;
+          const r = tab.zoomed && focused ? { x: 0, y: 0, w: 1, h: 1 } : rect;
+          return (
+            <PaneMenu key={id} paneId={id} zoomed={tab.zoomed} canZoom={multi}>
+              <div
+                className={`absolute ${hidden ? 'invisible' : ''}`}
+                style={{ left: pct(r.x), top: pct(r.y), width: pct(r.w), height: pct(r.h) }}
+                onMouseDownCapture={() => {
+                  if (!focused) focusPane(id);
+                }}
+              >
+                <TerminalPane paneId={id} focused={active && focused} />
+                {findPane === id && !hidden && <FindBar paneId={id} />}
+                {multi && !focused && !tab.zoomed && !broadcast && (
+                  <div aria-hidden className="pointer-events-none absolute inset-0 bg-chrome/35" />
+                )}
+                {broadcast && !hidden && (
+                  <div
+                    aria-hidden
+                    className={`pointer-events-none absolute inset-px rounded-[3px] ring-1 ring-inset ${focused ? 'ring-warn/80' : 'ring-warn/30'}`}
+                  />
+                )}
+              </div>
+            </PaneMenu>
+          );
+        })}
+        {!tab.zoomed &&
+          dividers.map((d) => (
+            <DividerHandle key={d.splitId} tabId={tab.id} divider={d} container={container} />
+          ))}
+      </div>
     </div>
   );
 }

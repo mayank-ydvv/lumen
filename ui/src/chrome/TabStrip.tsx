@@ -1,4 +1,4 @@
-import { Columns2, Plus, SquareTerminal, X } from 'lucide-react';
+import { Columns2, Plus, Radio, SquareTerminal, X } from 'lucide-react';
 import { tabLabel, useTabs, type Tab } from '../store/tabs';
 import { ShellMenu } from './ShellMenu';
 
@@ -9,7 +9,8 @@ function TabButton({ tab, active }: { tab: Tab; active: boolean }) {
   const label = tabLabel(tab, panes);
   const exited = panes[tab.focusedPaneId]?.exitCode !== undefined;
   const split = tab.root.kind === 'split';
-  const Icon = split ? Columns2 : SquareTerminal;
+  const broadcasting = split && tab.broadcast === true;
+  const Icon = broadcasting ? Radio : split ? Columns2 : SquareTerminal;
 
   return (
     <div
@@ -38,7 +39,15 @@ function TabButton({ tab, active }: { tab: Tab; active: boolean }) {
         size={14}
         strokeWidth={1.75}
         aria-hidden
-        className={active ? 'text-accent' : exited ? 'text-fg-faint' : 'text-fg-muted'}
+        className={
+          broadcasting
+            ? 'text-warn'
+            : active
+              ? 'text-accent'
+              : exited
+                ? 'text-fg-faint'
+                : 'text-fg-muted'
+        }
       />
       <span className={`min-w-0 flex-1 truncate ${exited ? 'line-through opacity-60' : ''}`}>
         {label}

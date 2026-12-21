@@ -74,6 +74,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             app_version,
             pty::pty_spawn,
             pty::pty_write,
+            pty::pty_write_many,
             pty::pty_resize,
             pty::pty_ack,
             pty::pty_kill,

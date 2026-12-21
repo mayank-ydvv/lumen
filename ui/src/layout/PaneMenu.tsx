@@ -71,7 +71,13 @@ function LinkItems({ paneId, link }: { paneId: string; link: TermLink }) {
       {!isProgram && (
         <Item
           icon={<ExternalLink size={14} />}
-          label={link.kind === 'url' ? 'Open link' : link.info.kind === 'dir' ? 'Open folder' : 'Open file'}
+          label={
+            link.kind === 'url'
+              ? 'Open link'
+              : link.info.kind === 'dir'
+                ? 'Open folder'
+                : 'Open file'
+          }
           onSelect={() => {
             openLink(session, link);
           }}
