@@ -12,7 +12,8 @@ import {
   spawnPane,
   writePane,
 } from '../ipc/pty';
-import { RESIZE_DEBOUNCE_MS, TERMINAL_OPTIONS } from './config';
+import type { Theme } from '../themes/types';
+import { FONT_FAMILY, FONT_SIZE, RESIZE_DEBOUNCE_MS, terminalOptions } from './config';
 import { bench } from './frameStats';
 import { debounce, GridSize } from './resize';
 import { nextFrame, WriteScheduler } from './writeScheduler';
@@ -20,6 +21,25 @@ import { nextFrame, WriteScheduler } from './writeScheduler';
 const DIM = '\x1b[2m';
 const RED = '\x1b[31m';
 const RESET = '\x1b[0m';
+
+export interface SessionEvents {
+  /** The program set a window title (OSC 0/2). */
+  onTitle?: (title: string) => void;
+  /** The shell started; `shell` is its display name. */
+  onStart?: (shell: string) => void;
+  /** The shell exited (`null` = killed by a signal). */
+  onExit?: (code: number | null) => void;
+}
+
+/** Waits for the bundled font so xterm measures the right cell size. */
+async function fontsReady(): Promise<void> {
+  const primary = FONT_FAMILY.split(',')[0] ?? 'monospace';
+  try {
+    await document.fonts.load(`${String(FONT_SIZE)}px ${primary}`);
+  } catch {
+    // Fallback fonts still work; cell size is measured from whatever loaded.
+  }
+}
 
 /**
  * One terminal pane: an xterm.js instance wired to a shell in a PTY.
@@ -35,8 +55,12 @@ export class TerminalSession {
   private readonly grid = new GridSize();
   private readonly scheduler: WriteScheduler;
 
-  private constructor(private readonly container: HTMLElement) {
-    this.term = new Terminal(TERMINAL_OPTIONS);
+  private constructor(
+    private readonly container: HTMLElement,
+    theme: Theme,
+    private readonly events: SessionEvents,
+  ) {
+    this.term = new Terminal(terminalOptions(theme));
     this.scheduler = new WriteScheduler({
       write: (data, done) => {
         this.term.write(data, () => {
@@ -52,11 +76,25 @@ export class TerminalSession {
   }
 
   /** Creates the terminal inside `container` and starts the user's shell. */
-  static async open(container: HTMLElement): Promise<TerminalSession> {
-    const session = new TerminalSession(container);
+  static async open(
+    container: HTMLElement,
+    theme: Theme,
+    events: SessionEvents = {},
+  ): Promise<TerminalSession> {
+    await fontsReady();
+    const session = new TerminalSession(container, theme, events);
     session.mount();
     await session.start();
     return session;
+  }
+
+  /** Switches colours live. */
+  setTheme(theme: Theme): void {
+    this.term.options.theme = theme.terminal;
+  }
+
+  focus(): void {
+    this.term.focus();
   }
 
   dispose(): void {
@@ -77,6 +115,11 @@ export class TerminalSession {
     this.loadWebgl();
     this.fit.fit();
     this.grid.update(term.cols, term.rows);
+
+    const title = term.onTitleChange((t) => this.events.onTitle?.(t));
+    this.cleanups.push(() => {
+      title.dispose();
+    });
 
     const observer = new ResizeObserver(this.onContainerResize);
     observer.observe(this.container);
@@ -103,7 +146,7 @@ export class TerminalSession {
   private async start(): Promise<void> {
     const { term } = this;
     try {
-      const pane = await spawnPane(term.cols, term.rows, (data) => {
+      const { pane, shell } = await spawnPane(term.cols, term.rows, (data) => {
         this.scheduler.push(data);
       });
       if (this.disposed) {
@@ -112,10 +155,12 @@ export class TerminalSession {
       }
       this.pane = pane;
       this.flushPendingAck();
+      this.events.onStart?.(shell);
       const unlisten = await onPaneExit(pane, (code) => {
         term.write(
           `\r\n${DIM}[process exited with code ${code === null ? 'signal' : String(code)}]${RESET}\r\n`,
         );
+        this.events.onExit?.(code);
       });
       this.cleanups.push(unlisten);
       const onData = term.onData((data) => {

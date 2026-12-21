@@ -10,7 +10,7 @@ use specta::Type;
 use tauri_specta::{Builder, collect_commands, collect_events};
 
 /// Version of the IPC contract. The UI refuses to run against a different version.
-pub const IPC_SCHEMA: u32 = 1;
+pub const IPC_SCHEMA: u32 = 2;
 
 /// Path of the generated TypeScript bindings, relative to `src-tauri/`.
 pub const BINDINGS_PATH: &str = "../ui/src/ipc/bindings.ts";

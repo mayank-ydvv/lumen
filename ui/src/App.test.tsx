@@ -5,6 +5,7 @@ import { commands } from './ipc/bindings';
 import { useAppStore } from './store/appStore';
 
 vi.mock('./ipc/bindings', () => ({ commands: { appVersion: vi.fn() } }));
+vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ close: vi.fn() }) }));
 vi.mock('./terminal/TerminalPane', () => ({ TerminalPane: () => <div>terminal pane</div> }));
 const appVersion = vi.mocked(commands.appVersion);
 
@@ -15,10 +16,12 @@ describe('App', () => {
   });
 
   it('opens the terminal once the core answers with a matching IPC schema', async () => {
-    appVersion.mockResolvedValue({ version: '0.1.0', ipcSchema: 1 });
+    appVersion.mockResolvedValue({ version: '0.1.0', ipcSchema: 2 });
     render(<App />);
     expect(await screen.findByText('terminal pane')).toBeInTheDocument();
     expect(screen.getByRole('main', { name: 'Lumen v0.1.0' })).toBeInTheDocument();
+    expect(screen.getByRole('tablist', { name: 'Tabs' })).toBeInTheDocument();
+    expect(screen.getAllByRole('tab')).toHaveLength(1);
   });
 
   it('shows an error when the IPC schema does not match', async () => {

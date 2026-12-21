@@ -1,8 +1,8 @@
 // Terminal-pane IPC. Hides the channel plumbing from components.
 import { Channel } from '@tauri-apps/api/core';
-import { commands, events, type PtyInput } from './bindings';
+import { commands, events, type PtyInput, type SpawnedPane } from './bindings';
 
-export type { PtyInput };
+export type { PtyInput, SpawnedPane };
 
 /** Raw output arrives as an ArrayBuffer; older transports may deliver a byte array. */
 type RawOutput = ArrayBuffer | number[];
@@ -13,13 +13,13 @@ function toBytes(data: RawOutput): Uint8Array {
 
 /**
  * Starts the default shell in a new pane of `cols` × `rows` cells. `onOutput` receives
- * every output batch in order. Resolves to the pane id.
+ * every output batch in order. Resolves to the pane id and shell name.
  */
 export async function spawnPane(
   cols: number,
   rows: number,
   onOutput: (data: Uint8Array) => void,
-): Promise<number> {
+): Promise<SpawnedPane> {
   const output = new Channel<RawOutput>((data) => {
     onOutput(toBytes(data));
   });

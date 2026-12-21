@@ -1,0 +1,36 @@
+# Lumen design system
+
+Screenshots for review live next to this file (`1b-*.jpg`, newest last). Tell me what to change; tokens are in one
+file, so most changes are one line.
+
+## Idea
+One warm light (the "lumen") in a calm, dark workspace. Chrome stays quiet and slightly darker than the terminal, so
+the terminal reads as the brightest surface. The accent is used sparingly: the cursor, the active-tab underline,
+focus rings and, later, activity dots.
+
+## Tokens (`ui/src/design/tokens.css`)
+Every colour derives from three theme inputs: terminal background, foreground and accent. A new terminal theme
+gets matching chrome automatically, and light themes work the same way.
+
+| Token | Use |
+|---|---|
+| `chrome` | Title/tab bar and the window frame (bg darkened 22% dark / 5% light) |
+| `canvas` | Terminal panel (= terminal background) |
+| `raised`, `hover` | Inactive-tab hover, menus, popovers |
+| `line`, `line-strong` | Panel border, dividers |
+| `fg`, `fg-muted`, `fg-faint` | Text; `fg-faint` only for decoration |
+| `accent`, `accent-soft`, `accent-glow` | Cursor, active underline, focus |
+
+Type: system UI font at 12.5 px for chrome; bundled **JetBrains Mono** (OFL) at 13.5 px for the terminal, so it
+looks the same on every OS. Radii: 6 controls, 8 tabs, 10 panels. Motion: 100–150 ms ease-out on hover;
+everything turns off under `prefers-reduced-motion`.
+
+## Window
+- macOS: overlay title bar; the traffic lights sit in the tab bar.
+- Windows: no native title bar; Lumen draws minimise/maximise/close (the close hover is red, as Windows users
+  expect).
+- Linux: native decorations kept (window managers differ too much), with the tab bar below.
+
+## Designing without the Rust core
+`VITE_LUMEN_MOCK_CORE=1 pnpm --filter @lumen/ui exec vite --port 1421` runs the UI in a browser against a toy
+in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release build.

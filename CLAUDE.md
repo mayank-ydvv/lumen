@@ -14,6 +14,7 @@ Prerequisites: Rust stable (rustup, see `rust-toolchain.toml`), Node 20+, pnpm. 
 | Rust format / lint / test | `cargo fmt --all` · `cargo clippy --workspace --all-targets -- -D warnings` · `cargo test --workspace` |
 | UI lint / test | `pnpm lint` · `pnpm test` |
 | Benchmarks | `node scripts/make-bench-file.mjs 100` · `cargo run --release -p lumen-pty --example cat_bench -- <file>` · `cargo bench -p lumen-pty` · `VITE_LUMEN_BENCH=1 pnpm tauri build --no-bundle` (frame-time overlay) |
+| UI in a browser, no Rust core | `VITE_LUMEN_MOCK_CORE=1 pnpm --filter @lumen/ui exec vite --port 1421` (design work; see `docs/design/`) |
 | Regenerate IPC TS bindings | `cargo test -p lumen --lib export_bindings` (writes `ui/src/ipc/bindings.ts`) |
 
 Full build plan (all phases): `docs/PLAN.md`.

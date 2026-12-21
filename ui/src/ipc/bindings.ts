@@ -9,13 +9,10 @@ export const commands = {
 	/** Returns the app version and the IPC contract version. */
 	appVersion: (options?: InvokeOptions) => __TAURI_INVOKE<AppVersion>("app_version", undefined, options),
 	/**
-	 * Starts the user's default shell in a new pane. Output arrives on the request's
-	 * channel as raw bytes; returns the pane id.
-	 * 
 	 * # Errors
 	 * Fails if a PTY cannot be opened or the shell cannot start.
 	 */
-	ptySpawn: (request: SpawnRequest, options?: InvokeOptions) => __TAURI_INVOKE<number>("pty_spawn", { request }, options),
+	ptySpawn: (request: SpawnRequest, options?: InvokeOptions) => __TAURI_INVOKE<SpawnedPane>("pty_spawn", { request }, options),
 	/**
 	 * Sends keystrokes, pastes or raw bytes to a pane.
 	 * 
@@ -138,6 +135,19 @@ export type SpawnRequest = {
 	rows: number,
 	/**  Id of the `Channel` that receives raw output bytes (`channel.toJSON()`). */
 	output: string,
+};
+
+/**
+ *  Starts the user's default shell in a new pane. Output arrives on the request's
+ *  channel as raw bytes; returns the pane id.
+ * 
+ *  A pane that has just started.
+ */
+export type SpawnedPane = {
+	/**  Id used by every other `pty_*` command. */
+	pane: number,
+	/**  Shell name for display, e.g. `zsh` or `pwsh` (file stem of the program). */
+	shell: string,
 };
 
 /* Tauri Specta runtime */

@@ -85,6 +85,16 @@ impl OutputSink for ChannelSink {
 /// Starts the user's default shell in a new pane. Output arrives on the request's
 /// channel as raw bytes; returns the pane id.
 ///
+/// A pane that has just started.
+#[derive(Debug, Clone, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SpawnedPane {
+    /// Id used by every other `pty_*` command.
+    pub pane: PaneId,
+    /// Shell name for display, e.g. `zsh` or `pwsh` (file stem of the program).
+    pub shell: String,
+}
+
 /// # Errors
 /// Fails if a PTY cannot be opened or the shell cannot start.
 #[tauri::command]
@@ -93,14 +103,23 @@ pub fn pty_spawn(
     webview: Webview,
     manager: State<'_, PtyManager>,
     request: SpawnRequest,
-) -> Result<PaneId, IpcError> {
+) -> Result<SpawnedPane, IpcError> {
     let output: Channel<InvokeResponseBody> = request.output.channel_on(webview);
     let mut opts = SpawnOptions::default_shell(request.cols, request.rows);
     opts.env.push((
         "TERM_PROGRAM_VERSION".to_owned(),
         env!("CARGO_PKG_VERSION").to_owned(),
     ));
-    Ok(manager.spawn(&opts, |pane| Arc::new(ChannelSink { pane, output, app }))?)
+    let shell = shell_name(&opts.command.program);
+    let pane = manager.spawn(&opts, |pane| Arc::new(ChannelSink { pane, output, app }))?;
+    Ok(SpawnedPane { pane, shell })
+}
+
+/// `/bin/zsh` → `zsh`, `C:\...\pwsh.exe` → `pwsh`.
+fn shell_name(program: &std::path::Path) -> String {
+    program
+        .file_stem()
+        .map_or_else(|| "shell".to_owned(), |s| s.to_string_lossy().into_owned())
 }
 
 /// Sends keystrokes, pastes or raw bytes to a pane.
@@ -164,5 +183,12 @@ mod tests {
         assert_eq!(text, PtyInput::Text("ls\r".into()));
         let bytes: PtyInput = serde_json::from_str(r#"{"kind":"bytes","data":[27,91]}"#).unwrap();
         assert_eq!(bytes, PtyInput::Bytes(vec![27, 91]));
+    }
+
+    #[test]
+    fn shell_name_is_the_file_stem() {
+        assert_eq!(shell_name(std::path::Path::new("/bin/zsh")), "zsh");
+        assert_eq!(shell_name(std::path::Path::new("pwsh.exe")), "pwsh");
+        assert_eq!(shell_name(std::path::Path::new("")), "shell");
     }
 }

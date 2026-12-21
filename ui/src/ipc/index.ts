@@ -2,7 +2,7 @@
 import { commands, type AppVersion } from './bindings';
 
 /** IPC contract version this UI was built against; must match the core's `IPC_SCHEMA`. */
-export const IPC_SCHEMA = 1;
+export const IPC_SCHEMA = 2;
 
 export type { AppVersion };
 

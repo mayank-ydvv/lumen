@@ -1,31 +1,120 @@
-import { useEffect } from 'react';
+import { getCurrentWindow } from '@tauri-apps/api/window';
+import { useEffect, useRef } from 'react';
+import { TitleBar } from './chrome/TitleBar';
+import { applyTheme } from './design/applyTheme';
+import { matchShortcut, type Action } from './keys/shortcuts';
+import { OS } from './platform';
 import { useAppStore } from './store/appStore';
+import { useSettings } from './store/settings';
+import { useTabs } from './store/tabs';
 import { BenchOverlay } from './terminal/BenchOverlay';
 import { TerminalPane } from './terminal/TerminalPane';
+
+function runAction(action: Action): void {
+  const tabs = useTabs.getState();
+  switch (action.type) {
+    case 'newTab':
+      tabs.newTab();
+      break;
+    case 'closeTab':
+      if (tabs.activeId) tabs.closeTab(tabs.activeId);
+      break;
+    case 'nextTab':
+      tabs.cycle(1);
+      break;
+    case 'prevTab':
+      tabs.cycle(-1);
+      break;
+    case 'selectTab':
+      tabs.activateIndex(action.index);
+      break;
+  }
+}
+
+/** App-wide shortcuts, handled before xterm sees the key. */
+function useShortcuts(): void {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const action = matchShortcut(e, OS);
+      if (!action) return;
+      e.preventDefault();
+      e.stopPropagation();
+      runAction(action);
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => {
+      window.removeEventListener('keydown', onKey, { capture: true });
+    };
+  }, []);
+}
+
+/** Opens the first tab, and closes the window when the last tab closes. */
+function useTabLifecycle(): void {
+  const count = useTabs((s) => s.tabs.length);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!opened.current) {
+      opened.current = true;
+      if (count === 0) useTabs.getState().newTab();
+    } else if (count === 0) {
+      void getCurrentWindow().close();
+    }
+  }, [count]);
+}
+
+function Workspace({ version }: { version: string }) {
+  const tabs = useTabs((s) => s.tabs);
+  const activeId = useTabs((s) => s.activeId);
+  useShortcuts();
+  useTabLifecycle();
+
+  return (
+    <div className="flex h-full flex-col bg-chrome">
+      <TitleBar />
+      <main
+        aria-label={`Lumen v${version}`}
+        className="relative mx-1.5 mb-1.5 flex-1 overflow-hidden rounded-panel border border-line bg-canvas"
+      >
+        {tabs.map((tab) => (
+          <div
+            key={tab.id}
+            role="tabpanel"
+            aria-hidden={tab.id !== activeId}
+            className={`absolute inset-0 ${tab.id === activeId ? '' : 'invisible'}`}
+          >
+            <TerminalPane tabId={tab.id} active={tab.id === activeId} />
+          </div>
+        ))}
+      </main>
+      <BenchOverlay />
+    </div>
+  );
+}
 
 export function App() {
   const version = useAppStore((s) => s.version);
   const loadVersion = useAppStore((s) => s.loadVersion);
+  const theme = useSettings((s) => s.theme);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     void loadVersion();
   }, [loadVersion]);
 
-  if (version.status === 'ready') {
-    return (
-      <main className="h-screen bg-[#14161f] p-2" aria-label={`Lumen v${version.version}`}>
-        <TerminalPane />
-        <BenchOverlay />
-      </main>
-    );
-  }
+  if (version.status === 'ready') return <Workspace version={version.version} />;
 
   return (
-    <main className="flex h-screen flex-col items-center justify-center gap-2 bg-[#14161f] font-mono text-[#e8eaf2]">
-      <h1 className="text-3xl font-semibold text-[#f5c451]">Lumen</h1>
-      {version.status === 'loading' && <p className="text-sm opacity-70">Connecting to core…</p>}
+    <main
+      data-tauri-drag-region
+      className="flex h-full flex-col items-center justify-center gap-2 bg-chrome"
+    >
+      <h1 className="text-2xl font-semibold tracking-tight text-accent">Lumen</h1>
+      {version.status === 'loading' && <p className="text-fg-muted">Connecting to core…</p>}
       {version.status === 'error' && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="max-w-md text-center text-danger">
           Could not reach the core: {version.message}
         </p>
       )}

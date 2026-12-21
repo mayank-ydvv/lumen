@@ -1,0 +1,63 @@
+import type { Theme } from './types';
+
+export const LUMEN_DARK: Theme = {
+  id: 'lumen-dark',
+  name: 'Lumen Dark',
+  kind: 'dark',
+  accent: '#f5c451',
+  terminal: {
+    background: '#14161f',
+    foreground: '#e8eaf2',
+    cursor: '#f5c451',
+    cursorAccent: '#14161f',
+    selectionBackground: '#3a3f55',
+    black: '#1d2030',
+    red: '#f0717d',
+    green: '#8bd49c',
+    yellow: '#f5c451',
+    blue: '#7aa7f7',
+    magenta: '#c49cf2',
+    cyan: '#6fd3e0',
+    white: '#c9cdda',
+    brightBlack: '#5c6178',
+    brightRed: '#ff8f99',
+    brightGreen: '#a6e6b4',
+    brightYellow: '#ffd77a',
+    brightBlue: '#9bbcff',
+    brightMagenta: '#d8b8ff',
+    brightCyan: '#94e6f0',
+    brightWhite: '#ffffff',
+  },
+};
+
+export const LUMEN_LIGHT: Theme = {
+  id: 'lumen-light',
+  name: 'Lumen Light',
+  kind: 'light',
+  accent: '#a8650b',
+  terminal: {
+    background: '#fbfaf7',
+    foreground: '#23262f',
+    cursor: '#a8650b',
+    cursorAccent: '#fbfaf7',
+    selectionBackground: '#e6dcc8',
+    black: '#23262f',
+    red: '#c4314b',
+    green: '#2f7d4f',
+    yellow: '#8f5a00',
+    blue: '#2a5fc1',
+    magenta: '#8a3fb5',
+    cyan: '#16798a',
+    white: '#d9d7d0',
+    brightBlack: '#6b6f7d',
+    brightRed: '#d9475f',
+    brightGreen: '#3b9562',
+    brightYellow: '#a8650b',
+    brightBlue: '#3b72d6',
+    brightMagenta: '#9d52c9',
+    brightCyan: '#1e8fa3',
+    brightWhite: '#fbfaf7',
+  },
+};
+
+export const DEFAULT_THEME = LUMEN_DARK;
