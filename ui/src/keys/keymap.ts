@@ -14,6 +14,9 @@ export type Action =
 
 /** The parts of a KeyboardEvent a chord is made of. */
 export interface KeyInput {
+  /** Character produced, used for letters so non-QWERTY layouts bind by label. */
+  key: string;
+  /** Physical key, used for everything else (digits, punctuation, arrows). */
   code: string;
   metaKey: boolean;
   ctrlKey: boolean;
@@ -48,7 +51,8 @@ function keyName(code: string): string {
 
 /**
  * Canonical chord string, modifiers in a fixed order: `Ctrl+Alt+Shift+Cmd+Key`.
- * Uses the physical key (`code`), so Shift and Alt never change the key name.
+ * Letters come from `key` so Cmd+W is the key labelled W on AZERTY or Dvorak too;
+ * anything else (and letters that Alt turned into symbols on macOS) from the physical `code`.
  */
 export function chordOf(e: KeyInput): string {
   const parts: string[] = [];
@@ -56,7 +60,7 @@ export function chordOf(e: KeyInput): string {
   if (e.altKey) parts.push('Alt');
   if (e.shiftKey) parts.push('Shift');
   if (e.metaKey) parts.push('Cmd');
-  parts.push(keyName(e.code));
+  parts.push(/^[a-z]$/i.test(e.key) ? e.key.toUpperCase() : keyName(e.code));
   return parts.join('+');
 }
 

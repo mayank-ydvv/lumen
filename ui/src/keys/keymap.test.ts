@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { chordOf, defaultKeymap, matchKey, type KeyInput } from './keymap';
 
 function key(code: string, mods: Partial<KeyInput> = {}): KeyInput {
-  return { code, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...mods };
+  const letter = /^Key([A-Z])$/.exec(code)?.[1]?.toLowerCase();
+  return {
+    key: letter ?? '',
+    code,
+    metaKey: false,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    ...mods,
+  };
 }
 
 const mac = defaultKeymap('macos');
@@ -14,6 +23,14 @@ describe('chordOf', () => {
     expect(chordOf(key('BracketRight', { metaKey: true, shiftKey: true }))).toBe('Shift+Cmd+]');
     expect(chordOf(key('ArrowLeft', { ctrlKey: true, altKey: true }))).toBe('Ctrl+Alt+Left');
     expect(chordOf(key('Digit3', { altKey: true }))).toBe('Alt+3');
+  });
+
+  it('binds letters by their label, so AZERTY Cmd+W is the W key', () => {
+    // On AZERTY the key labelled W sits where QWERTY has Z.
+    expect(chordOf(key('KeyZ', { key: 'w', metaKey: true }))).toBe('Cmd+W');
+    expect(chordOf(key('KeyW', { key: 'z', metaKey: true }))).toBe('Cmd+Z');
+    // macOS Alt turns letters into symbols; fall back to the physical key.
+    expect(chordOf(key('KeyD', { key: '∂', altKey: true, metaKey: true }))).toBe('Alt+Cmd+D');
   });
 });
 

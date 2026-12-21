@@ -37,7 +37,11 @@ Physical footprint (`footprint -p`) 12 s after launch, one idle zsh tab, release
 2. Start with the DOM renderer and switch to WebGL only under heavy output: ~140 MB idle, more code.
 3. Change the budget to "Lumen's own process < 80 MB" and track WebView memory separately.
 
-Recommendation: 3 now, with 2 tried in Phase 6. Windows (WebView2) idle memory is logged by CI (report only).
+Recommendation: 3 now, with 2 tried in Phase 6. Windows (WebView2) idle memory is logged by CI (report only). First reading (CI run 50743558632,
+debug build, `windows-latest`): **511 MB working set** in total. `lumen.exe` is 34 MB; the rest is six
+`msedgewebview2.exe` processes (109 + 110 + 87 + 37 + 19 + 9 MB). Working set counts pages that are shared
+between those processes, so it overstates the real cost; private bytes will be logged once there is a
+release build in CI (Phase 6). Either way, WebView2 alone is over the 80 MB budget.
 
 How measured: throughput with `cargo run --release -p lumen-pty --example cat_bench -- <file>`; batcher with
 `cargo bench -p lumen-pty`; memory with the steps above.

@@ -168,6 +168,29 @@ pub struct SavedSession {
 
 const SETTINGS_KEY: &str = "settings";
 
+/// Upper bound on scrollback lines per pane, so memory stays bounded whatever is stored.
+pub const MAX_SCROLLBACK: u32 = 100_000;
+
+impl Settings {
+    /// Brings every number into its valid range (NaN becomes the default).
+    #[must_use]
+    pub fn clamped(mut self) -> Self {
+        let d = Self::default();
+        let fit = |v: f32, lo: f32, hi: f32, fallback: f32| {
+            if v.is_nan() {
+                fallback
+            } else {
+                v.clamp(lo, hi)
+            }
+        };
+        self.font_size = fit(self.font_size, 6.0, 72.0, d.font_size);
+        self.line_height = fit(self.line_height, 0.8, 3.0, d.line_height);
+        self.opacity = fit(self.opacity, 0.5, 1.0, d.opacity);
+        self.scrollback = self.scrollback.min(MAX_SCROLLBACK);
+        self
+    }
+}
+
 /// Runs a storage call off the IPC thread.
 async fn blocking<T: Send + 'static>(
     store: &Arc<Store>,
@@ -190,7 +213,7 @@ async fn blocking<T: Send + 'static>(
 #[tauri::command]
 pub async fn settings_get(store: State<'_, Arc<Store>>) -> Result<Settings, IpcError> {
     blocking(&store, |s| match s.get::<Settings>(SETTINGS_KEY) {
-        Ok(found) => Ok(found.unwrap_or_default()),
+        Ok(found) => Ok(found.unwrap_or_default().clamped()),
         Err(StorageError::Json(_)) => Ok(Settings::default()),
         Err(e) => Err(e),
     })
@@ -206,7 +229,7 @@ pub async fn settings_set(
     store: State<'_, Arc<Store>>,
     settings: Settings,
 ) -> Result<(), IpcError> {
-    blocking(&store, move |s| s.put(SETTINGS_KEY, &settings)).await
+    blocking(&store, move |s| s.put(SETTINGS_KEY, &settings.clamped())).await
 }
 
 /// All profiles in the user's order.
@@ -315,6 +338,22 @@ mod tests {
         });
         store.put(SETTINGS_KEY, &settings).unwrap();
         assert_eq!(store.get::<Settings>(SETTINGS_KEY).unwrap(), Some(settings));
+    }
+
+    #[test]
+    fn settings_are_clamped_to_bounded_values() {
+        let wild = Settings {
+            font_size: f32::NAN,
+            line_height: 50.0,
+            opacity: 0.0,
+            scrollback: u32::MAX,
+            ..Settings::default()
+        }
+        .clamped();
+        assert!((wild.font_size - 13.5).abs() < f32::EPSILON);
+        assert!((wild.line_height - 3.0).abs() < f32::EPSILON);
+        assert!((wild.opacity - 0.5).abs() < f32::EPSILON);
+        assert_eq!(wild.scrollback, MAX_SCROLLBACK);
     }
 
     #[test]
