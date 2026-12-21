@@ -27,6 +27,7 @@
     "allow-session-clear",
     "allow-fonts-list",
     "allow-shells-list",
-    "allow-pty-cwd"
+    "allow-pty-cwd",
+    "allow-app-quit"
   ]
 }

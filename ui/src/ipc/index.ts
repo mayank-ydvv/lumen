@@ -1,6 +1,9 @@
 // The single IPC module on the UI side. Components import from here, never from bindings.ts.
 import {
   commands,
+  events,
+  type SavedPane_Deserialize,
+  type SavedSession_Serialize,
   type AppVersion,
   type EnvVar,
   type KeyBinding_Serialize,
@@ -76,3 +79,18 @@ export function errorMessage(err: unknown): string {
 export const listShells = (): Promise<ShellInfo[]> => commands.shellsList();
 export const loadProfiles = (): Promise<Profile[]> => commands.profilesGet();
 export const saveProfiles = (profiles: Profile[]): Promise<null> => commands.profilesSet(profiles);
+
+export type SavedPane = SavedPane_Deserialize;
+export type SavedSession = SavedSession_Serialize;
+
+export const loadSession = (): Promise<SavedSession | null> => commands.sessionLoad();
+export const storeSession = (layout: string, panes: SavedPane[]): Promise<null> =>
+  commands.sessionSave(layout, panes);
+export const clearSession = (): Promise<null> => commands.sessionClear();
+/** Quits the app (call after saving). */
+export const appQuit = (): Promise<void> => commands.appQuit();
+/** The user closed the window or quit: save, then call `appQuit`. */
+export const onQuitRequested = (cb: () => void): Promise<() => void> =>
+  events.quitRequested.listen(() => {
+    cb();
+  });

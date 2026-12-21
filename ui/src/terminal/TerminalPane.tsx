@@ -3,6 +3,7 @@ import '@xterm/xterm/css/xterm.css';
 import { paneLook, useProfiles } from '../store/profiles';
 import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
+import { openSessions, pendingRestores } from './registry';
 import { TerminalSession } from './session';
 
 function currentLook(profile: string | undefined) {
@@ -35,6 +36,7 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
     const { updatePane, closePane } = useTabs.getState();
     const launchProfile = useTabs.getState().panes[paneId]?.profile;
     const look = currentLook(launchProfile);
+    const restore = pendingRestores.get(paneId);
     void TerminalSession.open(
       el,
       look.theme,
@@ -52,19 +54,23 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
           else updatePane(paneId, { exitCode: code });
         },
       },
-      { profile: launchProfile ?? null },
+      { profile: launchProfile ?? null, cwd: restore?.cwd ?? null },
+      restore?.scrollback,
     ).then((s) => {
       if (cancelled) {
         s.dispose();
         return;
       }
+      pendingRestores.delete(paneId);
       session.current = s;
+      openSessions.set(paneId, s);
       const latest = currentLook(launchProfile); // settings may have changed while it opened
       s.setLook(latest.theme, latest.settings);
       if (isFocused(paneId)) s.focus();
     });
     return () => {
       cancelled = true;
+      openSessions.delete(paneId);
       session.current?.dispose();
       session.current = undefined;
     };

@@ -116,11 +116,14 @@ export const commands = {
 	 * Fails for an unknown pane.
 	 */
 	ptyCwd: (pane: number, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("pty_cwd", { pane }, options),
+	/** The UI has saved: quit now. */
+	appQuit: (options?: InvokeOptions) => __TAURI_INVOKE<void>("app_quit", undefined, options),
 };
 
 /** Events */
 export const events = {
 	ptyExited: makeEvent<PtyExited_Serialize, PtyExited_Deserialize>("pty-exited"),
+	quitRequested: makeEvent<QuitRequested, QuitRequested>("quit-requested"),
 };
 
 /** Built-in Tauri events */
@@ -289,6 +292,9 @@ export type PtyInput =
 { kind: "text"; data: string } | 
 /**  Raw bytes, e.g. legacy mouse reports from xterm's `onBinary`. */
 { kind: "bytes"; data: number[] };
+
+/**  Sent once when the user closes the window or quits: save now, then call `app_quit`. */
+export type QuitRequested = null;
 
 /**  A pane's state in a saved session. */
 export type SavedPane = SavedPane_Serialize | SavedPane_Deserialize;

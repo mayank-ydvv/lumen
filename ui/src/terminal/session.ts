@@ -1,4 +1,5 @@
 import { FitAddon } from '@xterm/addon-fit';
+import { SerializeAddon } from '@xterm/addon-serialize';
 import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
@@ -7,6 +8,7 @@ import {
   ackPane,
   binaryStringToBytes,
   killPane,
+  paneCwd,
   onPaneExit,
   resizePane,
   spawnPane,
@@ -52,6 +54,9 @@ export class TerminalSession {
   private readonly cleanups: (() => void)[] = [];
   private readonly term: Terminal;
   private readonly fit = new FitAddon();
+  private readonly serializer = new SerializeAddon();
+  /** Bumped on every output batch, so the session saver can skip unchanged panes. */
+  outputVersion = 0;
   private readonly grid = new GridSize();
   private readonly scheduler: WriteScheduler;
 
@@ -84,10 +89,12 @@ export class TerminalSession {
     settings: Settings,
     events: SessionEvents = {},
     launch: Launch = {},
+    restored?: string,
   ): Promise<TerminalSession> {
     await fontsReady(settings);
     const session = new TerminalSession(container, theme, settings, events, launch);
     session.mount();
+    if (restored) session.showRestored(restored);
     await session.start();
     return session;
   }
@@ -112,6 +119,22 @@ export class TerminalSession {
     this.term.focus();
   }
 
+  /** The last `lines` lines with their colours, as escape sequences (for session restore). */
+  serialize(lines: number): string {
+    return this.serializer.serialize({ scrollback: lines, excludeAltBuffer: true });
+  }
+
+  /** The shell's current folder, when the OS can tell. */
+  async cwd(): Promise<string | null> {
+    return this.pane === undefined ? null : paneCwd(this.pane).catch(() => null);
+  }
+
+  /** Writes saved output back, then a divider; the new shell's prompt follows below it. */
+  private showRestored(saved: string): void {
+    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    this.term.write(`${saved}\x1b[0m\r\n${DIM}── restored · ${time} ──${RESET}\r\n`);
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -124,6 +147,7 @@ export class TerminalSession {
   private mount(): void {
     const { term } = this;
     term.loadAddon(this.fit);
+    term.loadAddon(this.serializer);
     term.loadAddon(new Unicode11Addon());
     term.unicode.activeVersion = '11';
     term.open(this.container);
@@ -165,6 +189,7 @@ export class TerminalSession {
         term.cols,
         term.rows,
         (data) => {
+          this.outputVersion++;
           this.scheduler.push(data);
         },
         this.launch,

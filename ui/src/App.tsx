@@ -1,13 +1,14 @@
-import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect, useRef, useState } from 'react';
 import { TitleBar } from './chrome/TitleBar';
 import { applyTheme } from './design/applyTheme';
 import { matchKey, type Action } from './keys/keymap';
 import { PaneGrid } from './layout/PaneGrid';
+import { onQuitRequested } from './ipc';
+import { restoreSession, saveAndQuit, startAutosave } from './session/saver';
 import { SettingsDialog } from './settings/SettingsDialog';
 import { useAppStore } from './store/appStore';
 import { useProfiles } from './store/profiles';
-import { flushSettings, useSettings } from './store/settings';
+import { useSettings } from './store/settings';
 import { useTabs } from './store/tabs';
 import { useUi } from './store/ui';
 import { BenchOverlay } from './terminal/BenchOverlay';
@@ -71,7 +72,10 @@ function useShortcuts(): void {
   }, []);
 }
 
-/** Opens the first tab, and closes the window when the last tab closes. */
+/**
+ * Opens the first tab (unless a session was restored), saves as the workspace changes,
+ * and quits when the last tab closes. Closing the last tab on purpose forgets the session.
+ */
 function useTabLifecycle(): void {
   const count = useTabs((s) => s.tabs.length);
   const opened = useRef(false);
@@ -80,9 +84,20 @@ function useTabLifecycle(): void {
       opened.current = true;
       if (count === 0) useTabs.getState().add();
     } else if (count === 0) {
-      void flushSettings().finally(() => getCurrentWindow().close());
+      void saveAndQuit(); // with no tabs, saving clears the session
     }
   }, [count]);
+
+  useEffect(() => {
+    const stop = startAutosave();
+    const off = onQuitRequested(() => void saveAndQuit());
+    return () => {
+      stop();
+      void off.then((unlisten) => {
+        unlisten();
+      });
+    };
+  }, []);
 }
 
 function Workspace({ version }: { version: string }) {
@@ -128,11 +143,11 @@ export function App() {
   useEffect(() => {
     void loadVersion();
     // Terminals open with the saved look, so wait for it (a failed load means defaults).
-    void Promise.allSettled([useSettings.getState().load(), useProfiles.getState().load()]).then(
-      () => {
+    void Promise.allSettled([useSettings.getState().load(), useProfiles.getState().load()])
+      .then(() => restoreSession()) // needs the "restore session" setting
+      .finally(() => {
         setSettingsReady(true);
-      },
-    );
+      });
   }, [loadVersion]);
 
   if (version.status === 'ready' && settingsReady) return <Workspace version={version.version} />;

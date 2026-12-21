@@ -21,6 +21,7 @@ fn main() {
         "fonts_list",
         "shells_list",
         "pty_cwd",
+        "app_quit",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .unwrap_or_else(|err| panic!("tauri build step failed: {err:#}"));

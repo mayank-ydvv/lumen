@@ -10,8 +10,14 @@ vi.mock('./ipc/bindings', () => ({
     settingsGet: vi.fn(() => Promise.reject(new Error('no db'))),
     profilesGet: vi.fn(() => Promise.resolve([])),
   },
+  events: { quitRequested: { listen: () => Promise.resolve(() => undefined) } },
 }));
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ close: vi.fn() }) }));
+vi.mock('./session/saver', () => ({
+  restoreSession: () => Promise.resolve(false),
+  saveAndQuit: vi.fn(),
+  startAutosave: () => () => undefined,
+}));
 vi.mock('./terminal/TerminalPane', () => ({ TerminalPane: () => <div>terminal pane</div> }));
 const appVersion = vi.mocked(commands.appVersion);
 

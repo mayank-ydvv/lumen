@@ -128,6 +128,12 @@ export function installMockCore(): void {
           ];
         case 'pty_cwd':
           return '/Users/you/projects/lumen';
+        case 'app_quit':
+          // A browser tab can't quit; reloading plays "relaunch" for checking restore.
+          setTimeout(() => {
+            location.reload();
+          }, 50);
+          return null;
         default:
           return null; // resize, ack, window commands
       }

@@ -36,23 +36,36 @@ pub fn run() -> anyhow::Result<()> {
     let ipc = ipc::builder();
     let app = tauri::Builder::default()
         .manage(PtyManager::new())
+        .manage(ipc::lifecycle::QuitState::default())
         .invoke_handler(ipc.invoke_handler())
         .setup(move |app| {
             ipc.mount_events(app)?;
             app.manage(Arc::new(open_store(app)?));
             Ok(())
         })
-        .on_window_event(|window, event| {
-            // Closing the window must not leave shells running behind it.
-            if matches!(event, WindowEvent::Destroyed) {
-                window.state::<PtyManager>().kill_all();
+        .on_window_event(|window, event| match event {
+            // Give the UI a moment to save the session before the window goes.
+            WindowEvent::CloseRequested { api, .. } => {
+                if ipc::lifecycle::hold_for_save(window.app_handle()) {
+                    api.prevent_close();
+                }
             }
+            // Closing the window must not leave shells running behind it.
+            WindowEvent::Destroyed => window.state::<PtyManager>().kill_all(),
+            _ => {}
         })
         .build(tauri::generate_context!())?;
-    app.run(|app, event| {
-        if matches!(event, RunEvent::Exit) {
-            app.state::<PtyManager>().kill_all();
+    app.run(|app, event| match event {
+        // A user quit (Cmd+Q, menu, logout) has no code; app.exit(n) has one and goes through.
+        RunEvent::ExitRequested {
+            code: None, api, ..
+        } => {
+            if ipc::lifecycle::hold_for_save(app) {
+                api.prevent_exit();
+            }
         }
+        RunEvent::Exit => app.state::<PtyManager>().kill_all(),
+        _ => {}
     });
     Ok(())
 }

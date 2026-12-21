@@ -180,6 +180,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg(unix)] // `/bin/bash` is not an absolute path on Windows
     fn unix_lists_default_first_then_etc_shells_once_per_name() {
         let etc =
             "# comment\n/bin/bash\n/bin/zsh\n/usr/bin/zsh\n/opt/missing/fish\nrelative/sh\n\n";

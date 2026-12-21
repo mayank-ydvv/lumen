@@ -4,6 +4,7 @@
 //! by the `export_bindings` test. Bump [`IPC_SCHEMA`] on any breaking change.
 
 pub mod fonts;
+pub mod lifecycle;
 pub mod pty;
 pub mod settings;
 pub mod shells;
@@ -85,8 +86,9 @@ pub fn builder() -> Builder<tauri::Wry> {
             fonts::fonts_list,
             shells::shells_list,
             pty::pty_cwd,
+            lifecycle::app_quit,
         ])
-        .events(collect_events![pty::PtyExited])
+        .events(collect_events![pty::PtyExited, lifecycle::QuitRequested])
 }
 
 #[cfg(test)]
