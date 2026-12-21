@@ -74,6 +74,12 @@ export class WriteScheduler {
     }
   }
 
+  /** Writes what is queued now instead of at the next frame, so text written straight to the
+   * terminal afterwards (xterm keeps writes in order) lands after it. */
+  flushNow(): void {
+    this.flush();
+  }
+
   dispose(): void {
     this.disposed = true;
     this.chunks = [];

@@ -126,7 +126,7 @@ async function connectMock(pane: Pane, id: number, h: MockHost): Promise<void> {
   const key = `${h.host}:${String(h.port)}`;
   const fail = (why: string) => {
     send(pane, `\x1b[31m✖ ${why}\x1b[0m\r\n`);
-    setTimeout(() => void emit('pty-exited', { pane: id, code: 255 }), 50); // after the text, as the core does
+    void emit('pty-exited', { pane: id, code: 255 });
   };
   if (!(key in known)) {
     const a = await askUser(id, {

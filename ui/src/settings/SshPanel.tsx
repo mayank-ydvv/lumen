@@ -195,8 +195,13 @@ export function SshPanel() {
   };
 
   const connect = (host: SshHost) => {
-    useTabs.getState().add(sshProfile(host.id));
-    useUi.getState().setSettingsOpen(false);
+    void useSshHosts
+      .getState()
+      .flush()
+      .then(() => {
+        useTabs.getState().add(sshProfile(host.id));
+        useUi.getState().setSettingsOpen(false);
+      });
   };
 
   return (

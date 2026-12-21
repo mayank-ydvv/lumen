@@ -48,9 +48,18 @@ export function SshPromptDialog() {
       }));
       setTimeout(prune, ORPHAN_MS + 50);
     });
+    // A connection that ended (timed out, dropped, killed) no longer waits for its questions.
+    const unlistenExit = events.ptyExited.listen((event) => {
+      usePrompts.setState((s) => ({
+        queue: s.queue.filter((q) => q.prompt.pane !== event.payload.pane),
+      }));
+    });
     const unsubscribe = useTabs.subscribe(prune);
     return () => {
       unsubscribe();
+      void unlistenExit.then((f) => {
+        f();
+      });
       void unlisten.then((f) => {
         f();
       });
@@ -113,8 +122,10 @@ function PromptBody({ prompt, onReply }: { prompt: SshPrompt; onReply: (r: SshAn
           <div className="text-fg">{q.fingerprint}</div>
         </div>
         <div className="mt-5 flex justify-end gap-2">
+          {/* Cancel has focus: a stray Enter while the dialog appears must not trust a key. */}
           <button
             type="button"
+            autoFocus
             className={`${button} text-fg-muted hover:bg-hover hover:text-fg`}
             onClick={() => {
               onReply({ kind: 'no' });
@@ -124,7 +135,6 @@ function PromptBody({ prompt, onReply }: { prompt: SshPrompt; onReply: (r: SshAn
           </button>
           <button
             type="button"
-            autoFocus
             className={`${button} bg-accent text-canvas hover:opacity-90`}
             onClick={() => {
               onReply({ kind: 'yes' });

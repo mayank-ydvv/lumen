@@ -1,6 +1,6 @@
 import { ChevronDown, Server, Settings2, SquareTerminal, UserRound } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
-import { sshProfile } from '../ssh/hosts';
+import { hostProblem, sshProfile } from '../ssh/hosts';
 import { useProfiles } from '../store/profiles';
 import { useSshHosts } from '../store/sshHosts';
 import { useTabs } from '../store/tabs';
@@ -14,7 +14,8 @@ const heading = 'px-2 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-
 export function ShellMenu() {
   const profiles = useProfiles((s) => s.profiles);
   const shells = useProfiles((s) => s.shells);
-  const hosts = useSshHosts((s) => s.hosts);
+  const allHosts = useSshHosts((s) => s.hosts);
+  const hosts = allHosts.filter((h) => hostProblem(h) === undefined);
   const open = (id: string) => {
     useTabs.getState().add(id);
   };

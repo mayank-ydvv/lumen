@@ -99,6 +99,21 @@ describe('session saver', () => {
     expect(pendingRestores.has('stranger')).toBe(false);
   });
 
+  it('restores SSH panes disconnected, so nothing connects until Reconnect', async () => {
+    useTabs.getState().add('ssh:host-1');
+    const layout = JSON.stringify(snapshotLayout(useTabs.getState()));
+    useTabs.setState(empty);
+    load.mockResolvedValue({ savedAt: 1, layout, panes: [] });
+    expect(await restoreSession()).toBe(true);
+    const panes = Object.values(useTabs.getState().panes);
+    expect(panes.filter((p) => p.profile === 'ssh:host-1').map((p) => p.disconnected)).toEqual([
+      true,
+    ]);
+    expect(panes.filter((p) => p.profile !== 'ssh:host-1').every((p) => !p.disconnected)).toBe(
+      true,
+    );
+  });
+
   it('starts fresh when nothing usable is saved', async () => {
     load.mockResolvedValue({ savedAt: 1, layout: 'garbage', panes: [] });
     expect(await restoreSession()).toBe(false);

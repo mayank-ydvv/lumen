@@ -45,8 +45,8 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
     const restore = pendingRestores.get(paneId);
     // Restored SSH panes never reconnect on their own.
     const remote = sshHostId(launchProfile) !== undefined;
-    const waitForUser = remote && restore !== undefined;
-    if (waitForUser) updatePane(paneId, { disconnected: true });
+    const waitForUser =
+      remote && (restore !== undefined || useTabs.getState().panes[paneId]?.disconnected === true);
     void TerminalSession.open(
       el,
       look.theme,

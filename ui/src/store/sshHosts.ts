@@ -14,6 +14,8 @@ interface SshHostsStore {
   load: () => Promise<void>;
   /** Replaces the list now; saves shortly after, once every host is valid. */
   setHosts: (hosts: SshHost[]) => void;
+  /** Saves a pending change now (before connecting to a host just edited). */
+  flush: () => Promise<void>;
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -33,18 +35,20 @@ export const useSshHosts = create<SshHostsStore>()((set, get) => ({
   setHosts: (hosts) => {
     set({ hosts });
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      const current = get().hosts;
-      if (current.some((h) => hostProblem(h) !== undefined)) return;
-      commands
-        .sshHostsSet(current)
-        .then(() => {
-          set({ saveError: null });
-        })
-        .catch((err: unknown) => {
-          set({ saveError: errorMessage(err) });
-        });
-    }, SAVE_DELAY_MS);
+    saveTimer = setTimeout(() => void get().flush(), SAVE_DELAY_MS);
+  },
+  flush: async () => {
+    if (saveTimer === undefined) return;
+    clearTimeout(saveTimer);
+    saveTimer = undefined;
+    const current = get().hosts;
+    if (current.some((h) => hostProblem(h) !== undefined)) return;
+    try {
+      await commands.sshHostsSet(current);
+      set({ saveError: null });
+    } catch (err) {
+      set({ saveError: errorMessage(err) });
+    }
   },
 }));
 

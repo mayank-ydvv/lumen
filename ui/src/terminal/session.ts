@@ -350,6 +350,7 @@ export class TerminalSession {
       });
       const unlisten = await onPaneExit(pane, (code) => {
         this.ended = true;
+        this.scheduler.flushNow(); // the program's last output comes before the exit line
         term.write(
           `\r\n${DIM}[process exited with code ${code === null ? 'signal' : String(code)}]${RESET}\r\n`,
         );
@@ -379,7 +380,10 @@ export class TerminalSession {
       // The container may have changed size while the shell was starting.
       this.onContainerResize();
     } catch (err) {
-      term.write(`${RED}Could not start a shell: ${errorMessage(err)}${RESET}\r\n`);
+      const what = this.isRemote ? 'connect' : 'start a shell';
+      term.write(`${RED}Could not ${what}: ${errorMessage(err)}${RESET}\r\n`);
+      this.ended = true;
+      this.events.onExit?.(null); // keeps the pane, marked ended (SSH panes offer Reconnect)
     }
   }
 

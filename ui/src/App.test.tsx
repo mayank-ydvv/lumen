@@ -15,6 +15,7 @@ vi.mock('./ipc/bindings', () => ({
   events: {
     quitRequested: { listen: () => Promise.resolve(() => undefined) },
     sshPrompt: { listen: () => Promise.resolve(() => undefined) },
+    ptyExited: { listen: () => Promise.resolve(() => undefined) },
   },
 }));
 vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ close: vi.fn() }) }));

@@ -17,6 +17,7 @@ import { flushSettings, useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
 import { openSessions, pendingRestores } from '../terminal/registry';
 import { restoreLayout, snapshotLayout } from './layout';
+import { sshHostId } from '../ssh/hosts';
 
 /** Lines of output kept per pane. Bounded so the file and restore stay small. */
 export const RESTORE_LINES = 1000;
@@ -98,6 +99,10 @@ export async function restoreSession(
       if (pane.paneId in state.panes) {
         pendingRestores.set(pane.paneId, { scrollback: pane.scrollback, cwd: pane.cwd });
       }
+    }
+    // Restored SSH panes never reconnect on their own: they open disconnected.
+    for (const [id, info] of Object.entries(state.panes)) {
+      if (sshHostId(info.profile) !== undefined) state.panes[id] = { ...info, disconnected: true };
     }
     useTabs.setState(state);
     return true;

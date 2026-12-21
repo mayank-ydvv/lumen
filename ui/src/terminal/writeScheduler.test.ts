@@ -32,6 +32,15 @@ describe('WriteScheduler', () => {
     expect(text(writes[0]?.data ?? new Uint8Array())).toBe('abcdé');
   });
 
+  it('flushNow writes what is queued at once, and the pending frame then does nothing', () => {
+    const { scheduler, writes, runFrame } = setup();
+    scheduler.push(bytes('last words'));
+    scheduler.flushNow();
+    expect(writes.map((w) => text(w.data))).toEqual(['last words']);
+    runFrame();
+    expect(writes).toHaveLength(1);
+  });
+
   it('acks the byte count only after xterm has parsed the write', () => {
     const { scheduler, writes, ack, runFrame } = setup();
     scheduler.push(bytes('hello'));
