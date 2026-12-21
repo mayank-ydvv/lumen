@@ -2,7 +2,12 @@
 //! the batcher and flow control, with an instant "UI" that acks every batch.
 //!
 //! Usage: `cargo run --release -p lumen-pty --example cat_bench -- <file>`
-#![allow(missing_docs, clippy::unwrap_used, clippy::expect_used)]
+#![allow(
+    missing_docs,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::cast_precision_loss
+)]
 
 use lumen_pty::{OutputSink, PtyManager, ShellCommand, SpawnOptions};
 use std::sync::atomic::{AtomicUsize, Ordering};
