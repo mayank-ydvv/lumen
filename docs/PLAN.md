@@ -72,7 +72,7 @@ ui/src/{terminal,blocks,palette,learn,claude,settings,store,ipc}/   shell/ lesso
   `app_version → AppVersion { version, ipc_schema: 1 }`. Bindings are written to `ui/src/ipc/bindings.ts` and
   committed; a Rust test fails if they're stale. `App.tsx` shows "Lumen v0.1.0" over IPC, with loading and error
   states, plus a Vitest test.
-- **Config:** `tauri.conf.json` with id `dev.lumen.app`, a strict CSP and `devUrl` :1420. The capability file
+- **Config:** `tauri.conf.json` with id `dev.lumen.terminal` (renamed from `dev.lumen.app` in Phase 1A: Tauri warns on ids ending in `.app`), a strict CSP and `devUrl` :1420. The capability file
   allows only `core:default` + `app_version`.
 - **CI** (`.github/workflows/ci.yml`, matrix ubuntu/macos/windows): pnpm and node setup with cache, Rust from the
   toolchain file, rust-cache, Linux webkit2gtk-4.1 packages, then `pnpm install --frozen-lockfile`,
@@ -119,7 +119,8 @@ ui/src/{terminal,blocks,palette,learn,claude,settings,store,ipc}/   shell/ lesso
 
 ## Phase 1B: Tabs, panes, settings, restore
 - **Visual design first (requested 2026-12-21: "I don't want it to look like a basic terminal"):** before
-  building the 1B screens, design Lumen's look and get your OK on it: window chrome / custom title bar, tab bar,
+  building the 1B screens, design Lumen's look; you review it afterwards from screenshots in `docs/design/`
+  (you asked me not to wait for approval): window chrome / custom title bar, tab bar,
   pane dividers, colour system, typography, icons, empty and focus states. Later phases (blocks, palette, Learn,
   Claude panel) reuse this design system.
 - **Store (`ui/src/store/layout.ts` + pure `layout/tree.ts`):**

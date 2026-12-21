@@ -13,21 +13,31 @@ representative.
 | Key press → echo parsed (bench overlay, release build) | < 10 ms | p50 **8 ms** over 4 keystrokes (window in background: noisy) | ⚠️ re-measure frontmost |
 | Cold start → first prompt on screen | < 300 ms | first PTY output parsed **177 ms** after webview load (process start → webview load not yet measured) | ⚠️ partial |
 | Frame time while scrolling / during 100 MB `cat` | < 16 ms | **not measured**: WebKit pauses animation frames for a window that is not frontmost, and the window could not be kept in front without taking over your screen | ❓ see `docs/QUESTIONS.md` |
-| Idle memory, one tab | < 80 MB | **~225 MB** with WebGL (lumen 27 + WebKit WebContent 84 + GPU 108 + Networking 7, physical footprint); **~142 MB** with xterm's DOM renderer (30 + 47 + 59 + 6) | ❌ see below |
+| Idle memory, one tab | < 80 MB | **157–228 MB** with WebGL, **140–142 MB** with xterm's DOM renderer (window visible, 3 runs each; Lumen's own process 28–32 MB) | ❌ see below |
 
 ### Idle memory: the budget conflicts with the WebView architecture
 
-Lumen's own process uses 27–31 MB. The rest is WebKit's helper processes, which every Tauri app on macOS pays for.
-Even with GPU rendering off, the WebView floor is about 110 MB. Rule 6 in §10 says not to weaken a budget to
-make something work, so this is reported as a trade-off rather than hidden:
+Physical footprint (`footprint -p`) 12 s after launch, one idle zsh tab, release build, three runs per variant:
 
-1. Keep WebGL: fastest rendering, ~225 MB.
-2. Default to the DOM renderer when idle and switch to WebGL under heavy output: saves ~80 MB, more complex.
-3. Accept ~140–225 MB and change the budget to "Lumen's own process < 80 MB"; the WebView is measured separately.
+| Variant | Window | Total | lumen | WebKit GPU | WebKit WebContent | WebKit Networking |
+|---|---|---|---|---|---|---|
+| WebGL (shipped) | visible | 157, 159, 228 MB | 30–32 | 27, 27, 108 | 83–93 | 6–7 |
+| DOM renderer | visible | 140, 140, 142 MB | 30–31 | 59 | 45–46 | 6 |
+| WebGL | launched hidden (never drawn) | 99–106 MB | 28–29 | 14–16 | 51–54 | 6–7 |
+| DOM renderer | launched hidden | 74 MB | 28 | 10 | 30 | 6 |
 
-Recommendation: 3 now, with 2 tried in Phase 6. Windows (WebView2) idle memory is logged by CI (report only)
-starting with this phase.
+- Lumen's own Rust process stays around 30 MB. The rest is WebKit's helper processes, which every Tauri app on macOS
+  pays for.
+- WebGL's GPU process varies a lot between runs (27 vs 108 MB), so the WebGL-vs-DOM saving is between about 15 and
+  85 MB, not a fixed number.
+- Even a window that has never been drawn costs about 74 MB, so < 80 MB for a visible window isn't reachable with
+  a WebView UI. Rule 6 in §10 says not to weaken a budget quietly, so this is reported as a trade-off:
 
-How measured: `footprint -p <pid>` for the app and the WebKit processes it started, 10 s after launch with one
-idle zsh tab. Throughput: `cargo run --release -p lumen-pty --example cat_bench -- <file>`. Batcher:
-`cargo bench -p lumen-pty`.
+1. Keep WebGL: fastest rendering, ~160–230 MB.
+2. Start with the DOM renderer and switch to WebGL only under heavy output: ~140 MB idle, more code.
+3. Change the budget to "Lumen's own process < 80 MB" and track WebView memory separately.
+
+Recommendation: 3 now, with 2 tried in Phase 6. Windows (WebView2) idle memory is logged by CI (report only).
+
+How measured: throughput with `cargo run --release -p lumen-pty --example cat_bench -- <file>`; batcher with
+`cargo bench -p lumen-pty`; memory with the steps above.

@@ -4,8 +4,8 @@ An open-source, cross-platform desktop terminal (Windows, macOS, Linux) that is 
 experts, and has built-in support for Claude Code and other CLI tools. Built with Tauri 2, a Rust core and a
 React + TypeScript UI.
 
-> **Status:** Phase 0 (foundation). The app opens a window and talks to the Rust core over typed IPC; the
-> terminal itself arrives in Phase 1A. See [`docs/PLAN.md`](docs/PLAN.md) for the full roadmap.
+> **Status:** Phase 1A done: one working terminal pane (your real shell in a PTY, xterm.js with WebGL, colours,
+> Unicode/emoji, resize, Ctrl+C, clean shutdown). Tabs, splits, settings and the visual design come in Phase 1B. See [`docs/PLAN.md`](docs/PLAN.md) for the full roadmap.
 
 ## Prerequisites
 
@@ -76,6 +76,18 @@ Debug build without an installer:
 ```bash
 pnpm tauri build --debug --no-bundle
 ```
+
+## Benchmarks
+
+```bash
+node scripts/make-bench-file.mjs 100                                   # 100 MB test file in the temp dir
+cargo run --release -p lumen-pty --example cat_bench -- <that file>    # headless PTY throughput
+cargo bench -p lumen-pty                                               # batcher throughput (criterion)
+VITE_LUMEN_BENCH=1 pnpm tauri build --no-bundle                        # app with the frame-time overlay
+```
+
+Results and how they were measured: [`docs/perf.md`](docs/perf.md). Manual test steps per OS:
+[`docs/manual-tests.md`](docs/manual-tests.md).
 
 `cargo test` also regenerates the TypeScript IPC bindings in `ui/src/ipc/bindings.ts`. Commit that file when it
 changes, because CI fails on stale bindings.
