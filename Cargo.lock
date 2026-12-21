@@ -2714,6 +2714,11 @@ dependencies = [
 [[package]]
 name = "lumen-shell-integration"
 version = "0.1.0"
+dependencies = [
+ "criterion",
+ "serde",
+ "specta",
+]
 
 [[package]]
 name = "lumen-ssh"

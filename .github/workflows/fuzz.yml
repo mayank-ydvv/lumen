@@ -1,0 +1,34 @@
+name: Fuzz
+
+# Nightly, time-boxed fuzzing of parsers that read terminal output. Not on every push: it needs
+# the nightly toolchain and minutes of CPU. Run it by hand from the Actions tab too.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shell-integration-parser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Install nightly Rust and cargo-fuzz
+        run: |
+          rustup toolchain install nightly --profile minimal
+          cargo +nightly install cargo-fuzz --locked
+
+      - name: Fuzz the marker parser for 5 minutes
+        working-directory: crates/shell-integration/fuzz
+        run: cargo +nightly fuzz run parser -- -max_total_time=300
+
+      - name: Keep the crashing input
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: fuzz-artifacts
+          path: crates/shell-integration/fuzz/artifacts
