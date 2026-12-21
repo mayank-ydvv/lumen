@@ -1,11 +1,33 @@
-import { Columns2, Maximize2, Minimize2, Plus, Rows2, Settings2, X } from 'lucide-react';
+import {
+  Columns2,
+  Copy,
+  ExternalLink,
+  FolderInput,
+  FolderSearch,
+  Maximize2,
+  Minimize2,
+  Plus,
+  Rows2,
+  Settings2,
+  X,
+} from 'lucide-react';
 import { ContextMenu } from 'radix-ui';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { formatChord, type ActionId } from '../keys/keymap';
 import { OS } from '../platform';
 import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
 import { useUi } from '../store/ui';
+import {
+  cdHere,
+  cdHereCommand,
+  copyLink,
+  openLink,
+  REVEAL_LABEL,
+  revealLink,
+} from '../terminal/linkActions';
+import type { TermLink } from '../terminal/linkProvider';
+import { openSessions } from '../terminal/registry';
 
 function Item({
   icon,
@@ -16,12 +38,12 @@ function Item({
 }: {
   icon: ReactNode;
   label: string;
-  action: ActionId;
+  action?: ActionId;
   onSelect: () => void;
   danger?: boolean;
 }) {
   const keymap = useSettings((s) => s.keymap);
-  const chord = [...keymap].find(([, id]) => id === action)?.[0];
+  const chord = action && [...keymap].find(([, id]) => id === action)?.[0];
   return (
     <ContextMenu.Item
       onSelect={onSelect}
@@ -38,6 +60,53 @@ function Item({
   );
 }
 
+/** Actions for the link under the pointer when the menu opened. */
+function LinkItems({ paneId, link }: { paneId: string; link: TermLink }) {
+  const session = openSessions.get(paneId);
+  if (!session) return null;
+  const isProgram = link.kind === 'path' && link.info.kind === 'program';
+  const cd = cdHereCommand(session, link);
+  return (
+    <>
+      {!isProgram && (
+        <Item
+          icon={<ExternalLink size={14} />}
+          label={link.kind === 'url' ? 'Open link' : link.info.kind === 'dir' ? 'Open folder' : 'Open file'}
+          onSelect={() => {
+            openLink(session, link);
+          }}
+        />
+      )}
+      {link.kind === 'path' && (
+        <Item
+          icon={<FolderSearch size={14} />}
+          label={REVEAL_LABEL}
+          onSelect={() => {
+            revealLink(session, link);
+          }}
+        />
+      )}
+      {cd && (
+        <Item
+          icon={<FolderInput size={14} />}
+          label="cd here"
+          onSelect={() => {
+            cdHere(session, link);
+          }}
+        />
+      )}
+      <Item
+        icon={<Copy size={14} />}
+        label={link.kind === 'url' ? 'Copy link' : 'Copy path'}
+        onSelect={() => {
+          copyLink(link);
+        }}
+      />
+      <ContextMenu.Separator className="mx-1 my-1 h-px bg-line" />
+    </>
+  );
+}
+
 /** Right-click menu for a pane; acts on the focused pane (a right-click focuses it first). */
 export function PaneMenu({
   paneId,
@@ -51,11 +120,19 @@ export function PaneMenu({
   children: ReactNode;
 }) {
   const ws = useTabs.getState;
+  // Snapshot the hovered link as the menu opens: the pointer leaves it once the menu shows.
+  const [link, setLink] = useState<TermLink | null>(null);
   return (
-    <ContextMenu.Root>
+    <ContextMenu.Root
+      onOpenChange={(open) => {
+        const hovered = useUi.getState().hoveredLink;
+        setLink(open && hovered?.paneId === paneId ? hovered.link : null);
+      }}
+    >
       <ContextMenu.Trigger asChild>{children}</ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Content className="z-50 min-w-52 rounded-tab border border-line-strong bg-raised p-1 text-ui shadow-xl">
+          {link && <LinkItems paneId={paneId} link={link} />}
           <Item
             icon={<Columns2 size={14} />}
             label="Split right"

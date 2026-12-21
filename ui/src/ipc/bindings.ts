@@ -118,6 +118,36 @@ export const commands = {
 	ptyCwd: (pane: number, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("pty_cwd", { pane }, options),
 	/** The UI has saved: quit now. */
 	appQuit: (options?: InvokeOptions) => __TAURI_INVOKE<void>("app_quit", undefined, options),
+	/**
+	 * Opens a web link in the default browser. Only `http`/`https`.
+	 * 
+	 * # Errors
+	 * `bad_url`; `io` if no browser could be started.
+	 */
+	linkOpenUrl: (url: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("link_open_url", { url }, options),
+	/**
+	 * Which of `paths` (as printed in `pane`) exist locally. Called when the pointer rests on a
+	 * line, never on output. A slow disk answers "none" after 500 ms.
+	 * 
+	 * # Errors
+	 * `too_many` past [`MAX_PATHS`]; `unknown_pane`.
+	 */
+	pathsStat: (pane: number, paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<(PathInfo | null)[]>("paths_stat", { pane, paths }, options),
+	/**
+	 * Opens a path printed in `pane`: folders in the file manager, files in their default app,
+	 * programs and scripts only revealed (never run).
+	 * 
+	 * # Errors
+	 * `not_found`, `unknown_pane`, `io`.
+	 */
+	pathOpen: (pane: number, path: string, options?: InvokeOptions) => __TAURI_INVOKE<PathOpened>("path_open", { pane, path }, options),
+	/**
+	 * Shows a path printed in `pane` in Finder / Explorer (Linux: opens its folder).
+	 * 
+	 * # Errors
+	 * `not_found`, `unknown_pane`, `io`.
+	 */
+	pathReveal: (pane: number, path: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("path_reveal", { pane, path }, options),
 };
 
 /** Events */
@@ -223,6 +253,30 @@ export type KeymapPreset =
 "vscode" | 
 /**  iTerm2's bindings. */
 "iterm";
+
+/**  An existing local path found in terminal output. */
+export type PathInfo = {
+	/**  The absolute path. */
+	path: string,
+	/**  What it is. */
+	kind: PathKind,
+};
+
+/**  What a path points at. */
+export type PathKind = 
+/**  A file that opens in its default app. */
+"file" | 
+/**  A folder. */
+"dir" | 
+/**  A program, script or app bundle: clicking shows it in the file manager instead. */
+"program";
+
+/**  What [`path_open`] did. */
+export type PathOpened = 
+/**  Opened in its default app (folders in the file manager). */
+"opened" | 
+/**  A program: shown in the file manager rather than run. */
+"revealed";
 
 /**  How to start a shell: program, arguments, folder, environment and look. */
 export type Profile = Profile_Serialize | Profile_Deserialize;

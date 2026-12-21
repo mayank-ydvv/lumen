@@ -28,6 +28,10 @@
     "allow-fonts-list",
     "allow-shells-list",
     "allow-pty-cwd",
-    "allow-app-quit"
+    "allow-app-quit",
+    "allow-link-open-url",
+    "allow-paths-stat",
+    "allow-path-open",
+    "allow-path-reveal"
   ]
 }

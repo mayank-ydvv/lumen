@@ -22,6 +22,10 @@ fn main() {
         "shells_list",
         "pty_cwd",
         "app_quit",
+        "link_open_url",
+        "paths_stat",
+        "path_open",
+        "path_reveal",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .unwrap_or_else(|err| panic!("tauri build step failed: {err:#}"));

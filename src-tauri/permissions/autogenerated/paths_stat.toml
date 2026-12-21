@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-paths-stat"
+description = "Enables the paths_stat command without any pre-configured scope."
+commands.allow = ["paths_stat"]
+
+[[permission]]
+identifier = "deny-paths-stat"
+description = "Denies the paths_stat command without any pre-configured scope."
+commands.deny = ["paths_stat"]

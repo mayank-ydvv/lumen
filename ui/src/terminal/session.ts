@@ -17,6 +17,7 @@ import {
   type Launch,
 } from '../ipc/pty';
 import type { Theme } from '../themes/types';
+import { LinkProvider, type TermLink } from './linkProvider';
 import { findDecorations, type FindOptions, type FindResults } from './find';
 import { needsPasteWarning, sanitizePaste } from './paste';
 import { fontStack, lookOptions, RESIZE_DEBOUNCE_MS, terminalOptions } from './config';
@@ -37,6 +38,11 @@ export interface SessionEvents {
   onExit?: (code: number | null) => void;
   /** A paste would run several commands at once: ask, then call `paste` (or not). */
   onRiskyPaste?: (text: string) => void;
+  /** The pointer rests on a link / left it. */
+  onLinkHover?: (link: TermLink, event: MouseEvent) => void;
+  onLinkLeave?: () => void;
+  /** A link was clicked (the handler checks the modifier). */
+  onLinkActivate?: (link: TermLink, event: MouseEvent) => void;
 }
 
 /** Waits for the font so xterm measures the right cell size. */
@@ -67,6 +73,8 @@ export class TerminalSession {
   onFindResults: ((results: FindResults) => void) | undefined;
   /** Bumped on every output batch, so the session saver can skip unchanged panes. */
   outputVersion = 0;
+  /** The shell's program name (`zsh`, `pwsh`…), once it started. */
+  shellName = '';
   private readonly grid = new GridSize();
   private readonly scheduler: WriteScheduler;
 
@@ -129,6 +137,16 @@ export class TerminalSession {
 
   focus(): void {
     this.term.focus();
+  }
+
+  /** The core's id for this pane's PTY, once the shell started. */
+  get ptyPane(): number | undefined {
+    return this.pane;
+  }
+
+  /** Whether a full-screen program (vim, less, htop) owns the screen. */
+  inAltScreen(): boolean {
+    return this.term.buffer.active.type === 'alternate';
   }
 
   /** The last `lines` lines with their colours, as escape sequences (for session restore). */
@@ -234,6 +252,16 @@ export class TerminalSession {
       else this.paste(clean);
     };
     this.container.addEventListener('paste', onPaste, { capture: true });
+    const links = term.registerLinkProvider(
+      new LinkProvider(term, () => this.pane, {
+        activate: (link, event) => this.events.onLinkActivate?.(link, event),
+        hover: (link, event) => this.events.onLinkHover?.(link, event),
+        leave: () => this.events.onLinkLeave?.(),
+      }),
+    );
+    this.cleanups.push(() => {
+      links.dispose();
+    });
     this.cleanups.push(() => {
       this.container.removeEventListener('paste', onPaste, { capture: true });
     });
@@ -270,6 +298,7 @@ export class TerminalSession {
       }
       this.pane = pane;
       this.flushPendingAck();
+      this.shellName = shell;
       this.events.onStart?.(shell);
       const unlisten = await onPaneExit(pane, (code) => {
         term.write(

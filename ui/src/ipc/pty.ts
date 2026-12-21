@@ -1,6 +1,13 @@
 // Terminal-pane IPC. Hides the channel plumbing from components.
 import { Channel } from '@tauri-apps/api/core';
-import { commands, events, type PtyInput, type SpawnedPane } from './bindings';
+import {
+  commands,
+  events,
+  type PathInfo,
+  type PathOpened,
+  type PtyInput,
+  type SpawnedPane,
+} from './bindings';
 
 export type { PtyInput, SpawnedPane };
 
@@ -73,4 +80,24 @@ export async function onPaneExit(
 /** Turns an xterm `onBinary` string (one char per byte) into bytes. */
 export function binaryStringToBytes(data: string): number[] {
   return Array.from(data, (ch) => ch.charCodeAt(0) & 0xff);
+}
+
+/** Which of `paths` (as printed in `pane`) exist locally; `null` for the rest. At most 32. */
+export async function statPaths(pane: number, paths: string[]): Promise<(PathInfo | null)[]> {
+  return commands.pathsStat(pane, paths);
+}
+
+/** Opens an http(s) link in the default browser; the core refuses anything else. */
+export async function openUrl(url: string): Promise<void> {
+  await commands.linkOpenUrl(url);
+}
+
+/** Opens a path printed in `pane`; programs are revealed, never run. */
+export async function openPath(pane: number, path: string): Promise<PathOpened> {
+  return commands.pathOpen(pane, path);
+}
+
+/** Shows a path printed in `pane` in Finder / Explorer. */
+export async function revealPath(pane: number, path: string): Promise<void> {
+  await commands.pathReveal(pane, path);
 }

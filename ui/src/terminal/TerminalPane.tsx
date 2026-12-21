@@ -4,6 +4,7 @@ import { paneLook, useProfiles } from '../store/profiles';
 import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
 import { useUi } from '../store/ui';
+import { hasLinkModifier, openLink } from './linkActions';
 import { openSessions, pendingRestores } from './registry';
 import { TerminalSession } from './session';
 
@@ -56,6 +57,17 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
         },
         onRiskyPaste: (text) => {
           useUi.getState().setPendingPaste({ paneId, text });
+        },
+        onLinkHover: (link, event) => {
+          useUi.getState().setHoveredLink({ paneId, link, x: event.clientX, y: event.clientY });
+        },
+        onLinkLeave: () => {
+          const ui = useUi.getState();
+          if (ui.hoveredLink?.paneId === paneId) ui.setHoveredLink(null);
+        },
+        onLinkActivate: (link, event) => {
+          const s = openSessions.get(paneId);
+          if (s && hasLinkModifier(event)) openLink(s, link);
         },
       },
       { profile: launchProfile ?? null, cwd: restore?.cwd ?? null },

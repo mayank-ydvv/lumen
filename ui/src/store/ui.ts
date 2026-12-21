@@ -1,3 +1,4 @@
+import type { TermLink } from '../terminal/linkProvider';
 import { create } from 'zustand';
 
 /** Transient UI state that is never saved. */
@@ -22,6 +23,17 @@ interface UiStore {
   /** A multi-line paste waiting for the user's choice. */
   pendingPaste: { paneId: string; text: string } | null;
   setPendingPaste: (paste: { paneId: string; text: string } | null) => void;
+  /** The link under the pointer, for the hint and the right-click menu. */
+  hoveredLink: HoveredLink | null;
+  setHoveredLink: (link: HoveredLink | null) => void;
+}
+
+export interface HoveredLink {
+  paneId: string;
+  link: TermLink;
+  /** Pointer position in the window. */
+  x: number;
+  y: number;
 }
 
 export const useUi = create<UiStore>()((set) => ({
@@ -30,6 +42,10 @@ export const useUi = create<UiStore>()((set) => ({
   recordingKeys: false,
   findPane: null,
   pendingPaste: null,
+  hoveredLink: null,
+  setHoveredLink: (hoveredLink) => {
+    set({ hoveredLink });
+  },
   setPendingPaste: (pendingPaste) => {
     set({ pendingPaste });
   },

@@ -13,6 +13,8 @@ const RESPONSES: Record<string, string> = {
   ls: '\x1b[1;34mcrates\x1b[0m  \x1b[1;34mdocs\x1b[0m  \x1b[1;34mui\x1b[0m  Cargo.toml  README.md  \x1b[32mbuild.sh\x1b[0m',
   'git status':
     'On branch \x1b[1mmain\x1b[0m\r\nChanges not staged for commit:\r\n\t\x1b[31mmodified:   ui/src/App.tsx\x1b[0m\r\n\t\x1b[31mmodified:   ui/src/chrome/TabStrip.tsx\x1b[0m',
+  'pnpm lint':
+    '\x1b[4msrc/terminal/links.ts\x1b[0m\r\n  \x1b[2m42:7\x1b[0m  \x1b[31merror\x1b[0m  Unexpected any  no-explicit-any\r\n\r\nsrc/App.tsx:12:3 warning, see ./docs/manual-tests.md and ./build.sh\r\nRule docs: https://typescript-eslint.io/rules/no-explicit-any/',
   'git log':
     '\x1b[33m* 2652cd8\x1b[0m test(pty): answer ConPTY cursor query\r\n\x1b[33m* 0893810\x1b[0m docs: Phase 1A wrap-up\r\n\x1b[33m* 6b52b9e\x1b[0m fix(ui): keep output flowing',
 };
@@ -128,6 +130,23 @@ export function installMockCore(): void {
           ];
         case 'pty_cwd':
           return '/Users/you/projects/lumen';
+        case 'paths_stat':
+          // Pretend files exist under the project, so links can be designed in a browser.
+          return (a.paths as string[]).map((p) => {
+            if (/\.(sh|app)$/.test(p)) return { path: `/Users/you/projects/lumen/${p.replace(/^\.\//, '')}`, kind: 'program' };
+            if (/(^|\/)(src|docs|ui)(\/|$)|\.(md|rs|ts|tsx|json)$/.test(p)) {
+              const abs = p.startsWith('/') ? p : `/Users/you/projects/lumen/${p.replace(/^\.\//, '')}`;
+              return { path: abs, kind: /\.\w+$/.test(p) ? 'file' : 'dir' };
+            }
+            return null;
+          });
+        case 'link_open_url':
+        case 'path_reveal':
+          console.info('[mock]', cmd, a);
+          return null;
+        case 'path_open':
+          console.info('[mock]', cmd, a);
+          return 'opened';
         case 'app_quit':
           // A browser tab can't quit; reloading plays "relaunch" for checking restore.
           setTimeout(() => {

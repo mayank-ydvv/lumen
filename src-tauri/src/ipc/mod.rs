@@ -5,6 +5,7 @@
 
 pub mod fonts;
 pub mod lifecycle;
+pub mod links;
 pub mod pty;
 pub mod settings;
 pub mod shells;
@@ -87,6 +88,10 @@ pub fn builder() -> Builder<tauri::Wry> {
             shells::shells_list,
             pty::pty_cwd,
             lifecycle::app_quit,
+            links::link_open_url,
+            links::paths_stat,
+            links::path_open,
+            links::path_reveal,
         ])
         .events(collect_events![pty::PtyExited, lifecycle::QuitRequested])
 }

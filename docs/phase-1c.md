@@ -48,3 +48,12 @@ decided silently.
 ## Budgets
 Re-run `coldstart.sh` and the installer size after each step that adds a dependency. Cold start is already over
 budget (`docs/perf.md`), so new addons load on first use, not at startup.
+
+## Running notes (for the 1C decisions-log entry)
+- Links: one custom xterm link provider for URLs and paths (no `@xterm/addon-web-links`). Rust deps `open`
+  5.4.5 (MIT, opens with the system handler: ShellExecuteW / `open` / xdg-open; small, active, used by
+  tauri-plugin-opener), `url` 2.5.9 and `tokio` 1.54.2 (`time`) — both already in the tree via Tauri, so
+  no size change. Programs (exec bit or a run-on-open extension, `.app` bundles) are revealed, never
+  opened. "cd here" types the command without Enter: without shell integration Lumen can't know whether
+  the prompt is empty, and `rm -rf ` + `cd …` must never run. A mapped network drive letter (Windows `Z:`)
+  isn't detected as network; only UNC spellings are refused.

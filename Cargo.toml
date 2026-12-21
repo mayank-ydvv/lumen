@@ -11,6 +11,7 @@ publish = false
 [workspace.dependencies]
 anyhow = "=1.0.105"
 criterion = { version = "=0.8.2", default-features = false }
+open = "=5.4.5"
 nix = { version = "=0.28.0", default-features = false, features = ["signal", "user", "process"] }
 fontdb = "=0.24.0"
 portable-pty = "=0.9.0"
@@ -23,6 +24,8 @@ tauri = { version = "=2.13.1", features = [] }
 tauri-build = { version = "=2.8.1", features = [] }
 tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
 thiserror = "=2.0.21"
+tokio = { version = "=1.54.2", features = ["time"] }
+url = "=2.5.9"
 
 [workspace.lints.rust]
 missing_docs = "deny"

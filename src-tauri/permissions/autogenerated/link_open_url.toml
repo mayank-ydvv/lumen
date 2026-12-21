@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-link-open-url"
+description = "Enables the link_open_url command without any pre-configured scope."
+commands.allow = ["link_open_url"]
+
+[[permission]]
+identifier = "deny-link-open-url"
+description = "Denies the link_open_url command without any pre-configured scope."
+commands.deny = ["link_open_url"]

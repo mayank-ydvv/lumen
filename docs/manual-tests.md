@@ -64,3 +64,15 @@ Build and start: `pnpm tauri dev` (or a release build: `pnpm tauri build --no-bu
 4. "Paste 3 lines": they run as normal.
 5. Inside vim (alt screen), or a shell with bracketed paste on (zsh/bash 5.1+ default), no dialog appears.
 6. A single line, or text ending in one newline, never asks.
+
+### Clickable URLs and paths
+1. `echo https://example.com/a.` — hovering underlines the URL (without the final dot) and shows a hint;
+   Cmd-click (Ctrl-click) opens the browser; a plain click only places the cursor/selects.
+2. `ls -d ~/Desktop ./README.md src/` and an error like `src/main.rs:12:5` — existing paths underline,
+   missing ones don't. Cmd-click a file opens it in its default app; a folder opens in Finder/Explorer.
+3. `touch /tmp/x.sh && chmod +x /tmp/x.sh && echo /tmp/x.sh` — the hint says it will be shown, and
+   Cmd-click reveals it in Finder/Explorer; it never runs.
+4. Right-click a path: Open / Show in Finder / cd here / Copy path. "cd here" types `cd -- '…'` at the
+   prompt **without pressing Enter**. Try a folder with a `'` or `$(…)` in its name: it stays literal.
+5. In vim or less, right-click a path: no "cd here".
+6. Windows: a path like `\\server\share\x` is never underlined (no network lookup happens).

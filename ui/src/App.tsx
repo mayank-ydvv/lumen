@@ -3,6 +3,7 @@ import { TitleBar } from './chrome/TitleBar';
 import { applyTheme } from './design/applyTheme';
 import { matchKey } from './keys/keymap';
 import { runAction } from './palette/registry';
+import { LinkHint } from './terminal/LinkHint';
 import { PasteDialog } from './terminal/PasteDialog';
 import { PaneGrid } from './layout/PaneGrid';
 import { loadSession, onQuitRequested } from './ipc';
@@ -90,6 +91,7 @@ function Workspace({ version }: { version: string }) {
       </main>
       <SettingsHost />
       <PasteDialog />
+      <LinkHint />
       <BenchOverlay />
     </div>
   );

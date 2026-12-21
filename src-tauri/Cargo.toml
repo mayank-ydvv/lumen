@@ -17,11 +17,14 @@ anyhow.workspace = true
 fontdb.workspace = true
 lumen-pty = { path = "../crates/pty" }
 lumen-storage = { path = "../crates/storage" }
+open.workspace = true
 serde.workspace = true
 specta.workspace = true
 specta-typescript.workspace = true
 tauri.workspace = true
 tauri-specta.workspace = true
+tokio.workspace = true
+url.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
