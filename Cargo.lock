@@ -1762,7 +1762,9 @@ name = "lumen"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "lumen-pty",
  "serde",
+ "serde_json",
  "specta",
  "specta-typescript",
  "tauri",

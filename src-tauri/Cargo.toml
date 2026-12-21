@@ -14,11 +14,15 @@ tauri-build.workspace = true
 
 [dependencies]
 anyhow.workspace = true
+lumen-pty = { path = "../crates/pty" }
 serde.workspace = true
 specta.workspace = true
 specta-typescript.workspace = true
 tauri.workspace = true
 tauri-specta.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
 
 [lints]
 workspace = true

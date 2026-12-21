@@ -8,6 +8,47 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	/** Returns the app version and the IPC contract version. */
 	appVersion: (options?: InvokeOptions) => __TAURI_INVOKE<AppVersion>("app_version", undefined, options),
+	/**
+	 * Starts the user's default shell in a new pane. Output arrives on the request's
+	 * channel as raw bytes; returns the pane id.
+	 * 
+	 * # Errors
+	 * Fails if a PTY cannot be opened or the shell cannot start.
+	 */
+	ptySpawn: (request: SpawnRequest, options?: InvokeOptions) => __TAURI_INVOKE<number>("pty_spawn", { request }, options),
+	/**
+	 * Sends keystrokes, pastes or raw bytes to a pane.
+	 * 
+	 * # Errors
+	 * Fails for an unknown pane or a closed PTY.
+	 */
+	ptyWrite: (pane: number, input: PtyInput, options?: InvokeOptions) => __TAURI_INVOKE<null>("pty_write", { pane, input }, options),
+	/**
+	 * Resizes a pane to `cols` × `rows` cells.
+	 * 
+	 * # Errors
+	 * Fails for an unknown pane or if the OS rejects the size.
+	 */
+	ptyResize: (pane: number, cols: number, rows: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("pty_resize", { pane, cols, rows }, options),
+	/**
+	 * Tells the core that the UI has rendered `bytes` of a pane's output (flow control).
+	 * 
+	 * # Errors
+	 * Fails for an unknown pane.
+	 */
+	ptyAck: (pane: number, bytes: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("pty_ack", { pane, bytes }, options),
+	/**
+	 * Closes a pane and ends its process group.
+	 * 
+	 * # Errors
+	 * Fails for an unknown pane.
+	 */
+	ptyKill: (pane: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("pty_kill", { pane }, options),
+};
+
+/** Events */
+export const events = {
+	ptyExited: makeEvent<PtyExited_Serialize, PtyExited_Deserialize>("pty-exited"),
 };
 
 /** Built-in Tauri events */
@@ -53,6 +94,50 @@ export type AppVersion = {
 	version: string,
 	/**  The IPC contract version the core speaks. */
 	ipcSchema: number,
+};
+
+/**  Error returned by any command: a stable machine-readable `code` plus a message. */
+export type IpcError = {
+	/**  Stable identifier, e.g. `unknown_pane`. */
+	code: string,
+	/**  Human-readable explanation. */
+	message: string,
+};
+
+/**  Emitted when a pane's process exits. */
+export type PtyExited = PtyExited_Serialize | PtyExited_Deserialize;
+
+/**  Emitted when a pane's process exits. */
+export type PtyExited_Deserialize = {
+	/**  The pane whose process exited. */
+	pane: number,
+	/**  Exit code; `null` when the process was ended by a signal. */
+	code?: number | null,
+};
+
+/**  Emitted when a pane's process exits. */
+export type PtyExited_Serialize = {
+	/**  The pane whose process exited. */
+	pane: number,
+	/**  Exit code; `null` when the process was ended by a signal. */
+	code: number | null,
+};
+
+/**  Input for a pane. */
+export type PtyInput = 
+/**  Text typed or pasted (sent as UTF-8). */
+{ kind: "text"; data: string } | 
+/**  Raw bytes, e.g. legacy mouse reports from xterm's `onBinary`. */
+{ kind: "bytes"; data: number[] };
+
+/**  Request of [`pty_spawn`]. */
+export type SpawnRequest = {
+	/**  Width in character cells. */
+	cols: number,
+	/**  Height in character cells. */
+	rows: number,
+	/**  Id of the `Channel` that receives raw output bytes (`channel.toJSON()`). */
+	output: string,
 };
 
 /* Tauri Specta runtime */

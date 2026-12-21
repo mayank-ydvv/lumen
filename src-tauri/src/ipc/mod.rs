@@ -3,15 +3,43 @@
 //! TypeScript bindings are generated from these types into `ui/src/ipc/bindings.ts`
 //! by the `export_bindings` test. Bump [`IPC_SCHEMA`] on any breaking change.
 
+pub mod pty;
+
 use serde::Serialize;
 use specta::Type;
-use tauri_specta::{Builder, collect_commands};
+use tauri_specta::{Builder, collect_commands, collect_events};
 
 /// Version of the IPC contract. The UI refuses to run against a different version.
 pub const IPC_SCHEMA: u32 = 1;
 
 /// Path of the generated TypeScript bindings, relative to `src-tauri/`.
 pub const BINDINGS_PATH: &str = "../ui/src/ipc/bindings.ts";
+
+/// Error returned by any command: a stable machine-readable `code` plus a message.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct IpcError {
+    /// Stable identifier, e.g. `unknown_pane`.
+    pub code: String,
+    /// Human-readable explanation.
+    pub message: String,
+}
+
+impl From<lumen_pty::PtyError> for IpcError {
+    fn from(err: lumen_pty::PtyError) -> Self {
+        use lumen_pty::PtyError as E;
+        let code = match &err {
+            E::Open(_) => "pty_open",
+            E::Spawn { .. } => "pty_spawn",
+            E::Resize(_) => "pty_resize",
+            E::UnknownPane(_) => "unknown_pane",
+            E::Io(_) => "pty_io",
+        };
+        Self {
+            code: code.to_owned(),
+            message: err.to_string(),
+        }
+    }
+}
 
 /// Response of [`app_version`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
@@ -36,7 +64,16 @@ pub fn app_version() -> AppVersion {
 /// Collects every IPC command and event into one typed builder.
 #[must_use]
 pub fn builder() -> Builder<tauri::Wry> {
-    Builder::<tauri::Wry>::new().commands(collect_commands![app_version])
+    Builder::<tauri::Wry>::new()
+        .commands(collect_commands![
+            app_version,
+            pty::pty_spawn,
+            pty::pty_write,
+            pty::pty_resize,
+            pty::pty_ack,
+            pty::pty_kill,
+        ])
+        .events(collect_events![pty::PtyExited])
 }
 
 #[cfg(test)]

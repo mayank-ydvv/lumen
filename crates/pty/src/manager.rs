@@ -27,13 +27,18 @@ impl PtyManager {
         Self::default()
     }
 
-    /// Starts a new pane and returns its id.
+    /// Starts a new pane and returns its id. `make_sink` receives the new pane's id and
+    /// returns where its output and exit go.
     ///
     /// # Errors
     /// See [`PtySession::spawn`].
-    pub fn spawn(&self, opts: &SpawnOptions, sink: Arc<dyn OutputSink>) -> Result<PaneId> {
+    pub fn spawn(
+        &self,
+        opts: &SpawnOptions,
+        make_sink: impl FnOnce(PaneId) -> Arc<dyn OutputSink>,
+    ) -> Result<PaneId> {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed) + 1;
-        let session = PtySession::spawn(id, opts, sink)?;
+        let session = PtySession::spawn(id, opts, make_sink(id))?;
         self.map().insert(id, Arc::new(session));
         Ok(id)
     }

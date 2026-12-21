@@ -71,7 +71,7 @@ fn runs_a_command_and_reports_output_and_exit_code() {
 
     let manager = PtyManager::new();
     let (sink, exit) = sink();
-    manager.spawn(&opts(cmd), sink.clone()).unwrap();
+    manager.spawn(&opts(cmd), |_| sink.clone()).unwrap();
     let code = exit.recv_timeout(Duration::from_secs(10)).unwrap();
     assert!(
         text(&sink).contains("hello-lumen"),
@@ -90,7 +90,7 @@ fn passes_exit_codes_through() {
 
     let manager = PtyManager::new();
     let (sink, exit) = sink();
-    manager.spawn(&opts(cmd), sink).unwrap();
+    manager.spawn(&opts(cmd), |_| sink).unwrap();
     assert_eq!(exit.recv_timeout(Duration::from_secs(10)).unwrap(), Some(3));
 }
 
@@ -105,7 +105,7 @@ fn input_reaches_the_child() {
 
     let manager = PtyManager::new();
     let (sink, exit) = sink();
-    let id = manager.spawn(&opts(cmd), sink.clone()).unwrap();
+    let id = manager.spawn(&opts(cmd), |_| sink.clone()).unwrap();
     manager.write(id, b"ping\r").unwrap();
     exit.recv_timeout(Duration::from_secs(10)).unwrap();
     assert!(
@@ -121,7 +121,7 @@ fn resize_is_seen_by_the_child() {
     let manager = PtyManager::new();
     let (sink, exit) = sink();
     let id = manager
-        .spawn(&opts(sh("sleep 0.5; stty size")), sink.clone())
+        .spawn(&opts(sh("sleep 0.5; stty size")), |_| sink.clone())
         .unwrap();
     manager.resize(id, 100, 30).unwrap();
     exit.recv_timeout(Duration::from_secs(10)).unwrap();
@@ -140,7 +140,7 @@ fn kill_ends_a_long_running_child() {
 
     let manager = PtyManager::new();
     let (sink, exit) = sink();
-    let id = manager.spawn(&opts(cmd), sink).unwrap();
+    let id = manager.spawn(&opts(cmd), |_| sink).unwrap();
     std::thread::sleep(Duration::from_millis(300));
     manager.kill(id).unwrap();
     assert!(exit.recv_timeout(Duration::from_secs(5)).is_ok());
@@ -156,7 +156,7 @@ fn kill_all_also_ends_background_grandchildren() {
     let manager = PtyManager::new();
     let (sink, _exit) = sink();
     manager
-        .spawn(&opts(sh("sleep 30 & echo pid=$!; wait")), sink.clone())
+        .spawn(&opts(sh("sleep 30 & echo pid=$!; wait")), |_| sink.clone())
         .unwrap();
     assert!(wait_for_text(&sink, "pid=", Duration::from_secs(5)));
     std::thread::sleep(Duration::from_millis(100));

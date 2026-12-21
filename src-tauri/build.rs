@@ -4,7 +4,14 @@
 //! a command is callable from the UI only if `capabilities/` grants it.
 
 fn main() {
-    let manifest = tauri_build::AppManifest::new().commands(&["app_version"]);
+    let manifest = tauri_build::AppManifest::new().commands(&[
+        "app_version",
+        "pty_spawn",
+        "pty_write",
+        "pty_resize",
+        "pty_ack",
+        "pty_kill",
+    ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .unwrap_or_else(|err| panic!("tauri build step failed: {err:#}"));
 }
