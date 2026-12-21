@@ -47,3 +47,12 @@ All easy to change; say the word.
   Levers are in `docs/perf.md`; I plan to profile and fix it in the Phase 6 perf pass rather than now. Tell me if
   you'd rather I stop and do it first.
 - **Look:** the design in `docs/design/` (dark chrome, warm amber accent, JetBrains Mono). Tell me what to change.
+
+## 7. Phase 1C choices to confirm (made while you were away)
+- **Clicking links needs Cmd (Ctrl on Windows/Linux)**, like iTerm2 and Windows Terminal, so a plain click
+  still selects text. A hint by the pointer says so. Want plain clicks to open links instead?
+- **Programs and scripts never open from a click** — they're shown in Finder/Explorer instead. OK?
+- **"cd here" types the command but doesn't press Enter**, because Lumen can't yet tell whether you had
+  something half-typed at the prompt. Once shell integration lands (Phase 2) it could run straight away
+  when the prompt is empty — want that?
+- **Broadcast input shortcut:** ⌥⌘I on macOS (iTerm2's), Ctrl+Shift+B on Windows/Linux.
