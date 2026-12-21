@@ -12,6 +12,13 @@ concurrency:
 permissions:
   contents: read
 
+# CI never debugs a binary: no debug info and no incremental cache keeps target/ small
+# enough for the runners' disks (Ubuntu ran out at ~14 GB).
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+
 jobs:
   check:
     name: ${{ matrix.os }}
@@ -34,6 +41,10 @@ jobs:
         run: rustup toolchain install
 
       - uses: Swatinem/rust-cache@v2.9.3
+
+      - name: Free disk space on Linux (unused preinstalled SDKs)
+        if: runner.os == 'Linux'
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
 
       - name: Install Linux system libraries
         if: runner.os == 'Linux'
