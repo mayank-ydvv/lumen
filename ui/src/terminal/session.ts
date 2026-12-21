@@ -3,7 +3,7 @@ import { SerializeAddon } from '@xterm/addon-serialize';
 import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal } from '@xterm/xterm';
-import { errorMessage, type Settings } from '../ipc';
+import { errorMessage, hasErrorCode, type Settings } from '../ipc';
 import {
   ackPane,
   binaryStringToBytes,
@@ -121,7 +121,12 @@ export class TerminalSession {
 
   /** The last `lines` lines with their colours, as escape sequences (for session restore). */
   serialize(lines: number): string {
-    return this.serializer.serialize({ scrollback: lines, excludeAltBuffer: true });
+    // Modes (mouse reporting, app cursor keys…) belong to the old program, not the new shell.
+    return this.serializer.serialize({
+      scrollback: lines,
+      excludeAltBuffer: true,
+      excludeModes: true,
+    });
   }
 
   /** The shell's current folder, when the OS can tell. */
@@ -185,15 +190,7 @@ export class TerminalSession {
   private async start(): Promise<void> {
     const { term } = this;
     try {
-      const { pane, shell } = await spawnPane(
-        term.cols,
-        term.rows,
-        (data) => {
-          this.outputVersion++;
-          this.scheduler.push(data);
-        },
-        this.launch,
-      );
+      const { pane, shell } = await this.spawn();
       if (this.disposed) {
         void killPane(pane).catch(() => undefined);
         return;
@@ -229,6 +226,23 @@ export class TerminalSession {
       this.onContainerResize();
     } catch (err) {
       term.write(`${RED}Could not start a shell: ${errorMessage(err)}${RESET}\r\n`);
+    }
+  }
+
+  /** Spawns with the pane's profile; if that profile or shell is gone (deleted, uninstalled),
+   * says so and starts the default shell in the same folder instead of leaving a dead pane. */
+  private async spawn(): Promise<Awaited<ReturnType<typeof spawnPane>>> {
+    const { term } = this;
+    const onOutput = (data: Uint8Array) => {
+      this.outputVersion++;
+      this.scheduler.push(data);
+    };
+    try {
+      return await spawnPane(term.cols, term.rows, onOutput, this.launch);
+    } catch (err) {
+      if (!this.launch.profile || !hasErrorCode(err, 'unknown_profile')) throw err;
+      term.write(`${DIM}${errorMessage(err)} — using the default shell.${RESET}\r\n`);
+      return spawnPane(term.cols, term.rows, onOutput, { cwd: this.launch.cwd ?? null });
     }
   }
 

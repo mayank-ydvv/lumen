@@ -21,26 +21,34 @@ const clear = vi.mocked(commands.sessionClear);
 
 const empty: TabsState = { tabs: [], activeId: undefined, panes: {}, nextId: 1 };
 
-function fakeSession(output: string, cwd: string): TerminalSession {
+/** A stand-in terminal, registered under `paneId`; returns its serialize spy and a way to
+ * mark new output. */
+function fakeSession(paneId: string, output: string, cwd: string) {
+  const serialize = vi.fn(() => output);
+  const fake = { outputVersion: 1, serialize, cwd: () => Promise.resolve(cwd) };
+  openSessions.set(paneId, fake as unknown as TerminalSession);
   return {
-    outputVersion: 1,
-    serialize: () => output,
-    cwd: () => Promise.resolve(cwd),
-  } as unknown as TerminalSession;
+    serialize,
+    touch: () => {
+      fake.outputVersion++;
+    },
+  };
 }
 
 describe('session saver', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+  beforeEach(async () => {
     openSessions.clear();
     pendingRestores.clear();
     useSettings.setState({ settings: DEFAULT_SETTINGS });
+    useTabs.setState(empty);
+    await saveSession(); // no tabs: clears the saver's memory of earlier tests
+    vi.clearAllMocks();
     useTabs.setState(tabOps.split(tabOps.add(empty), 'row'));
   });
 
   it('saves the layout with each pane’s output and folder, and skips unchanged saves', async () => {
-    openSessions.set('pane-1', fakeSession('one', '/a'));
-    openSessions.set('pane-2', fakeSession('two', '/b'));
+    fakeSession('pane-1', 'one', '/a');
+    fakeSession('pane-2', 'two', '/b');
     await saveSession();
     expect(save).toHaveBeenCalledTimes(1);
     const [layout, panes] = save.mock.calls[0] ?? [];
@@ -51,6 +59,17 @@ describe('session saver', () => {
     ]);
     await saveSession();
     expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-serializes only panes whose output changed', async () => {
+    const one = fakeSession('pane-1', 'one', '/a');
+    const two = fakeSession('pane-2', 'two', '/b');
+    await saveSession();
+    two.touch();
+    await saveSession();
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(one.serialize).toHaveBeenCalledTimes(1);
+    expect(two.serialize).toHaveBeenCalledTimes(2);
   });
 
   it('clears instead of saving when restore is off or no tabs are left', async () => {

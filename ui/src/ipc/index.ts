@@ -75,6 +75,11 @@ export function errorMessage(err: unknown): string {
   return String(err);
 }
 
+/** Whether a command rejected with an `IpcError` of this code. */
+export function hasErrorCode(err: unknown, code: string): boolean {
+  return typeof err === 'object' && err !== null && 'code' in err && err.code === code;
+}
+
 /** Installed shells, the user's default first (detected once per run). */
 export const listShells = (): Promise<ShellInfo[]> => commands.shellsList();
 export const loadProfiles = (): Promise<Profile[]> => commands.profilesGet();

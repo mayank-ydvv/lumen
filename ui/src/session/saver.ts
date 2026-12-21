@@ -24,11 +24,30 @@ const PERIOD_MS = 30_000;
 
 let lastLayout = '';
 const lastVersions = new Map<string, number>();
+/** Each pane's last saved state, reused while its output hasn't changed. */
+const paneCache = new Map<string, { version: number; pane: SavedPane }>();
 let chain: Promise<void> = Promise.resolve();
 
 function forget(): void {
   lastLayout = '';
   lastVersions.clear();
+  paneCache.clear();
+}
+
+/** A pane's folder and recent output. Serializing is O(lines) on the UI thread, so it runs
+ * only for panes whose output changed since the last save. */
+async function savePane(paneId: string, version: number): Promise<SavedPane> {
+  const cached = paneCache.get(paneId);
+  if (cached?.version === version) return cached.pane;
+  const session = openSessions.get(paneId);
+  const pending = pendingRestores.get(paneId); // restored but not opened yet
+  const pane = {
+    paneId,
+    cwd: session ? await session.cwd() : (pending?.cwd ?? null),
+    scrollback: session ? session.serialize(RESTORE_LINES) : (pending?.scrollback ?? ''),
+  };
+  if (session) paneCache.set(paneId, { version, pane });
+  return pane;
 }
 
 async function saveNow(): Promise<void> {
@@ -43,21 +62,12 @@ async function saveNow(): Promise<void> {
   const version = (id: string) => openSessions.get(id)?.outputVersion ?? -1;
   if (layout === lastLayout && ids.every((id) => lastVersions.get(id) === version(id))) return;
 
-  const panes: SavedPane[] = await Promise.all(
-    ids.map(async (paneId) => {
-      const session = openSessions.get(paneId);
-      const pending = pendingRestores.get(paneId); // restored but not opened yet
-      return {
-        paneId,
-        cwd: session ? await session.cwd() : (pending?.cwd ?? null),
-        scrollback: session ? session.serialize(RESTORE_LINES) : (pending?.scrollback ?? ''),
-      };
-    }),
-  );
+  const panes = await Promise.all(ids.map((id) => savePane(id, version(id))));
   await storeSession(layout, panes);
   lastLayout = layout;
   lastVersions.clear();
   for (const id of ids) lastVersions.set(id, version(id));
+  for (const id of paneCache.keys()) if (!ids.includes(id)) paneCache.delete(id);
 }
 
 /** Saves (or clears, with no tabs or restore off). Calls run one at a time. */

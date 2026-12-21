@@ -38,9 +38,16 @@ pub fn run() -> anyhow::Result<()> {
         .manage(PtyManager::new())
         .manage(ipc::lifecycle::QuitState::default())
         .invoke_handler(ipc.invoke_handler())
+        .on_menu_event(|app, event| {
+            if event.id() == ipc::lifecycle::QUIT_MENU_ID {
+                ipc::lifecycle::quit_from_menu(app);
+            }
+        })
         .setup(move |app| {
             ipc.mount_events(app)?;
             app.manage(Arc::new(open_store(app)?));
+            #[cfg(target_os = "macos")]
+            app.set_menu(ipc::lifecycle::app_menu(app.handle())?)?;
             Ok(())
         })
         .on_window_event(|window, event| match event {

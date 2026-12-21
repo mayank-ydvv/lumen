@@ -47,6 +47,41 @@ pub fn hold_for_save(app: &AppHandle) -> bool {
     true
 }
 
+/// Menu id of the macOS app menu's Quit item, which Lumen handles itself.
+pub const QUIT_MENU_ID: &str = "lumen-quit";
+
+/// The default menu, with the macOS app menu's Quit replaced by one that saves first:
+/// the built-in Quit item terminates the app without an `ExitRequested` event.
+///
+/// # Errors
+/// Returns an error if the menu cannot be built.
+#[cfg(target_os = "macos")]
+pub fn app_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{Menu, MenuItem, MenuItemKind};
+    let menu = Menu::default(app)?;
+    if let Some(MenuItemKind::Submenu(app_menu)) = menu.items()?.into_iter().next() {
+        // The built-in Quit is the app menu's last item.
+        let last = app_menu.items()?.len().saturating_sub(1);
+        app_menu.remove_at(last)?;
+        let name = &app.package_info().name;
+        app_menu.append(&MenuItem::with_id(
+            app,
+            QUIT_MENU_ID,
+            format!("Quit {name}"),
+            true,
+            Some("CmdOrCtrl+Q"),
+        )?)?;
+    }
+    Ok(menu)
+}
+
+/// Lumen's own Quit menu item: save first, unless the UI was already asked.
+pub fn quit_from_menu(app: &AppHandle) {
+    if !hold_for_save(app) {
+        app.exit(0);
+    }
+}
+
 /// The UI has saved: quit now.
 #[tauri::command]
 #[allow(clippy::needless_pass_by_value)] // Tauri passes command arguments by value
