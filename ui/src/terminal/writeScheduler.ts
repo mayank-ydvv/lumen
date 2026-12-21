@@ -27,19 +27,30 @@ export function concatChunks(chunks: readonly Uint8Array[], total: number): Uint
   return out;
 }
 
+/** Longest wait for an animation frame before a timer runs the flush instead. */
+export const FRAME_FALLBACK_MS = 100;
+
 /**
- * `requestAnimationFrame` while the window is visible. Hidden windows get no animation
- * frames, so fall back to a timer there; otherwise a minimised Lumen would stop
- * acking and stall long-running commands.
+ * Runs `cb` once, on the next animation frame or after {@link FRAME_FALLBACK_MS},
+ * whichever comes first. Hidden windows get no animation frames (and a window can be
+ * hidden while a frame is pending), so the timer keeps output flowing and acked;
+ * otherwise a minimised Lumen would stall long-running commands at the flow-control gate.
  */
 export function nextFrame(cb: () => void): void {
   if (document.hidden) {
     setTimeout(cb, 16);
-  } else {
-    requestAnimationFrame(() => {
-      cb();
-    });
+    return;
   }
+  let ran = false;
+  const run = () => {
+    if (ran) return;
+    ran = true;
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    cb();
+  };
+  const frame = requestAnimationFrame(run);
+  const timer = setTimeout(run, FRAME_FALLBACK_MS);
 }
 
 export class WriteScheduler {

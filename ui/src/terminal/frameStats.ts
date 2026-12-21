@@ -54,11 +54,24 @@ export class FrameStats {
     if (this.running) return;
     this.running = true;
     const tick = (now: number) => {
-      if (this.lastFrame > 0) this.frames.push(now - this.lastFrame);
-      this.lastFrame = now;
+      this.frame(now);
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', () => {
+      this.resetClock();
+    });
+  }
+
+  /** Records the time since the previous frame. */
+  frame(now: number): void {
+    if (this.lastFrame > 0) this.frames.push(now - this.lastFrame);
+    this.lastFrame = now;
+  }
+
+  /** Forgets the previous frame, so a hidden period is not counted as one long frame. */
+  resetClock(): void {
+    this.lastFrame = 0;
   }
 
   /** A key was sent to the PTY. */

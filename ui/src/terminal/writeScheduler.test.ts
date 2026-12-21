@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { concatChunks, WriteScheduler } from './writeScheduler';
+import { concatChunks, FRAME_FALLBACK_MS, nextFrame, WriteScheduler } from './writeScheduler';
 
 function setup() {
   const frames: (() => void)[] = [];
@@ -69,5 +69,36 @@ describe('concatChunks', () => {
     const one = bytes('a');
     expect(concatChunks([one], 1)).toBe(one);
     expect(text(concatChunks([bytes('a'), bytes('bc')], 3))).toBe('abc');
+  });
+});
+
+describe('nextFrame', () => {
+  it('falls back to a timer when no animation frame arrives (window hidden mid-wait)', () => {
+    vi.useFakeTimers();
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
+    const cb = vi.fn();
+    nextFrame(cb);
+    vi.advanceTimersByTime(FRAME_FALLBACK_MS - 1);
+    expect(cb).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(cb).toHaveBeenCalledTimes(1);
+    raf.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it('runs once when the frame arrives first', () => {
+    vi.useFakeTimers();
+    let frame: FrameRequestCallback | undefined;
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((f) => {
+      frame = f;
+      return 1;
+    });
+    const cb = vi.fn();
+    nextFrame(cb);
+    frame?.(0);
+    vi.advanceTimersByTime(FRAME_FALLBACK_MS * 2);
+    expect(cb).toHaveBeenCalledTimes(1);
+    raf.mockRestore();
+    vi.useRealTimers();
   });
 });

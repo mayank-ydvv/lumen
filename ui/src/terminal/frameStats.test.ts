@@ -22,4 +22,14 @@ describe('FrameStats', () => {
     expect(stats.echo.snapshot()).toHaveLength(1);
     expect(stats.firstOutputMs).toBeDefined();
   });
+
+  it('does not count a hidden period as a frame', () => {
+    const stats = new FrameStats();
+    stats.frame(1000);
+    stats.frame(1016);
+    stats.resetClock();
+    stats.frame(900_000);
+    stats.frame(900_017);
+    expect(stats.frames.snapshot()).toEqual([16, 17]);
+  });
 });
