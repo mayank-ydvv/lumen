@@ -166,6 +166,8 @@ pub struct SpawnedPane {
     pub pane: PaneId,
     /// Shell name for display, e.g. `zsh` or `pwsh` (file stem of the program).
     pub shell: String,
+    /// Lumen started the shell with its hooks, so prompt and command marks are expected.
+    pub integration: bool,
 }
 
 /// Starts a shell in a new pane: the requested profile or shell, else the default.
@@ -196,7 +198,11 @@ pub fn pty_spawn(
     add_hooks(&app, &store, &mut opts);
     let shell = shell_name(&opts.command.program);
     let pane = manager.spawn(&opts, |pane| Arc::new(ChannelSink { pane, output, app }))?;
-    Ok(SpawnedPane { pane, shell })
+    Ok(SpawnedPane {
+        pane,
+        shell,
+        integration: matches!(opts.trust, Trust::Nonce(_)),
+    })
 }
 
 /// `/bin/zsh` → `zsh`, `C:\...\pwsh.exe` → `pwsh`.

@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import type { ShellEvent } from '../ipc/pty';
+import { BlockModel, MAX_BLOCKS, blockState, startLine, type LineMarker } from './blockModel';
+
+/** The `i`th item, failing the test if there is none. */
+function nth<T>(items: readonly T[], i: number): T {
+  const item = items[i];
+  if (item === undefined) throw new Error(`no item ${String(i)}`);
+  return item;
+}
+
+class Mark implements LineMarker {
+  isDisposed = false;
+  constructor(public line: number) {}
+  dispose() {
+    this.isDisposed = true;
+    this.line = -1;
+  }
+}
+
+type Kind = ShellEvent['kind'];
+const ev = (kind: Kind): ShellEvent => ({ offset: 0, kind });
+const A: Kind = { kind: 'promptStart' };
+const B: Kind = { kind: 'inputStart' };
+const C = (command: string | null): Kind => ({ kind: 'commandStart', command, truncated: false });
+const D = (exit: number | null): Kind => ({ kind: 'commandEnd', exit });
+
+/** Feeds events with the cursor at `line`, `x`. */
+function feed(model: BlockModel<Mark>, line: number, x: number, ...kinds: Kind[]) {
+  for (const k of kinds) model.apply(ev(k), () => ({ marker: new Mark(line), x }), 1000 + line);
+}
+
+describe('BlockModel', () => {
+  it('builds a block from prompt, input, command and end marks', () => {
+    const m = new BlockModel<Mark>();
+    feed(m, 0, 0, { kind: 'cwd', path: '/repo' }, A);
+    feed(m, 0, 2, B);
+    feed(m, 1, 0, C('ls'));
+    expect(blockState(nth(m.blocks, 0))).toBe('running');
+    expect(m.running?.command).toBe('ls');
+    feed(m, 3, 0, D(0), A);
+    const block = nth(m.blocks, 0);
+    expect(block).toMatchObject({
+      command: 'ls',
+      cwd: '/repo',
+      exit: 0,
+      startedAt: 1001,
+      endedAt: 1003,
+    });
+    expect(blockState(block)).toBe('ok');
+    expect(startLine(block)).toBe(0);
+    expect(block.output.line).toBe(1);
+    expect(block.end).toMatchObject({ marker: { line: 3 }, x: 0 });
+    expect(m.running).toBeUndefined();
+  });
+
+  it('marks failures and unknown exits', () => {
+    const m = new BlockModel<Mark>();
+    feed(m, 0, 0, A, B, C('false'), D(1));
+    feed(m, 1, 0, A, B, C('exec zsh'));
+    feed(m, 2, 0, A); // the end mark never came
+    expect(m.blocks.map(blockState)).toEqual(['failed', 'unknown']);
+  });
+
+  it('re-run is offered only at an empty prompt', () => {
+    const m = new BlockModel<Mark>();
+    expect(m.atEmptyPrompt(0, 2)).toBe(false);
+    feed(m, 0, 0, A);
+    feed(m, 0, 2, B);
+    expect(m.atEmptyPrompt(0, 2)).toBe(true);
+    expect(m.atEmptyPrompt(0, 5)).toBe(false); // something typed
+    feed(m, 1, 0, C('sleep 5'));
+    expect(m.atEmptyPrompt(0, 2)).toBe(false); // running
+  });
+
+  it('a command without its prompt marks still makes a block', () => {
+    const m = new BlockModel<Mark>();
+    feed(m, 4, 0, C('make'), D(2));
+    expect(m.blocks[0]).toMatchObject({ prompt: null, input: null, exit: 2 });
+    expect(startLine(nth(m.blocks, 0))).toBe(4);
+  });
+
+  it('drops blocks scrolled out of the buffer and beyond the cap, disposing markers', () => {
+    const m = new BlockModel<Mark>();
+    feed(m, 0, 0, A, B, C('old'), D(0));
+    const old = nth(m.blocks, 0);
+    old.output.dispose(); // trimmed by xterm
+    feed(m, 1, 0, A, B, C('new'), D(0));
+    expect(m.blocks.map((b) => b.command)).toEqual(['new']);
+    expect(old.end?.marker.isDisposed).toBe(true);
+    for (let i = 0; i < MAX_BLOCKS + 5; i++) feed(m, i, 0, C(`c${String(i)}`), D(0));
+    expect(m.blocks).toHaveLength(MAX_BLOCKS);
+    const markers = new Set(m.blocks.flatMap((b) => [b.output, b.end?.marker]));
+    expect(markers.size).toBe(2 * MAX_BLOCKS); // no marker is shared between blocks
+    m.dispose();
+    expect(m.blocks).toHaveLength(0);
+  });
+
+  it('an end mark with nothing running is ignored', () => {
+    const m = new BlockModel<Mark>();
+    feed(m, 0, 0, D(0), A);
+    expect(m.blocks).toHaveLength(0);
+    expect(m.seenMark).toBe(true);
+  });
+});

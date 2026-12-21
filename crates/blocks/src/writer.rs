@@ -74,6 +74,7 @@ fn to_block(done: Finished) -> NewBlock {
     }
     NewBlock {
         command: done.command,
+        truncated: done.truncated,
         cwd: done.cwd,
         started_at: done.started_at,
         ended_at: done.ended_at,
@@ -128,6 +129,7 @@ mod tests {
     fn finished(command: &str, head: &[u8], tail: Option<&[u8]>, size: u64) -> Finished {
         Finished {
             command: command.into(),
+            truncated: false,
             cwd: Some("/w".into()),
             started_at: 1,
             ended_at: 2,

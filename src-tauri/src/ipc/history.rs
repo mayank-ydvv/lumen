@@ -52,6 +52,8 @@ pub struct HistoryItem {
     pub id: u32,
     /// The command line.
     pub command: String,
+    /// Only the start of the command line is known: never run or type it back as is.
+    pub truncated: bool,
     /// The folder it ran in, when known.
     pub cwd: Option<String>,
     /// Start, in Unix milliseconds.
@@ -79,6 +81,7 @@ fn item(row: BlockRow) -> Option<HistoryItem> {
     Some(HistoryItem {
         id: u32::try_from(row.id).ok()?,
         command: row.command,
+        truncated: row.truncated,
         cwd: row.cwd,
         started_at: row.started_at as f64,
         ended_at: row.ended_at as f64,

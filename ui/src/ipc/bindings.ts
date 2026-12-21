@@ -364,6 +364,8 @@ export type HistoryItem_Deserialize = {
 	id: number,
 	/**  The command line. */
 	command: string,
+	/**  Only the start of the command line is known: never run or type it back as is. */
+	truncated: boolean,
 	/**  The folder it ran in, when known. */
 	cwd?: string | null,
 	/**  Start, in Unix milliseconds. */
@@ -382,6 +384,8 @@ export type HistoryItem_Serialize = {
 	id: number,
 	/**  The command line. */
 	command: string,
+	/**  Only the start of the command line is known: never run or type it back as is. */
+	truncated: boolean,
 	/**  The folder it ran in, when known. */
 	cwd: string | null,
 	/**  Start, in Unix milliseconds. */
@@ -810,6 +814,8 @@ export type SpawnedPane = {
 	pane: number,
 	/**  Shell name for display, e.g. `zsh` or `pwsh` (file stem of the program). */
 	shell: string,
+	/**  Lumen started the shell with its hooks, so prompt and command marks are expected. */
+	integration: boolean,
 };
 
 /**  The user's reply to an [`SshPrompt`]. */

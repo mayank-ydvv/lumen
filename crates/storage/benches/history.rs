@@ -24,6 +24,7 @@ fn populate(store: &Store) {
         );
         batch.push(NewBlock {
             command: format!("{} {} --flag{}", w(0), w(1), i % 50),
+            truncated: false,
             cwd: Some(format!("/home/user/project{}", i % 20)),
             started_at: i as i64 * 1000,
             ended_at: i as i64 * 1000 + 5,
@@ -92,6 +93,10 @@ fn search(c: &mut Criterion) {
             b.iter(|| black_box(store.search_blocks(q).unwrap()));
         });
     }
+    // Runs after every history flush; with nothing over the caps it only totals sizes.
+    group.bench_function("prune check, under the caps", |b| {
+        b.iter(|| black_box(store.prune_blocks(u64::MAX, u64::MAX).unwrap()));
+    });
     group.finish();
     drop(store);
     let _ = std::fs::remove_dir_all(&dir);

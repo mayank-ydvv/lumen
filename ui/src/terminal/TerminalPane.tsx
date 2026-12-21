@@ -1,5 +1,7 @@
-import { RotateCw } from 'lucide-react';
-import { useEffect, useMemo, useRef } from 'react';
+import { RotateCw, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BlockChrome } from '../blocks/BlockChrome';
+import type { BlockView } from '../blocks/blockView';
 import '@xterm/xterm/css/xterm.css';
 import { contains, leaves } from '../layout/tree';
 import { paneLook, useProfiles } from '../store/profiles';
@@ -26,6 +28,8 @@ function isFocused(paneId: string): boolean {
 export function TerminalPane({ paneId, focused }: { paneId: string; focused: boolean }) {
   const container = useRef<HTMLDivElement>(null);
   const session = useRef<TerminalSession | undefined>(undefined);
+  const [blocks, setBlocks] = useState<BlockView>();
+  const [noHooks, setNoHooks] = useState(false);
   const base = useSettings((s) => s.theme);
   const baseSettings = useSettings((s) => s.settings);
   const profiles = useProfiles((s) => s.profiles);
@@ -85,6 +89,9 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
           const s = openSessions.get(paneId);
           if (s && hasLinkModifier(event)) openLink(s, link);
         },
+        onIntegrationMissing: () => {
+          setNoHooks(true);
+        },
       },
       { profile: launchProfile ?? null, cwd: restore?.cwd ?? null },
       restore?.scrollback,
@@ -96,6 +103,7 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
       }
       pendingRestores.delete(paneId);
       session.current = s;
+      setBlocks(s.blocks);
       openSessions.set(paneId, s);
       const latest = currentLook(launchProfile); // settings may have changed while it opened
       s.setLook(latest.theme, latest.settings);
@@ -106,6 +114,7 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
       openSessions.delete(paneId);
       session.current?.dispose();
       session.current = undefined;
+      setBlocks(undefined);
     };
   }, [paneId]);
 
@@ -122,9 +131,17 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
     <div className="relative h-full w-full">
       <div
         ref={container}
-        className="box-border h-full w-full overflow-hidden pt-2 pr-1 pb-1 pl-3"
+        className="relative box-border h-full w-full overflow-hidden pt-2 pr-1 pb-1 pl-3"
         data-testid="terminal"
       />
+      {blocks && <BlockChrome view={blocks} />}
+      {noHooks && (
+        <NoHooksHint
+          onDismiss={() => {
+            setNoHooks(false);
+          }}
+        />
+      )}
       <Reconnect
         paneId={paneId}
         onReconnect={() => {
@@ -132,6 +149,33 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
           void session.current?.connect().then(() => session.current?.focus());
         }}
       />
+    </div>
+  );
+}
+
+/** Lumen started the shell with its hooks but never heard from them, usually because the
+ * shell's own startup files replace the prompt hooks. The pane works as a plain terminal. */
+function NoHooksHint({ onDismiss }: { onDismiss: () => void }) {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-4">
+      <div
+        role="status"
+        className="pointer-events-auto flex max-w-md items-start gap-3 rounded-panel border border-line-strong bg-raised/95 py-2 pr-1.5 pl-3.5 text-ui shadow-xl backdrop-blur-sm animate-[pop-in_160ms_var(--ease-snappy)]"
+      >
+        <span className="text-fg-muted">
+          <span className="text-fg">Command blocks are off in this pane.</span> Lumen's shell hooks
+          didn't start — something in your shell's startup files may replace them. Everything else
+          works as usual.
+        </span>
+        <button
+          type="button"
+          aria-label="Dismiss"
+          onClick={onDismiss}
+          className="rounded-control p-1 text-fg-faint transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+        >
+          <X size={14} aria-hidden />
+        </button>
+      </div>
     </div>
   );
 }

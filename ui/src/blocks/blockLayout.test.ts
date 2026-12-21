@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import { BlockModel, type LineMarker } from './blockModel';
+import { blockSpan, spanAt, visibleSpans } from './blockLayout';
+
+/** The `i`th item, failing the test if there is none. */
+function nth<T>(items: readonly T[], i: number): T {
+  const item = items[i];
+  if (item === undefined) throw new Error(`no item ${String(i)}`);
+  return item;
+}
+
+class Mark implements LineMarker {
+  isDisposed = false;
+  constructor(public line: number) {}
+  dispose() {
+    this.isDisposed = true;
+    this.line = -1;
+  }
+}
+
+/** Blocks of `size` lines each: prompt at `i * size`, output from the next line, end mark at
+ * column 0 of the following block's prompt line (output ended with a newline). */
+function model(count: number, size: number, runningLast = false) {
+  const m = new BlockModel<Mark>();
+  const at =
+    (line: number, x = 0) =>
+    () => ({ marker: new Mark(line), x });
+  for (let i = 0; i < count; i++) {
+    const top = i * size;
+    m.apply({ offset: 0, kind: { kind: 'promptStart' } }, at(top), 0);
+    m.apply({ offset: 0, kind: { kind: 'inputStart' } }, at(top, 2), 0);
+    m.apply(
+      { offset: 0, kind: { kind: 'commandStart', command: `c${String(i)}`, truncated: false } },
+      at(top + 1),
+      0,
+    );
+    if (!(runningLast && i === count - 1)) {
+      m.apply({ offset: 0, kind: { kind: 'commandEnd', exit: i % 2 } }, at(top + size), 0);
+    }
+  }
+  return m;
+}
+
+describe('visibleSpans', () => {
+  it('returns only blocks crossing the viewport, including one starting above it', () => {
+    const m = model(1000, 5);
+    const spans = visibleSpans(m.blocks, 2502, 10, 5000);
+    expect(spans.map((s) => [s.id, s.top, s.bottom])).toEqual([
+      [501, 2500, 2504],
+      [502, 2505, 2509],
+      [503, 2510, 2514],
+    ]);
+    expect(spans.map((s) => s.state)).toEqual(['ok', 'failed', 'ok']);
+    expect(spans[0]?.commandLine).toBe(2500);
+  });
+
+  it('a running block reaches the cursor', () => {
+    const m = model(3, 5, true);
+    const spans = visibleSpans(m.blocks, 0, 40, 30);
+    expect(spans.at(-1)).toMatchObject({ id: 3, state: 'running', top: 10, bottom: 30 });
+  });
+
+  it('skips blocks whose lines were trimmed or cleared', () => {
+    const m = model(4, 5);
+    for (const b of m.blocks.slice(0, 2)) {
+      b.prompt?.dispose();
+      b.input?.marker.dispose();
+      b.output.dispose();
+      b.end?.marker.dispose();
+    }
+    expect(visibleSpans(m.blocks, 0, 100, 50).map((s) => s.id)).toEqual([3, 4]);
+    expect(blockSpan(nth(m.blocks, 0), 50)).toBeNull();
+  });
+
+  it('output without a final newline keeps its last line', () => {
+    const m = new BlockModel<Mark>();
+    m.apply(
+      { offset: 0, kind: { kind: 'commandStart', command: 'printf x', truncated: false } },
+      () => ({ marker: new Mark(7), x: 0 }),
+      0,
+    );
+    m.apply(
+      { offset: 0, kind: { kind: 'commandEnd', exit: 0 } },
+      () => ({ marker: new Mark(7), x: 1 }),
+      0,
+    );
+    expect(blockSpan(nth(m.blocks, 0), 9)).toMatchObject({ top: 7, bottom: 7 });
+    expect(spanAt(visibleSpans(m.blocks, 0, 20, 9), 7)?.id).toBe(1);
+    expect(spanAt(visibleSpans(m.blocks, 0, 20, 9), 8)).toBeUndefined();
+  });
+});

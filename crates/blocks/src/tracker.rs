@@ -10,6 +10,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub struct Finished {
     /// The command line as typed.
     pub command: String,
+    /// The hooks cut the command line short.
+    pub truncated: bool,
     /// The folder it ran in, when the shell reported one.
     pub cwd: Option<String>,
     /// Start, in Unix milliseconds.
@@ -30,6 +32,7 @@ struct Running {
     /// `None` for commands the shell marked without their text (typed with a leading
     /// space): tracked so their output doesn't run into the next block, never recorded.
     command: Option<String>,
+    truncated: bool,
     cwd: Option<String>,
     started_at: i64,
     output: Capture,
@@ -77,6 +80,7 @@ impl Tracker {
         let (head, tail) = run.output.into_parts();
         let _ = self.done.try_send(Finished {
             command,
+            truncated: run.truncated,
             cwd: run.cwd,
             started_at: run.started_at,
             ended_at: (self.now)(),
@@ -89,10 +93,11 @@ impl Tracker {
 
     fn apply(&mut self, kind: &EventKind) {
         match kind {
-            EventKind::CommandStart { command, .. } => {
+            EventKind::CommandStart { command, truncated } => {
                 self.finish(None);
                 self.running = Some(Running {
                     command: command.clone(),
+                    truncated: *truncated,
                     cwd: self.cwd.clone(),
                     started_at: (self.now)(),
                     output: Capture::default(),

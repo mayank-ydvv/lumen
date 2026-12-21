@@ -36,9 +36,10 @@ const MIGRATIONS: &[&str] = &[
          started_at  INTEGER NOT NULL,
          ended_at    INTEGER NOT NULL,
          exit_code   INTEGER,
-         output      TEXT NOT NULL DEFAULT '',
+         truncated   INTEGER NOT NULL DEFAULT 0,
          output_len  INTEGER NOT NULL DEFAULT 0,
-         output_size INTEGER NOT NULL DEFAULT 0
+         output_size INTEGER NOT NULL DEFAULT 0,
+         output      TEXT NOT NULL DEFAULT ''
      );
      CREATE INDEX blocks_cwd ON blocks (cwd, id);
      CREATE VIRTUAL TABLE blocks_fts USING fts5 (

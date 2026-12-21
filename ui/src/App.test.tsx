@@ -35,7 +35,7 @@ describe('App', () => {
   });
 
   it('opens the terminal once the core answers with a matching IPC schema', async () => {
-    appVersion.mockResolvedValue({ version: '0.1.0', ipcSchema: 2 });
+    appVersion.mockResolvedValue({ version: '0.1.0', ipcSchema: 3 });
     render(<App />);
     expect(await screen.findByText('terminal pane')).toBeInTheDocument();
     expect(screen.getByRole('main', { name: 'Lumen v0.1.0' })).toBeInTheDocument();

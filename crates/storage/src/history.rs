@@ -12,6 +12,8 @@ use rusqlite::{OptionalExtension, params, params_from_iter, types::Value};
 pub struct NewBlock {
     /// The command line as typed.
     pub command: String,
+    /// The command line was cut short (only its start is known).
+    pub truncated: bool,
     /// The folder it ran in, when known.
     pub cwd: Option<String>,
     /// Start, in Unix milliseconds.
@@ -33,6 +35,8 @@ pub struct BlockRow {
     pub id: i64,
     /// The command line.
     pub command: String,
+    /// The command line was cut short.
+    pub truncated: bool,
     /// The folder it ran in.
     pub cwd: Option<String>,
     /// Start, in Unix milliseconds.
@@ -101,12 +105,13 @@ impl Store {
         {
             let mut insert = tx.prepare_cached(
                 "INSERT INTO blocks
-                     (command, cwd, started_at, ended_at, exit_code, output, output_len, output_size)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                     (command, truncated, cwd, started_at, ended_at, exit_code, output, output_len, output_size)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             )?;
             for b in blocks {
                 insert.execute(params![
                     b.command,
+                    b.truncated,
                     b.cwd,
                     b.started_at,
                     b.ended_at,
@@ -172,7 +177,7 @@ impl Store {
     /// Fails on a database error.
     pub fn search_blocks(&self, q: &HistoryQuery<'_>) -> Result<Vec<BlockRow>> {
         let mut sql = String::from(
-            "SELECT b.id, b.command, b.cwd, b.started_at, b.ended_at, b.exit_code, b.output_size
+            "SELECT b.id, b.command, b.truncated, b.cwd, b.started_at, b.ended_at, b.exit_code, b.output_size
              FROM blocks b",
         );
         let mut args: Vec<Value> = Vec::new();
@@ -207,11 +212,12 @@ impl Store {
             Ok(BlockRow {
                 id: r.get(0)?,
                 command: r.get(1)?,
-                cwd: r.get(2)?,
-                started_at: r.get(3)?,
-                ended_at: r.get(4)?,
-                exit_code: r.get(5)?,
-                output_size: u64::try_from(r.get::<_, i64>(6)?).unwrap_or(0),
+                truncated: r.get(2)?,
+                cwd: r.get(3)?,
+                started_at: r.get(4)?,
+                ended_at: r.get(5)?,
+                exit_code: r.get(6)?,
+                output_size: u64::try_from(r.get::<_, i64>(7)?).unwrap_or(0),
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -238,6 +244,7 @@ mod tests {
     fn block(command: &str, cwd: &str, exit: Option<i32>, output: &str) -> NewBlock {
         NewBlock {
             command: command.into(),
+            truncated: command.ends_with('…'),
             cwd: Some(cwd.into()),
             started_at: 1_000,
             ended_at: 2_000,
@@ -384,6 +391,11 @@ mod tests {
             Some("error[E0308]: mismatched types")
         );
         assert_eq!(store.block_output(9999).unwrap(), None);
+        store
+            .add_blocks(&[block("cat big…", "/w", Some(0), "")])
+            .unwrap();
+        let rows = search(&store, HistoryQuery::default());
+        assert!(rows[0].truncated && !rows[1].truncated);
     }
 
     #[test]

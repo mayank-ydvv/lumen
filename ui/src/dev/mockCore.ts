@@ -6,6 +6,7 @@
  */
 import { emit } from '@tauri-apps/api/event';
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
+import { IPC_SCHEMA } from '../ipc';
 import type { ShellEvent } from '../ipc/pty';
 
 const PROMPT = '\x1b[38;2;245;196;81m❯\x1b[0m \x1b[36m~/projects/lumen\x1b[0m \x1b[2mmain\x1b[0m ';
@@ -38,6 +39,8 @@ const RESPONSES: Record<string, string> = {
     'On branch \x1b[1mmain\x1b[0m\r\nChanges not staged for commit:\r\n\t\x1b[31mmodified:   ui/src/App.tsx\x1b[0m\r\n\t\x1b[31mmodified:   ui/src/chrome/TabStrip.tsx\x1b[0m',
   'pnpm lint':
     '\x1b[4msrc/terminal/links.ts\x1b[0m\r\n  \x1b[2m42:7\x1b[0m  \x1b[31merror\x1b[0m  Unexpected any  no-explicit-any\r\n\r\nsrc/App.tsx:12:3 warning, see ./docs/manual-tests.md and ./build.sh\r\nRule docs: https://typescript-eslint.io/rules/no-explicit-any/',
+  'pnpm test':
+    "\x1b[2m RUN \x1b[0m v4.1.2 ~/projects/lumen/ui\r\n\r\n \x1b[32m✓\x1b[0m src/layout/tree.test.ts \x1b[2m(14 tests)\x1b[0m\r\n \x1b[31m✗\x1b[0m src/blocks/blockText.test.ts \x1b[2m(1 failed)\x1b[0m\r\n\r\n\x1b[31m FAIL \x1b[0m formatDuration > reads naturally\r\n   expected \x1b[32m'1m 05s'\x1b[0m, got \x1b[31m'65s'\x1b[0m\r\n\r\n\x1b[2m Tests \x1b[0m \x1b[31m1 failed\x1b[0m | \x1b[32m116 passed\x1b[0m",
   'git log':
     '\x1b[33m* 2652cd8\x1b[0m test(pty): answer ConPTY cursor query\r\n\x1b[33m* 0893810\x1b[0m docs: Phase 1A wrap-up\r\n\x1b[33m* 6b52b9e\x1b[0m fix(ui): keep output flowing',
 };
@@ -87,6 +90,52 @@ function frame(data: Uint8Array, events: readonly ShellEvent[]): ArrayBuffer {
   return out.buffer;
 }
 
+type Mark = ShellEvent['kind'];
+
+/** Text with the marks Lumen's shell hooks would print between it; offsets are in bytes,
+ * as the core reports them. SSH panes get no marks (no hooks on the server). */
+function marked(pane: Pane, parts: (string | Mark)[]): void {
+  const remote = pane.prompt !== undefined;
+  const encoder = new TextEncoder();
+  let text = '';
+  let offset = 0;
+  const events: ShellEvent[] = [];
+  for (const part of parts) {
+    if (typeof part === 'string') {
+      text += part;
+      offset += encoder.encode(part).byteLength;
+    } else if (!remote) {
+      events.push({ offset, kind: part });
+    }
+  }
+  send(pane, text, events);
+}
+
+/** A long-running command: a dev server logging for ~10 s, for the sticky header. */
+function streamDev(pane: Pane): void {
+  marked(pane, ['\r\n', { kind: 'commandStart', command: 'pnpm dev', truncated: false }]);
+  let n = 0;
+  const timer = setInterval(() => {
+    n++;
+    const time = new Date().toLocaleTimeString();
+    send(
+      pane,
+      `\x1b[2m${time}\x1b[0m \x1b[36m[vite]\x1b[0m hmr update /src/App.tsx \x1b[2m(x${String(n)})\x1b[0m\r\n`,
+    );
+    if (n === 80) {
+      clearInterval(timer);
+      marked(pane, [{ kind: 'commandEnd', exit: 0 }, ...promptMarks(pane)]);
+    }
+  }, 125);
+}
+
+const promptMarks = (pane: Pane): (string | Mark)[] => [
+  { kind: 'cwd', path: '/Users/me/projects/lumen' },
+  { kind: 'promptStart' },
+  pane.prompt ?? PROMPT,
+  { kind: 'inputStart' },
+];
+
 function send(pane: Pane, text: string, events: readonly ShellEvent[] = []): void {
   pane.log = (pane.log + text).slice(-200_000);
   const bytes = new TextEncoder().encode(text);
@@ -99,13 +148,26 @@ function run(pane: Pane, id: number, line: string): void {
     void emit('pty-exited', { pane: id, code: 0 });
     return;
   }
+  if (cmd === '') {
+    marked(pane, ['\r\n', ...promptMarks(pane)]);
+    return;
+  }
+  if (cmd === 'pnpm dev') {
+    streamDev(pane);
+    return;
+  }
   const out =
-    cmd === ''
-      ? undefined
-      : cmd === 'imgcat sunrise.png'
-        ? sampleImage()
-        : (RESPONSES[cmd] ?? `zsh: command not found: ${cmd}`);
-  send(pane, `\r\n${out === undefined ? '' : `${out}\r\n`}${pane.prompt ?? PROMPT}`);
+    cmd === 'imgcat sunrise.png'
+      ? sampleImage()
+      : (RESPONSES[cmd] ?? `zsh: command not found: ${cmd.split(' ')[0] ?? cmd}`);
+  const exit = cmd in RESPONSES || cmd.startsWith('imgcat') ? (cmd === 'pnpm test' ? 1 : 0) : 127;
+  marked(pane, [
+    '\r\n',
+    { kind: 'commandStart', command: line.startsWith(' ') ? null : cmd, truncated: false },
+    `${out}\r\n`,
+    { kind: 'commandEnd', exit },
+    ...promptMarks(pane),
+  ]);
 }
 
 /** Mock SSH: questions waiting for `ssh_answer`. */
@@ -207,7 +269,7 @@ export function installMockCore(): void {
       const a = (args ?? {}) as Record<string, unknown>;
       switch (cmd) {
         case 'app_version':
-          return { version: '0.1.0-mock', ipcSchema: 2 };
+          return { version: '0.1.0-mock', ipcSchema: IPC_SCHEMA };
         case 'pty_spawn': {
           const request = a.request as { output: string };
           const channel = Number(request.output.split(':')[1]);
@@ -215,10 +277,17 @@ export function installMockCore(): void {
           const pane: Pane = { channel, index: 0, line: '', log: '' };
           panes.set(id, pane);
           setTimeout(() => {
-            send(pane, `\x1b[2mLumen mock core — no real shell\x1b[0m\r\n\r\n${PROMPT}`);
+            marked(pane, [
+              '\x1b[2mLumen mock core — no real shell\x1b[0m\r\n\r\n',
+              ...promptMarks(pane),
+            ]);
           }, 30);
           const profile = (a.request as { profile?: string | null }).profile;
-          return { pane: id, shell: profile && !profile.startsWith('profile-') ? profile : 'zsh' };
+          return {
+            pane: id,
+            shell: profile && !profile.startsWith('profile-') ? profile : 'zsh',
+            integration: true,
+          };
         }
         case 'pty_write':
           type(a.pane as number, a.input);
@@ -247,7 +316,7 @@ export function installMockCore(): void {
           setTimeout(() => {
             void connectMock(pane, id, host);
           }, 30);
-          return { pane: id, shell: 'ssh' };
+          return { pane: id, shell: 'ssh', integration: false };
         }
         case 'ssh_answer': {
           const resolve = answers.get(a.id as number);

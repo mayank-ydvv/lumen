@@ -29,6 +29,10 @@ import { fontStack, lookOptions, RESIZE_DEBOUNCE_MS, terminalOptions } from './c
 import { bench } from './frameStats';
 import { debounce, GridSize } from './resize';
 import { nextFrame, WriteScheduler } from './writeScheduler';
+import { BlockView } from '../blocks/blockView';
+
+/** How long after the first Enter the hooks may still be starting. */
+const INTEGRATION_GRACE_MS = 2000;
 
 const DIM = '\x1b[2m';
 const RED = '\x1b[31m';
@@ -50,6 +54,8 @@ export interface SessionEvents {
   onLinkActivate?: (link: TermLink, event: MouseEvent) => void;
   /** Broadcast input: the PTY panes typing should go to, or `undefined` for just this one. */
   broadcastTargets?: () => number[] | undefined;
+  /** Lumen started the shell with its hooks, but no mark arrived: no blocks in this pane. */
+  onIntegrationMissing?: () => void;
 }
 
 /** Waits for the font so xterm measures the right cell size. */
@@ -88,6 +94,8 @@ export class TerminalSession {
   shellName = '';
   /** The folder the shell's hooks last reported (local panes only). */
   private shellCwd: string | null = null;
+  /** Command blocks; created when the terminal is mounted. */
+  blocks?: BlockView;
   private readonly grid = new GridSize();
   private readonly scheduler: WriteScheduler;
 
@@ -150,6 +158,7 @@ export class TerminalSession {
     this.pane = undefined;
     this.ended = false;
     this.shellCwd = null;
+    this.blocks?.reset();
     this.term.write('\r\n');
     await this.start();
   }
@@ -244,8 +253,22 @@ export class TerminalSession {
   }
 
   private onShellEvent(event: ShellEvent): void {
+    this.blocks?.apply(event);
     // A remote shell's folder is on another machine: no use for local tabs or links.
     if (event.kind.kind === 'cwd' && !this.isRemote) this.shellCwd = event.kind.path;
+  }
+
+  /** After the first Enter, gives the hooks a moment, then reports if none ever spoke. Type-
+   * ahead before the first prompt is why it doesn't judge at once. */
+  private watchIntegration(): void {
+    const timer = setTimeout(() => {
+      if (!this.disposed && !this.ended && this.blocks?.model.seenMark === false) {
+        this.events.onIntegrationMissing?.();
+      }
+    }, INTEGRATION_GRACE_MS);
+    this.cleanups.push(() => {
+      clearTimeout(timer);
+    });
   }
 
   /** Writes saved output back, then a divider; the new shell's prompt follows below it. */
@@ -259,6 +282,7 @@ export class TerminalSession {
     this.disposed = true;
     for (const cleanup of [...this.connection.splice(0), ...this.cleanups.splice(0)]) cleanup();
     this.scheduler.dispose();
+    this.blocks?.dispose();
     if (this.pane !== undefined) void killPane(this.pane).catch(() => undefined);
     this.term.dispose();
   }
@@ -270,6 +294,18 @@ export class TerminalSession {
     term.loadAddon(new Unicode11Addon());
     term.unicode.activeVersion = '11';
     term.open(this.container);
+    this.blocks = new BlockView(
+      term,
+      this.container,
+      this.container.parentElement ?? this.container,
+      {
+        write: (data) => {
+          if (this.pane !== undefined)
+            void writePane(this.pane, { kind: 'text', data }).catch(() => undefined);
+        },
+        live: () => this.pane !== undefined && !this.ended,
+      },
+    );
     this.loadWebgl();
     this.fit.fit();
     this.grid.update(term.cols, term.rows);
@@ -351,7 +387,7 @@ export class TerminalSession {
   private async start(): Promise<void> {
     const { term } = this;
     try {
-      const { pane, shell } = await this.spawn();
+      const { pane, shell, integration } = await this.spawn();
       if (this.disposed) {
         void killPane(pane).catch(() => undefined);
         return;
@@ -372,8 +408,13 @@ export class TerminalSession {
         this.events.onExit?.(code);
       });
       this.connection.push(unlisten);
+      let armed = integration;
       const onData = term.onData((data) => {
         bench?.markInput();
+        if (armed && data.includes('\r')) {
+          armed = false;
+          this.watchIntegration();
+        }
         const targets = this.events.broadcastTargets?.();
         const input = { kind: 'text', data } as const;
         if (targets && targets.length > 1) void writePanes(targets, input).catch(() => undefined);

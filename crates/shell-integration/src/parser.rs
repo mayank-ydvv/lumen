@@ -264,8 +264,13 @@ impl Parser {
             133 => match *fields.first()? {
                 "A" => Some(EventKind::PromptStart),
                 "B" => Some(EventKind::InputStart),
+                // Without the nonce, any program's output could name a command that Re-run
+                // or history would then offer: only Lumen's own hooks may say what ran.
                 "C" => Some(EventKind::CommandStart {
-                    command: value("cmd=").or_else(|| value("cmdline_url=")),
+                    command: match self.trust {
+                        Trust::Nonce(_) => value("cmd="),
+                        Trust::Plain => None,
+                    },
                     truncated: self.truncated || fields.contains(&"t=1"),
                 }),
                 "D" => Some(EventKind::CommandEnd {
@@ -414,7 +419,7 @@ mod tests {
     }
 
     #[test]
-    fn plain_panes_accept_standard_markers_and_osc_7() {
+    fn plain_panes_accept_standard_markers_and_osc_7_but_no_command_text() {
         let input = b"\x1b]133;A\x07\x1b]133;C;cmdline_url=make%20test\x07\x1b]133;D;2\x07\x1b]7;file://host/C:/Users/a%20b\x1b\\";
         let kinds: Vec<_> = Parser::new(Trust::Plain)
             .feed(input.to_vec())
@@ -427,7 +432,7 @@ mod tests {
             [
                 EventKind::PromptStart,
                 EventKind::CommandStart {
-                    command: Some("make test".into()),
+                    command: None,
                     truncated: false
                 },
                 EventKind::CommandEnd { exit: Some(2) },

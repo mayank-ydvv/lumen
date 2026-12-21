@@ -372,6 +372,7 @@ pub async fn ssh_open(
         return Ok(SpawnedPane {
             pane,
             shell: "ssh".to_owned(),
+            integration: false,
         });
     }
 
@@ -397,6 +398,7 @@ pub async fn ssh_open(
     Ok(SpawnedPane {
         pane,
         shell: "ssh".to_owned(),
+        integration: false,
     })
 }
 

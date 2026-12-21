@@ -31,10 +31,10 @@ describe('ipc/pty', () => {
   });
 
   it('spawns with the channel id and delivers raw output as bytes', async () => {
-    vi.mocked(commands.ptySpawn).mockResolvedValue({ pane: 7, shell: 'zsh' });
+    vi.mocked(commands.ptySpawn).mockResolvedValue({ pane: 7, shell: 'zsh', integration: true });
     const received: Uint8Array[] = [];
     const pane = await spawnPane(80, 24, (out) => received.push(out.data));
-    expect(pane).toEqual({ pane: 7, shell: 'zsh' });
+    expect(pane).toEqual({ pane: 7, shell: 'zsh', integration: true });
     expect(commands.ptySpawn).toHaveBeenCalledWith({
       cols: 80,
       rows: 24,
