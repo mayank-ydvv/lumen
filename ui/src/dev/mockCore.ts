@@ -9,6 +9,28 @@ import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 
 const PROMPT = '\x1b[38;2;245;196;81m❯\x1b[0m \x1b[36m~/projects/lumen\x1b[0m \x1b[2mmain\x1b[0m ';
 
+/** A sample picture drawn on a canvas, sent with iTerm2's inline image protocol (as `imgcat` does). */
+function sampleImage(): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = 320;
+  canvas.height = 160;
+  const g = canvas.getContext('2d');
+  if (!g) return '';
+  const sky = g.createLinearGradient(0, 0, 0, 160);
+  sky.addColorStop(0, '#2b2d5c');
+  sky.addColorStop(1, '#f2a65a');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 320, 160);
+  g.fillStyle = '#ffd27a';
+  g.beginPath();
+  g.arc(160, 118, 34, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#1d1f33';
+  g.fillRect(0, 118, 320, 42);
+  const data = canvas.toDataURL('image/png').split(',')[1] ?? '';
+  return `\x1b]1337;File=name=${btoa('sunrise.png')};size=${String(atob(data).length)};inline=1;width=24;preserveAspectRatio=1:${data}\x07\r\n\x1b[2msunrise.png · 320×160\x1b[0m`;
+}
+
 const RESPONSES: Record<string, string> = {
   ls: '\x1b[1;34mcrates\x1b[0m  \x1b[1;34mdocs\x1b[0m  \x1b[1;34mui\x1b[0m  Cargo.toml  README.md  \x1b[32mbuild.sh\x1b[0m',
   'git status':
@@ -58,7 +80,12 @@ function run(pane: Pane, id: number, line: string): void {
     void emit('pty-exited', { pane: id, code: 0 });
     return;
   }
-  const out = cmd === '' ? undefined : (RESPONSES[cmd] ?? `zsh: command not found: ${cmd}`);
+  const out =
+    cmd === ''
+      ? undefined
+      : cmd === 'imgcat sunrise.png'
+        ? sampleImage()
+        : (RESPONSES[cmd] ?? `zsh: command not found: ${cmd}`);
   send(pane, `\r\n${out === undefined ? '' : `${out}\r\n`}${PROMPT}`);
 }
 

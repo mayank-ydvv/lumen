@@ -56,3 +56,10 @@ All easy to change; say the word.
   something half-typed at the prompt. Once shell integration lands (Phase 2) it could run straight away
   when the prompt is empty — want that?
 - **Broadcast input shortcut:** ⌥⌘I on macOS (iTerm2's), Ctrl+Shift+B on Windows/Linux.
+
+## 8. Sixel images need a CSP change
+Inline images work with iTerm2's protocol (`imgcat`, `chafa -f iterm`, `wezterm imgcat`, yazi). Sixel
+(`img2sixel`, `chafa -f sixels`, many TUI tools) is decoded by WebAssembly, which the app's content-security
+policy blocks. Allowing it means adding `'wasm-unsafe-eval'` to `script-src`: it permits compiling WebAssembly,
+not running `eval`'d JavaScript, so the added risk is small — but it is a loosening, so it's your call.
+Enable Sixel?

@@ -61,3 +61,10 @@ budget (`docs/perf.md`), so new addons load on first use, not at startup.
   input is broadcast; mouse reports (`onBinary`) go to their own pane. Never saved with the session.
   Shortcut ⌥⌘I (iTerm2's) on macOS, Ctrl+Shift+B elsewhere — added to the open Windows/Linux shortcuts
   question. New colour token `warn` (#f2b25c) for modes that change what typing does.
+- Inline images: `@xterm/addon-image` 0.9.0 (MIT, xterm team, released with xterm 6.0.0; 56 KB lazy chunk,
+  18.6 KB gzip), loaded when a pane is first idle so startup doesn't pay for it; images in a pane's first
+  ~second may be missed. iTerm2 protocol only: Sixel's decoder is WebAssembly and the CSP has no
+  `'wasm-unsafe-eval'` — asked in QUESTIONS rather than loosened. Limits: 10 MB per image, 4096² px,
+  32 MB of pixels per pane (oldest evicted, placeholder left).
+- Notifications: not stubbed. "Command finished/failed" needs to know when a command ends (Phase 2 shell
+  integration), and an unused plugin would only add size; the plan's stub becomes real work in Phase 2.

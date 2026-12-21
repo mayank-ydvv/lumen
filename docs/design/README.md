@@ -52,3 +52,4 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `1c-03-links.jpg` | Hovering a URL: underline plus a hint saying what a click does |
 | `1c-04-link-menu.jpg` | Right-click on a script path: Show in Finder, cd here, Copy path (no Open: programs never run from a click) |
 | `1c-05-broadcast.jpg` | Broadcast on: amber bar with Stop, amber outline on every pane (stronger on the focused one), radio icon on the tab |
+| `1c-06-inline-image.jpg` | An image shown inline with the iTerm2 protocol (`imgcat`) |

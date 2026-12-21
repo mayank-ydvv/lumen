@@ -19,6 +19,7 @@ import {
 } from '../ipc/pty';
 import type { Theme } from '../themes/types';
 import { LinkProvider, type TermLink } from './linkProvider';
+import { createImageAddon, whenIdle } from './images';
 import { findDecorations, type FindOptions, type FindResults } from './find';
 import { needsPasteWarning, sanitizePaste } from './paste';
 import { fontStack, lookOptions, RESIZE_DEBOUNCE_MS, terminalOptions } from './config';
@@ -278,6 +279,18 @@ export class TerminalSession {
     term.focus();
   }
 
+  /** Inline images, once the pane is idle: startup doesn't wait for the addon. */
+  private loadImages(): void {
+    createImageAddon()
+      .then((addon) => {
+        if (this.disposed) addon.dispose();
+        else this.term.loadAddon(addon);
+      })
+      .catch((err: unknown) => {
+        console.warn('[lumen] inline images unavailable:', err);
+      });
+  }
+
   /** GPU rendering when available; xterm's DOM renderer otherwise. */
   private loadWebgl(): void {
     try {
@@ -303,6 +316,9 @@ export class TerminalSession {
       this.flushPendingAck();
       this.shellName = shell;
       this.events.onStart?.(shell);
+      whenIdle(() => {
+        this.loadImages();
+      });
       const unlisten = await onPaneExit(pane, (code) => {
         term.write(
           `\r\n${DIM}[process exited with code ${code === null ? 'signal' : String(code)}]${RESET}\r\n`,

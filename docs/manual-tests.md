@@ -84,3 +84,10 @@ Build and start: `pnpm tauri dev` (or a release build: `pnpm tauri build --no-bu
 3. Pastes are broadcast too; mouse clicks in vim/htop go only to the pane clicked.
 4. Stop (or the shortcut) ends it and puts the cursor back in the terminal. With one pane the shortcut does
    nothing; quitting and relaunching always starts with broadcast off.
+
+### Inline images
+1. With `imgcat` (iTerm2's script) or `chafa -f iterm`, `wezterm imgcat`: `imgcat picture.png` shows the image
+   inline; it scrolls with the text and survives a resize.
+2. Print many images: memory stays bounded — the oldest ones become placeholders (32 MB of pixels per pane).
+3. Sixel output (`chafa -f sixels`, `img2sixel`) is not shown yet (see QUESTIONS 8).
+4. Images aren't brought back by session restore (only text is).
