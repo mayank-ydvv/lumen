@@ -1,6 +1,6 @@
 /**
  * The action registry: every command Lumen can run, with its title, category and current
- * shortcut. Shortcuts, menus and (from Phase 3) the command palette all run actions
+ * shortcut. Shortcuts, menus and the command palette all run actions
  * through here, so each feature is reachable by name.
  */
 import {
@@ -57,6 +57,9 @@ export function runAction(action: Action): void {
     case 'history':
       useUi.getState().setHistoryOpen(true);
       break;
+    case 'palette':
+      useUi.getState().setPaletteOpen(true);
+      break;
     case 'sshServers':
       useUi.getState().openSettingsAt('ssh');
       break;
@@ -97,6 +100,7 @@ export function isAvailable(action: Action): boolean {
     case 'openSettings':
     case 'sshServers':
     case 'history':
+    case 'palette':
       return true;
   }
 }

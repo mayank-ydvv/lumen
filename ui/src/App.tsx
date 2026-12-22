@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { TitleBar } from './chrome/TitleBar';
 import { applyTheme } from './design/applyTheme';
 import { matchKey } from './keys/keymap';
+import { Palette } from './palette/Palette';
 import { runAction } from './palette/registry';
 import { SearchAll } from './search/SearchAll';
 import { HistoryPanel } from './history/HistoryPanel';
@@ -32,7 +33,7 @@ function useShortcuts(): void {
       if (!action) return;
       // Behind the settings sheet only its own toggle works, so Cmd+W can't close a hidden pane.
       if (ui.settingsOpen && action.type !== 'openSettings') return;
-      if (ui.searchOpen) return;
+      if (ui.searchOpen || ui.paletteOpen) return;
       e.preventDefault();
       e.stopPropagation();
       runAction(action);
@@ -107,6 +108,7 @@ function Workspace({ version }: { version: string }) {
       <LinkHint />
       <SearchAll />
       <HistoryPanel />
+      <Palette />
       <SshPromptDialog />
       <BenchOverlay />
     </div>

@@ -16,6 +16,7 @@ export type Action =
   | { type: 'toggleBroadcast' }
   | { type: 'searchAll' }
   | { type: 'history' }
+  | { type: 'palette' }
   | { type: 'sshServers' };
 
 export type Preset = 'lumen' | 'vscode' | 'iterm';
@@ -68,6 +69,7 @@ export const ACTIONS = {
   searchAll: { label: 'Search all tabs', group: 'Terminal', action: { type: 'searchAll' } },
   history: { label: 'Command history', group: 'Terminal', action: { type: 'history' } },
   sshServers: { label: 'SSH servers…', group: 'Tabs', action: { type: 'sshServers' } },
+  palette: { label: 'Command palette', group: 'App', action: { type: 'palette' } },
   openSettings: { label: 'Open settings', group: 'App', action: { type: 'openSettings' } },
 } satisfies Record<string, ActionInfo>;
 
@@ -184,6 +186,8 @@ function lumenBindings(os: Os): Bindings {
     history: [mac ? 'Shift+Cmd+H' : 'Ctrl+Shift+H'],
     // iTerm2's binding; elsewhere B for "broadcast".
     toggleBroadcast: [mac ? 'Alt+Cmd+I' : 'Ctrl+Shift+B'],
+    // Ctrl+K stays with the shell (it deletes to the end of the line).
+    palette: [mac ? 'Cmd+K' : 'Ctrl+Shift+P'],
     openSettings: [mac ? 'Cmd+,' : 'Ctrl+,'],
   };
   for (let n = 1; n <= 9; n++) {

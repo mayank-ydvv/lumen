@@ -61,3 +61,4 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `2-04-native-blocks.jpg` | The real app on macOS, zsh with a theme that rebuilds its prompt before every command: blocks, `exit 1` / `exit 127`, a running loop; `cat` of a file with forged OSC 133 marks makes no block |
 | `2-05-native-history.jpg` | The real app's history: the leading-space `echo secret` and the forged command were never recorded (the time column wrapping in 12-hour locales is fixed since) |
 | `2-06-native-no-hooks-hint.jpg` | The real app when the shell's startup files wipe Lumen's hooks: a plain terminal and a dismissible hint |
+| `3-01-palette.jpg` | Command palette (⌘K / Ctrl+Shift+P, or the title-bar search button): actions that apply now with their shortcuts, shells, profiles, SSH servers and themes; past commands are typed, never run |

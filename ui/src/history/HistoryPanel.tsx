@@ -4,20 +4,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from '../ipc';
 import { blockOutput, searchHistory, type HistoryItem } from '../ipc/history';
 import { formatDuration } from '../blocks/blockText';
-import { useTabs } from '../store/tabs';
 import { useUi } from '../store/ui';
-import { openSessions } from '../terminal/registry';
+import { focusedSession } from '../terminal/focused';
 import { historyRows, shortFolder, visibleRange } from './rows';
 
 const ROW = 30;
 const PAGE = 100;
 const DEBOUNCE_MS = 120;
-
-function focusedSession() {
-  const { tabs, activeId } = useTabs.getState();
-  const paneId = tabs.find((t) => t.id === activeId)?.focusedPaneId;
-  return paneId === undefined ? undefined : openSessions.get(paneId);
-}
 
 const time = (ms: number) =>
   new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

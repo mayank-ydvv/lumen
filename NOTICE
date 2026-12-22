@@ -12,3 +12,6 @@ Fonts:
 
 Icons:
 - Lucide, by the Lucide contributors. ISC License. https://lucide.dev
+
+Libraries under the Mozilla Public License 2.0 (used unmodified):
+- nucleo-matcher, by Pascal Kuthe. https://github.com/helix-editor/nucleo

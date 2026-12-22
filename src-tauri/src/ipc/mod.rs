@@ -9,6 +9,7 @@ pub mod fonts;
 pub mod history;
 pub mod lifecycle;
 pub mod links;
+pub mod palette;
 pub mod pty;
 pub mod search;
 pub mod settings;
@@ -107,6 +108,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             ssh::ssh_forget_secrets,
             history::history_search,
             history::block_output,
+            palette::palette_rank,
         ])
         .events(collect_events![
             pty::PtyExited,

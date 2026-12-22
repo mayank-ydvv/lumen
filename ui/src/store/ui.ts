@@ -33,6 +33,9 @@ interface UiStore {
   /** The command history panel. */
   historyOpen: boolean;
   setHistoryOpen: (open: boolean) => void;
+  /** The command palette. */
+  paletteOpen: boolean;
+  setPaletteOpen: (open: boolean) => void;
   closeFind: () => void;
   /** A multi-line paste waiting for the user's choice. */
   pendingPaste: { paneId: string; text: string } | null;
@@ -68,6 +71,10 @@ export const useUi = create<UiStore>()((set) => ({
   searchOpen: false,
   setSearchOpen: (searchOpen) => {
     set({ searchOpen });
+  },
+  paletteOpen: false,
+  setPaletteOpen: (paletteOpen) => {
+    set({ paletteOpen });
   },
   historyOpen: false,
   setHistoryOpen: (historyOpen) => {

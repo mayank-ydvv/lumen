@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-palette-rank"
+description = "Enables the palette_rank command without any pre-configured scope."
+commands.allow = ["palette_rank"]
+
+[[permission]]
+identifier = "deny-palette-rank"
+description = "Denies the palette_rank command without any pre-configured scope."
+commands.deny = ["palette_rank"]

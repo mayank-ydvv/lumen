@@ -1,4 +1,4 @@
-import { Settings2 } from 'lucide-react';
+import { Search, Settings2 } from 'lucide-react';
 import { OS } from '../platform';
 import { useUi } from '../store/ui';
 import { WINDOW_KIND } from '../windowKind';
@@ -21,6 +21,20 @@ export function TitleBar() {
     >
       <TabStrip />
       <div data-tauri-drag-region className="h-full min-w-10 flex-1" />
+      <button
+        type="button"
+        aria-label="Command palette"
+        title={`Everything Lumen can do (${OS === 'macos' ? '⌘K' : 'Ctrl+Shift+P'})`}
+        onMouseDown={(e) => {
+          e.preventDefault();
+        }}
+        onClick={() => {
+          useUi.getState().setPaletteOpen(true);
+        }}
+        className="mr-1 grid size-7 place-items-center rounded-control text-fg-faint transition-colors duration-150 hover:bg-hover hover:text-fg"
+      >
+        <Search size={15} aria-hidden />
+      </button>
       <button
         type="button"
         aria-label="Settings"

@@ -36,6 +36,7 @@ fn main() {
         "ssh_forget_secrets",
         "history_search",
         "block_output",
+        "palette_rank",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .unwrap_or_else(|err| panic!("tauri build step failed: {err:#}"));

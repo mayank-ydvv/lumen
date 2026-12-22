@@ -222,6 +222,8 @@ export const commands = {
 	 * Fails on a database error.
 	 */
 	blockOutput: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("block_output", { id }, options),
+	/** Ranks palette entries against what was typed, best first. */
+	paletteRank: (query: string, items: string[], options?: InvokeOptions) => __TAURI_INVOKE<PaletteMatch[]>("palette_rank", { query, items }, options),
 };
 
 /** Events */
@@ -483,6 +485,14 @@ export type KeymapPreset =
 "vscode" | 
 /**  iTerm2's bindings. */
 "iterm";
+
+/**  A palette entry that matched. */
+export type PaletteMatch = {
+	/**  Its position in the list that was sent. */
+	index: number,
+	/**  Matched characters, as string offsets. */
+	hits: number[],
+};
 
 /**  An existing local path found in terminal output. */
 export type PathInfo = {

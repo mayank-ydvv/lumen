@@ -184,6 +184,27 @@ function record(command: string, exitCode: number, output: string, startedAt = D
   });
 }
 
+/** `palette_rank`, simplified: the query's letters in order, earliest match first. */
+function mockRank(query: string, items: string[]) {
+  const letters = Array.from(query.toLowerCase().replace(/\s+/g, ''));
+  return items
+    .flatMap((item, index) => {
+      const text = item.toLowerCase();
+      const word = text.indexOf(query.toLowerCase());
+      let at = word < 0 ? 0 : word;
+      const hits: number[] = [];
+      for (const letter of letters) {
+        const i = text.indexOf(letter, at);
+        if (i < 0) return [];
+        hits.push(i);
+        at = i + 1;
+      }
+      return [{ index, hits, spread: (hits.at(-1) ?? 0) - (hits[0] ?? 0) }];
+    })
+    .sort((x, y) => x.spread - y.spread || x.index - y.index)
+    .map(({ index, hits }) => ({ index, hits }));
+}
+
 /** `history_search` over the mock history: every word must appear (case ignored). */
 function searchMockHistory(request: {
   query: string;
@@ -424,6 +445,8 @@ export function installMockCore(): void {
         }
         case 'history_search':
           return searchMockHistory(a.request as Parameters<typeof searchMockHistory>[0]);
+        case 'palette_rank':
+          return mockRank(a.query as string, a.items as string[]);
         case 'block_output':
           return history.find((r) => r.id === a.id)?.output ?? null;
         case 'pty_write':
