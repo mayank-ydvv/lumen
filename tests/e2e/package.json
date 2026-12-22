@@ -1,0 +1,15 @@
+{
+  "name": "@lumen/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "lint": "tsc --noEmit && prettier --check ."
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3"
+  }
+}

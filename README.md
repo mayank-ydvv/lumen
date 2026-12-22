@@ -4,10 +4,10 @@ An open-source, cross-platform desktop terminal (Windows, macOS, Linux) that is 
 experts, and has built-in support for Claude Code and other CLI tools. Built with Tauri 2, a Rust core and a
 React + TypeScript UI.
 
-> **Status:** Phase 2 done: shell integration for bash, zsh, fish and PowerShell (no dotfile edits), command
-> blocks (gutter, exit badges, copy command or output, re-run, share as Markdown, sticky header for long runs) and
-> a searchable local command history. Built on Phase 1: tabs, splits, profiles, settings, session restore, find and
-> search across tabs, paste warning, clickable links, broadcast input, inline images, drop-down terminal and SSH.
+> **Status:** Phase 3 done: a command palette, an input box with highlighting, several lines and undo, autocomplete
+> with descriptions, plain-language error help with fixes, a context bar, saved workflows and a notification when a
+> long command ends. Built on shell integration, command blocks and searchable history (Phase 2) and tabs, splits,
+> profiles, session restore, search, SSH and more (Phase 1).
 > See [`docs/PLAN.md`](docs/PLAN.md) for the full roadmap.
 
 ## Prerequisites
@@ -72,6 +72,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 pnpm lint
 pnpm test
+pnpm e2e       # Playwright over the browser mock; uses the installed Chrome
 ```
 
 Debug build without an installer:
@@ -89,6 +90,15 @@ cargo bench -p lumen-pty                                               # batcher
 VITE_LUMEN_BENCH=1 pnpm tauri build --no-bundle                        # app with the frame-time overlay
 ```
 
+## Command data for autocomplete
+
+`crates/complete/specs.db` (names, flags and descriptions of about 700 commands) is committed, so normal builds need
+no download. To rebuild it from the pinned Fig specs (macOS or Linux; they run offline in a sandbox):
+
+```bash
+node data/build-specs.mjs
+```
+
 Results and how they were measured: [`docs/perf.md`](docs/perf.md). Manual test steps per OS:
 [`docs/manual-tests.md`](docs/manual-tests.md).
 
@@ -99,11 +109,11 @@ changes, because CI fails on stale bindings.
 
 ```
 src-tauri/   Tauri app: entry point, IPC registration (src/ipc), capabilities, config
-crates/      Rust core: pty, shell-integration, blocks, storage, learn, claude-bridge, ssh, git
+crates/      Rust core: pty, shell-integration, blocks, storage, complete, learn, claude-bridge, ssh, git
 ui/          React UI: src/{terminal,blocks,palette,learn,claude,settings,store,ipc}
-shell/       Shell hook scripts (Phase 2)
+shell/       Shell hook scripts
 lessons/     YAML lesson packs (Phase 4)
-data/        Scripts that build the offline explain DB (Phase 4)
+data/        Error-help rules and the scripts that build the command data
 plugin-sdk/  TypeScript plugin API (Phase 6)
 tests/e2e/   End-to-end tests
 docs/        Build plan and design notes

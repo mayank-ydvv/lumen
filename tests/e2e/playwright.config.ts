@@ -1,0 +1,26 @@
+import { defineConfig } from '@playwright/test';
+
+/** The same port as the design server (see CLAUDE.md), which is reused when it runs. */
+const PORT = 1421;
+const ci = process.env.CI !== undefined;
+
+/** The UI with the mock core: no Rust and no real shell. */
+export default defineConfig({
+  testDir: '.',
+  outputDir: './results',
+  forbidOnly: ci,
+  retries: ci ? 1 : 0,
+  reporter: 'list',
+  use: {
+    baseURL: `http://localhost:${String(PORT)}`,
+    viewport: { width: 1200, height: 800 },
+    // CI downloads Chromium; elsewhere the installed Chrome is used.
+    ...(ci ? {} : { channel: 'chrome' }),
+  },
+  webServer: {
+    command: `pnpm --filter @lumen/ui exec vite --port ${String(PORT)}`,
+    env: { VITE_LUMEN_MOCK_CORE: '1' },
+    url: `http://localhost:${String(PORT)}`,
+    reuseExistingServer: !ci,
+  },
+});

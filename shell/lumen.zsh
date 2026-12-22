@@ -1,6 +1,6 @@
 # Lumen shell integration for zsh: marks where each prompt, command and exit code is, and
-# reports the folder, Python environment, PATH and alias/function names (for autocomplete). Every mark carries this pane's nonce, so
-# printed text can't fake one. Setup waits for the first prompt, after the user's .zshrc.
+# reports the folder, Python environment, PATH and alias/function names (for autocomplete).
+# Every mark carries this pane's nonce, so printed text can't fake one. Setup waits for the first prompt, after the user's .zshrc.
 
 [[ -n ${__lumen_loaded-} || -z ${LUMEN_SI_NONCE-} ]] && return
 typeset -g __lumen_loaded=1 __lumen_nonce=$LUMEN_SI_NONCE

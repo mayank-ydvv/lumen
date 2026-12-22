@@ -81,11 +81,9 @@ Enable Sixel?
 - **Command text only from Lumen's own hooks.** The plan said panes without Lumen's hooks (SSH, integration off)
   would accept standard OSC 133 marks. They do, for the blocks (bars, exit codes), but the command text in those
   marks is ignored: any program's output could otherwise name a command that Re-run would type or history would
-  keep. The cost: a remote shell that ships its own integration gets blocks but no Copy command, Re-run or
+  keep. **Answered 2026-12-22: keep it strict.** The cost: a remote shell that ships its own integration gets blocks but no Copy command, Re-run or
   history. Keep it strict, or trust command text from remote shells too (it would be marked "from the server")?
-- **History size.** Capped at 100,000 commands or 100 MB of saved output, oldest first. 10,000 typical commands
-  take about 10 MB; at the cap the database would be about 140 MB. Given your disk concern, want a lower default
-  (say 25 MB) or a setting?
+- **History size.** Answered 2026-12-22: 25 MB of saved output by default, adjustable in Settings → Terminal.
 - **Shortcut.** Command history is ⇧⌘H on macOS and Ctrl+Shift+H elsewhere; Ctrl+R stays with the shell's own
   history search. OK, or should Lumen take over Ctrl+R?
 
@@ -95,3 +93,11 @@ starting. The one change likely to be felt is starting your shell at the same ti
 saves the ~50 ms Lumen spends first, plus whatever your own `.zshrc` takes, which is often the larger part. The cost: the
 core would have to read the saved layout to know which folder and profile to start in, which today only the UI does. Do it
 in the Phase 6 performance pass, relax the budget, or leave it?
+
+## 12. Phase 3 choices to confirm (made while building)
+- **Workflows wait instead of ending when you type.** The plan said a run stops if you type in the pane. It does stop
+  sending, but shows Continue, so answering `sudo`'s password prompt doesn't throw the rest away. OK?
+- **Workflow values are always one argument.** Slots inside quotes, backticks and here-documents are refused with an
+  explanation. `~/` at the start of a value still means your home folder.
+- **History panel from the input box.** Ctrl+R opens Lumen's history panel, where Enter copies and Alt+Enter types the
+  command into the pane. Coming from a shell you may expect Enter to type it. Swap them?

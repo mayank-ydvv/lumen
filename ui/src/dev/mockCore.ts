@@ -395,6 +395,10 @@ function send(pane: Pane, text: string, events: readonly ShellEvent[] = []): voi
   internals().runCallback(pane.channel, { index: pane.index++, message: frame(bytes, events) });
 }
 
+/** Every command run, for the end-to-end tests. */
+const ran: string[] = [];
+(window as unknown as { lumenMockRan: string[] }).lumenMockRan = ran;
+
 function run(pane: Pane, id: number, line: string): void {
   const cmd = line.trim();
   if (cmd === 'exit') {
@@ -412,8 +416,13 @@ function run(pane: Pane, id: number, line: string): void {
   const out =
     cmd === 'imgcat sunrise.png'
       ? sampleImage()
-      : (RESPONSES[cmd] ?? `zsh: command not found: ${cmd.split(' ')[0] ?? cmd}`);
-  const exit = cmd in RESPONSES || cmd.startsWith('imgcat') ? (cmd === 'pnpm test' ? 1 : 0) : 127;
+      : (RESPONSES[cmd] ??
+        (cmd.startsWith('echo ')
+          ? cmd.slice(5)
+          : `zsh: command not found: ${cmd.split(' ')[0] ?? cmd}`));
+  const known = cmd in RESPONSES || /^(imgcat|echo) /.test(cmd);
+  const exit = known ? (cmd === 'pnpm test' ? 1 : 0) : 127;
+  ran.push(cmd);
   if (!line.startsWith(' ')) record(cmd, exit, cmd.startsWith('imgcat') ? '' : out);
   marked(pane, [
     '\r\n',

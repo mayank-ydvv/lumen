@@ -7,6 +7,7 @@
     "dev": "pnpm --filter @lumen/ui dev",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
+    "e2e": "pnpm --filter @lumen/e2e e2e",
     "format": "pnpm -r format"
   },
   "devDependencies": {

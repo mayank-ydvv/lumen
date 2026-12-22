@@ -368,13 +368,15 @@ fn input_box(sh: &mut Shell) {
     };
     assert!(!started(&sh.events[from..]), "{:#?}", &sh.events[from..]);
 
-    // Ctrl+C there gives a fresh prompt.
+    // Ctrl+C there gives a fresh prompt. fish 4 clears the line in place, without marks.
     let from = sh.events.len();
     sh.send("\x03");
-    sh.wait(from, "a prompt after Ctrl+C", |e| {
-        e.contains(&EventKind::InputStart)
-    });
-    // At an empty prompt it runs nothing (fish doesn't even draw a new prompt).
+    if sh.name != "fish" {
+        sh.wait(from, "a prompt after Ctrl+C", |e| {
+            e.contains(&EventKind::InputStart)
+        });
+    }
+    // At an empty prompt it runs nothing.
     sh.settle(Duration::from_millis(200));
     sh.send("\x03");
     sh.settle(Duration::from_millis(400));

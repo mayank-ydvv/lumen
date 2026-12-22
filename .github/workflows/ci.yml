@@ -76,6 +76,12 @@ jobs:
       - name: pnpm test
         run: pnpm test
 
+      - name: End-to-end tests (browser, mock core)
+        if: runner.os == 'Linux'
+        run: |
+          pnpm --filter @lumen/e2e exec playwright install --with-deps chromium
+          pnpm e2e
+
       - name: Debug build (no installer)
         run: pnpm tauri build --debug --no-bundle
 
