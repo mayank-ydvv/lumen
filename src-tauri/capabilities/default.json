@@ -48,6 +48,8 @@
     "allow-palette-rank",
     "allow-pane-context",
     "allow-error-help",
+    "allow-builder-form",
+    "allow-builder-line",
     "allow-command-explain",
     "allow-danger-check",
     "allow-danger-rules",

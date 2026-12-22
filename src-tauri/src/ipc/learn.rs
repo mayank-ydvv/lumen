@@ -5,7 +5,7 @@ use super::IpcError;
 use super::complete::SpecState;
 use lumen_learn::{Kind, Pages, Rule, Severity};
 use lumen_pty::{PaneId, PtyManager};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::sync::{Arc, OnceLock};
 use tauri::State;
@@ -126,6 +126,145 @@ pub async fn command_explain(
                 })
                 .collect(),
         })
+    })
+    .await
+}
+
+/// Something to type into the command builder: a flag's value or an argument.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct BuilderField {
+    /// It can't be left out.
+    pub required: bool,
+    /// It can be a file.
+    pub files: bool,
+    /// It can be a folder.
+    pub folders: bool,
+    /// The values it can have, where they are known.
+    pub choices: Vec<String>,
+}
+
+/// A flag or subcommand in the command builder.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct BuilderChoice {
+    /// Its spellings; the first one is used in the command.
+    pub names: Vec<String>,
+    /// What it does; may be empty.
+    pub about: String,
+    /// The value it takes.
+    pub value: Option<BuilderField>,
+}
+
+/// A flag chosen in the command builder.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct BuilderChosen {
+    /// The first of its names.
+    pub name: String,
+    /// Its value; may be empty.
+    pub value: String,
+}
+
+/// The form of the command builder.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct BuilderForm {
+    /// What stands before the program and stays there, such as `sudo `.
+    pub prefix: String,
+    /// Everything typed so far is in the form.
+    pub whole: bool,
+    /// The program and its subcommands so far.
+    pub words: Vec<String>,
+    /// What can follow them.
+    pub subcommands: Vec<BuilderChoice>,
+    /// The flags.
+    pub flags: Vec<BuilderChoice>,
+    /// Its arguments, if it takes any.
+    pub argument: Option<BuilderField>,
+    /// Flags that the command already has.
+    pub chosen: Vec<BuilderChosen>,
+    /// Arguments that it already has.
+    pub arguments: Vec<String>,
+}
+
+/// The form for the program in `command`; `null` when Lumen has no data on it, and in panes
+/// without Lumen's hooks (SSH panes too).
+///
+/// # Errors
+/// Fails if the background job could not run.
+#[tauri::command]
+pub async fn builder_form(
+    manager: State<'_, PtyManager>,
+    specs: State<'_, SpecState>,
+    pane: PaneId,
+    command: String,
+) -> Result<Option<BuilderForm>, IpcError> {
+    let Some(env) = manager.environment(pane) else {
+        return Ok(None);
+    };
+    let specs = specs.inner().clone();
+    blocking(move || {
+        let form = lumen_learn::form(&command, env.powershell, specs.get()?)?;
+        let field = |f: lumen_learn::Field| BuilderField {
+            required: f.required,
+            files: f.files,
+            folders: f.folders,
+            choices: f.choices,
+        };
+        let choices = |list: Vec<lumen_learn::Choice>| {
+            list.into_iter()
+                .map(|c| BuilderChoice {
+                    names: c.names,
+                    about: c.about,
+                    value: c.value.map(field),
+                })
+                .collect()
+        };
+        Some(BuilderForm {
+            prefix: form.prefix,
+            whole: form.whole,
+            words: form.words,
+            subcommands: choices(form.subcommands),
+            flags: choices(form.flags),
+            argument: form.argument.map(field),
+            chosen: form
+                .chosen
+                .into_iter()
+                .map(|c| BuilderChosen {
+                    name: c.name,
+                    value: c.value,
+                })
+                .collect(),
+            arguments: form.arguments,
+        })
+    })
+    .await
+}
+
+/// The command line for a filled-in form, every value quoted; `null` when a value can't be
+/// written safely. Nothing is run or typed.
+///
+/// # Errors
+/// Fails if the background job could not run.
+#[tauri::command]
+pub async fn builder_line(
+    manager: State<'_, PtyManager>,
+    specs: State<'_, SpecState>,
+    pane: PaneId,
+    words: Vec<String>,
+    chosen: Vec<BuilderChosen>,
+    arguments: Vec<String>,
+) -> Result<Option<String>, IpcError> {
+    let Some(env) = manager.environment(pane) else {
+        return Ok(None);
+    };
+    let specs = specs.inner().clone();
+    blocking(move || {
+        let chosen: Vec<_> = chosen
+            .into_iter()
+            .map(|c| lumen_learn::Chosen {
+                name: c.name,
+                value: c.value,
+            })
+            .collect();
+        lumen_learn::build(&words, &chosen, &arguments, env.powershell, specs.get()?)
     })
     .await
 }

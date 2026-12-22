@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-builder-form"
+description = "Enables the builder_form command without any pre-configured scope."
+commands.allow = ["builder_form"]
+
+[[permission]]
+identifier = "deny-builder-form"
+description = "Denies the builder_form command without any pre-configured scope."
+commands.deny = ["builder_form"]

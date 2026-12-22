@@ -241,6 +241,22 @@ export const commands = {
 	 */
 	errorHelp: (pane: number, failed: FailedCommand_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ErrorHelp_Serialize | null>("error_help", { pane, failed }, options),
 	/**
+	 * The form for the program in `command`; `null` when Lumen has no data on it, and in panes
+	 * without Lumen's hooks (SSH panes too).
+	 * 
+	 * # Errors
+	 * Fails if the background job could not run.
+	 */
+	builderForm: (pane: number, command: string, options?: InvokeOptions) => __TAURI_INVOKE<BuilderForm_Serialize | null>("builder_form", { pane, command }, options),
+	/**
+	 * The command line for a filled-in form, every value quoted; `null` when a value can't be
+	 * written safely. Nothing is run or typed.
+	 * 
+	 * # Errors
+	 * Fails if the background job could not run.
+	 */
+	builderLine: (pane: number, words: string[], chosen: BuilderChosen[], _arguments: string[], options?: InvokeOptions) => __TAURI_INVOKE<string | null>("builder_line", { pane, words, chosen, arguments: _arguments }, options),
+	/**
 	 * Explains every part of a command, or `null` for panes without Lumen's hooks (SSH panes
 	 * too).
 	 * 
@@ -372,6 +388,92 @@ export type AppVersion = {
 	version: string,
 	/**  The IPC contract version the core speaks. */
 	ipcSchema: number,
+};
+
+/**  A flag or subcommand in the command builder. */
+export type BuilderChoice = BuilderChoice_Serialize | BuilderChoice_Deserialize;
+
+/**  A flag or subcommand in the command builder. */
+export type BuilderChoice_Deserialize = {
+	/**  Its spellings; the first one is used in the command. */
+	names: string[],
+	/**  What it does; may be empty. */
+	about: string,
+	/**  The value it takes. */
+	value?: BuilderField | null,
+};
+
+/**  A flag or subcommand in the command builder. */
+export type BuilderChoice_Serialize = {
+	/**  Its spellings; the first one is used in the command. */
+	names: string[],
+	/**  What it does; may be empty. */
+	about: string,
+	/**  The value it takes. */
+	value: BuilderField | null,
+};
+
+/**  A flag chosen in the command builder. */
+export type BuilderChosen = {
+	/**  The first of its names. */
+	name: string,
+	/**  Its value; may be empty. */
+	value: string,
+};
+
+/**  Something to type into the command builder: a flag's value or an argument. */
+export type BuilderField = {
+	/**  It can't be left out. */
+	required: boolean,
+	/**  It can be a file. */
+	files: boolean,
+	/**  It can be a folder. */
+	folders: boolean,
+	/**  The values it can have, where they are known. */
+	choices: string[],
+};
+
+/**  The form of the command builder. */
+export type BuilderForm = BuilderForm_Serialize | BuilderForm_Deserialize;
+
+/**  The form of the command builder. */
+export type BuilderForm_Deserialize = {
+	/**  What stands before the program and stays there, such as `sudo `. */
+	prefix: string,
+	/**  Everything typed so far is in the form. */
+	whole: boolean,
+	/**  The program and its subcommands so far. */
+	words: string[],
+	/**  What can follow them. */
+	subcommands: BuilderChoice_Deserialize[],
+	/**  The flags. */
+	flags: BuilderChoice_Deserialize[],
+	/**  Its arguments, if it takes any. */
+	argument?: BuilderField | null,
+	/**  Flags that the command already has. */
+	chosen: BuilderChosen[],
+	/**  Arguments that it already has. */
+	arguments: string[],
+};
+
+/**  The form of the command builder. */
+export type BuilderForm_Serialize = {
+	/**  What stands before the program and stays there, such as `sudo `. */
+	prefix: string,
+	/**  Everything typed so far is in the form. */
+	whole: boolean,
+	/**  The program and its subcommands so far. */
+	words: string[],
+	/**  What can follow them. */
+	subcommands: BuilderChoice_Serialize[],
+	/**  The flags. */
+	flags: BuilderChoice_Serialize[],
+	/**  Its arguments, if it takes any. */
+	argument: BuilderField | null,
+	/**  Flags that the command already has. */
+	chosen: BuilderChosen[],
+	/**  Arguments that it already has. */
+	arguments: string[],
 };
 
 /**  A common use of a command, from the tldr pages. */

@@ -72,3 +72,4 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `4-02-skill-level.jpg` | Asked once: how much to explain. It never takes the keyboard from the terminal; closing it means Intermediate |
 | `4-03-hover.jpg` | Pointing at a part of the command in the input box explains it; for beginners the context bar also explains the part at the cursor |
 | `4-04-explain.jpg` | “Explain this command” (⇧⌘E / Ctrl+Shift+X, or the ? on a command block): every part in plain words, and common uses that are put at the prompt, never run |
+| `4-05-command-builder.jpg` | The command builder: options as a form, the command below it live with every value quoted. Its only action is Insert |

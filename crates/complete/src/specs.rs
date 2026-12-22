@@ -41,8 +41,14 @@ impl Node {
     pub fn is_named(&self, name: &str) -> bool {
         self.names.iter().any(|n| n == name)
     }
+    /// Takes a value, or the command takes arguments.
+    #[must_use]
+    pub fn takes_value(&self) -> bool {
+        self.args & 1 != 0
+    }
     /// Takes a value that isn't optional.
-    fn needs_value(&self) -> bool {
+    #[must_use]
+    pub fn needs_value(&self) -> bool {
         self.args & 1 != 0 && self.args & 8 == 0
     }
     /// Its value, or the command's arguments, can be files.
@@ -73,6 +79,7 @@ pub struct Specs {
 
 /// What can come at the cursor, after the words before it.
 #[derive(Debug, Default)]
+#[allow(clippy::struct_excessive_bools)] // independent facts, not a state machine
 pub struct Place {
     /// Subcommands, flags not given yet, and values.
     pub choices: Vec<Node>,
@@ -80,6 +87,8 @@ pub struct Place {
     pub files: bool,
     /// The argument here can be a folder.
     pub folders: bool,
+    /// The command takes arguments.
+    pub takes_arguments: bool,
     /// It is the value of a flag.
     pub flag_value: bool,
     /// Plain arguments already given.
@@ -134,6 +143,17 @@ impl Specs {
         self.commands.get(name)
     }
 
+    /// The values a flag can have, where they are known.
+    #[must_use]
+    pub fn values(&self, flag: &Node) -> Vec<String> {
+        if flag.count == 0 {
+            return Vec::new();
+        }
+        let values = self.children(flag);
+        let names = values.iter().filter(|v| v.kind == NodeKind::Value);
+        names.filter_map(|v| v.names.first().cloned()).collect()
+    }
+
     fn children(&self, node: &Node) -> Children {
         let mut recent = self.recent.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(i) = recent.iter().position(|(first, _)| *first == node.first) {
@@ -153,6 +173,7 @@ impl Specs {
 
     /// Follows `words` (the program first) to where the cursor is; `None` for a program that
     /// isn't in the data. O(words × choices at each level).
+    #[must_use]
     pub fn place(&self, words: &[String]) -> Option<Place> {
         let (program, rest) = words.split_first()?;
         let mut node = self.program(program)?.clone();
@@ -169,19 +190,20 @@ impl Specs {
             if waiting.take().is_some() {
                 continue;
             }
+            // `tar -x` is listed as a subcommand.
+            let sub = children
+                .iter()
+                .find(|c| place.given == 0 && c.kind == NodeKind::Command && c.is_named(word))
+                .filter(|_| !flags_over || !word.starts_with('-'));
             if word == "--" {
                 flags_over = true;
-            } else if word.starts_with('-') && !flags_over {
+            } else if sub.is_none() && word.starts_with('-') && !flags_over {
                 let name = word.split_once('=').map_or(word.as_str(), |(n, _)| n);
                 used.push(name);
                 waiting = flag(&children, &inherited, name)
                     .filter(|o| o.needs_value() && !word.contains('='))
                     .cloned();
-            } else if let Some(sub) = children
-                .iter()
-                .find(|c| place.given == 0 && c.kind == NodeKind::Command && c.is_named(word))
-            {
-                let sub = sub.clone();
+            } else if let Some(sub) = sub.cloned() {
                 let kept = children
                     .iter()
                     .filter(|c| c.kind == NodeKind::Option && c.is_persistent());
@@ -197,6 +219,7 @@ impl Specs {
             self.value_of(&option, &mut place);
             return Some(place);
         }
+        place.takes_arguments = node.takes_value();
         place.files = node.takes_files();
         place.folders = node.takes_folders();
         place.choices = children
@@ -387,6 +410,7 @@ mod tests {
         assert!(message.flag_value && !has(&message, "--amend"));
         assert!(has(&place("git commit -m x"), "--amend"));
         assert!(!has(&place("git commit --"), "--amend"));
+        assert!(has(&place("tar -x"), "-f") && has(&place("tar -x"), "-v"));
         assert!(place("cd").folders && !place("cd").files);
         assert!(Specs::open().unwrap().place(&["nosuch".into()]).is_none());
     }

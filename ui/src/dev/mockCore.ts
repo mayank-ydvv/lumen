@@ -9,7 +9,7 @@ import type { LineCompletion, SuggestionKind } from '../ipc/complete';
 import { emit } from '@tauri-apps/api/event';
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { IPC_SCHEMA } from '../ipc';
-import type { CommandExplanation } from '../ipc/learn';
+import type { BuilderChosen, BuilderForm, CommandExplanation } from '../ipc/learn';
 import type { ShellEvent } from '../ipc/pty';
 
 const PROMPT = '\x1b[38;2;245;196;81m❯\x1b[0m \x1b[36m~/projects/lumen\x1b[0m \x1b[2mmain\x1b[0m ';
@@ -546,6 +546,72 @@ function mockExplain(command: string): CommandExplanation {
   };
 }
 
+const text = (choices: string[] = []) => ({
+  required: true,
+  files: false,
+  folders: false,
+  choices,
+});
+
+/** `builder_form` for `git` and `git commit`. */
+function mockForm(command: string): BuilderForm | null {
+  const [program, sub] = command.trim().split(/\s+/);
+  if (program !== 'git') return null;
+  const base = { prefix: '', whole: true, chosen: [], arguments: [] };
+  if (sub !== 'commit') {
+    const about = ['commit', 'Commit files to the repository', 'push', 'Send commits to a remote'];
+    return {
+      ...base,
+      words: ['git'],
+      subcommands: [0, 2].map((i) => ({
+        names: [about[i] ?? ''],
+        about: about[i + 1] ?? '',
+        value: null,
+      })),
+      flags: [{ names: ['--version'], about: 'Output version', value: null }],
+      argument: null,
+    };
+  }
+  return {
+    ...base,
+    words: ['git', 'commit'],
+    subcommands: [],
+    flags: [
+      {
+        names: ['-m', '--message'],
+        about: 'Use the given message as the commit message',
+        value: text(),
+      },
+      { names: ['-a', '--all'], about: 'Stage all modified and deleted paths', value: null },
+      { names: ['--amend'], about: 'Replace the tip of the current branch', value: null },
+      {
+        names: ['--cleanup'],
+        about: 'How the commit message is cleaned up',
+        value: text(['strip', 'whitespace', 'verbatim']),
+      },
+      { names: ['-n', '--no-verify'], about: 'Skip the commit hooks', value: null },
+    ],
+    argument: { required: false, files: true, folders: false, choices: [] },
+    chosen: command.includes(' -a') ? [{ name: '-a', value: '' }] : [],
+  };
+}
+
+interface MockLine {
+  words: string[];
+  chosen: BuilderChosen[];
+  arguments: string[];
+}
+
+/** `builder_line`, quoted for looks only. */
+const mockLine = (l: MockLine): string => {
+  const quoted = (word: string) => word.replace(/[^\w./-]/g, '\\$&');
+  return [
+    ...l.words,
+    ...l.chosen.flatMap((c) => (c.value ? [c.name, quoted(c.value)] : [c.name])),
+    ...l.arguments.filter(Boolean).map(quoted),
+  ].join(' ');
+};
+
 /** Two rules of `data/danger-rules.yaml`, matched roughly. */
 const mockDangers = [
   {
@@ -662,6 +728,10 @@ export function installMockCore(): void {
           return mockFill(a.workflow as WorkflowDoc, a.values as Record<string, string>);
         case 'complete_line':
           return mockCompletion(a.before as string, a.asked as boolean);
+        case 'builder_form':
+          return mockForm(a.command as string);
+        case 'builder_line':
+          return mockLine(a as unknown as MockLine);
         case 'command_explain':
           return mockExplain(a.command as string);
         case 'danger_check':

@@ -12,6 +12,7 @@ import { useSshHosts } from './store/sshHosts';
 import { LinkHint } from './terminal/LinkHint';
 import { PasteDialog } from './terminal/PasteDialog';
 import { DangerDialog } from './learn/DangerDialog';
+import { CommandBuilder } from './learn/CommandBuilder';
 import { ExplainCard } from './learn/ExplainCard';
 import { SkillCard } from './learn/SkillCard';
 import { PaneGrid } from './layout/PaneGrid';
@@ -111,6 +112,7 @@ function Workspace({ version }: { version: string }) {
       <PasteDialog />
       <DangerDialog />
       <ExplainCard />
+      <CommandBuilder />
       <SkillCard />
       <LinkHint />
       <SearchAll />

@@ -21,6 +21,7 @@ export type Action =
   | { type: 'palette' }
   | { type: 'editInShell' }
   | { type: 'explainCommand' }
+  | { type: 'buildCommand' }
   | { type: 'toggleInputBox' }
   | { type: 'sshServers' };
 
@@ -78,6 +79,11 @@ export const ACTIONS = {
     label: 'Save the last command as a workflow',
     group: 'Terminal',
     action: { type: 'saveWorkflow' },
+  },
+  buildCommand: {
+    label: 'Command builder…',
+    group: 'Terminal',
+    action: { type: 'buildCommand' },
   },
   explainCommand: {
     label: 'Explain this command',

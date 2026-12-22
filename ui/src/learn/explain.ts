@@ -17,6 +17,10 @@ export interface Explained {
 
 export const useExplain = create<{ open: Explained | null }>()(() => ({ open: null }));
 
+/** Shown when a command can't be put at the prompt. */
+export const NOT_INSERTED =
+  'The command can’t go there now: the pane is busy, or there is already text at its prompt. Clear that first.';
+
 /** Until the person chooses, hints are as for Intermediate. */
 export const skill = (): Skill => useSettings.getState().settings.skill ?? 'intermediate';
 

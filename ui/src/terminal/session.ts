@@ -289,6 +289,13 @@ export class TerminalSession {
     return true;
   }
 
+  /** Like `typeCommand`, but the command takes the place of what is typed in the box. Refused
+   * when there is text at the shell's own prompt: the two would run as one command. */
+  insertCommand(command: string): boolean {
+    if (this.box?.active !== true && this.blocks?.model.typedAtPrompt === true) return false;
+    return this.typeCommand(command);
+  }
+
   /** Lets a workflow run its steps in this pane; `undefined` when it is over. */
   watcher: PaneWatcher | undefined;
 

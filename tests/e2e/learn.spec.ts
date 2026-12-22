@@ -138,3 +138,34 @@ test('every part of a command is explained, on hover, in the card and in the con
   await page.waitForTimeout(600);
   await expect(page.locator('.lumen-part')).toHaveCount(0);
 });
+
+test('the builder makes a command from a form and only inserts it', async ({ page }) => {
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await palette(page, 'builder', 'Command builder…');
+  const builder = page.getByRole('dialog', { name: 'Command builder' });
+  await page.keyboard.type('nosuch\n');
+  await expect(builder.getByRole('alert')).toContainText('nosuch');
+  await page.keyboard.type('git\n');
+  await builder.getByRole('button', { name: /^commit/ }).click();
+
+  const line = builder.getByLabel('Command', { exact: true });
+  await expect(line).toHaveText('git commit');
+  await builder.getByRole('checkbox', { name: /--all/ }).check();
+  await builder.getByRole('checkbox', { name: /--message/ }).check();
+  await expect(builder.getByRole('button', { name: 'Insert' })).toBeDisabled();
+  await builder.getByLabel('Value for -m').fill('it works');
+  await builder.getByLabel('Argument 1').fill('a.txt');
+  await expect(builder.getByLabel('Argument 2')).toBeVisible();
+  await expect(line).toHaveText('git commit -a -m it\\ works a.txt');
+  await page.screenshot({ path: 'results/builder.png', animations: 'disabled' });
+  await builder.getByRole('button', { name: 'Insert' }).click();
+  await expect(builder).toHaveCount(0);
+  await expect(box(page)).toHaveText('git commit -a -m it\\ works a.txt');
+  expect(await ran(page)).toEqual([]);
+
+  // It opens with what is typed.
+  await palette(page, 'builder', 'Command builder…');
+  await expect(builder.getByRole('checkbox', { name: /--all/ })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(box(page)).toBeFocused();
+});

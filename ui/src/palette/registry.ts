@@ -13,6 +13,7 @@ import {
 } from '../keys/keymap';
 import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
+import { useBuilder } from '../learn/builder';
 import { useExplain, type Explained } from '../learn/explain';
 import { focusedSession } from '../terminal/focused';
 import { useUi } from '../store/ui';
@@ -84,6 +85,12 @@ export function runAction(action: Action): void {
       if (command !== null) useWorkflows.getState().show(newWorkflow(command));
       break;
     }
+    case 'buildCommand': {
+      const session = focusedSession();
+      if (session?.ptyPane === undefined) break;
+      useBuilder.setState({ open: { pane: session.ptyPane, command: session.typedCommand } });
+      break;
+    }
     case 'explainCommand': {
       const what = commandToExplain();
       if (what) useExplain.setState({ open: what });
@@ -146,6 +153,10 @@ export function isAvailable(action: Action): boolean {
       return true;
     case 'saveWorkflow':
       return lastCommand() !== null;
+    case 'buildCommand': {
+      const session = focusedSession();
+      return session?.ptyPane !== undefined && !session.isRemote;
+    }
     case 'explainCommand':
       return commandToExplain() !== null;
     case 'editInShell':

@@ -3,7 +3,8 @@ import { Dialog } from 'radix-ui';
 import { useEffect, useState } from 'react';
 import type { CommandExplanation, ExplainedPart } from '../ipc/learn';
 import { focusedSession } from '../terminal/focused';
-import { explained, fillable, useExplain, type Explained } from './explain';
+import { Problem } from '../workflows/ui';
+import { explained, NOT_INSERTED, fillable, useExplain, type Explained } from './explain';
 import { Prose } from './Prose';
 
 /** Explains every part of one command, with common uses to put at the prompt. */
@@ -49,6 +50,7 @@ export function ExplainCard() {
 
 function Body({ of, onDone }: { of: Explained; onDone: () => void }) {
   const [found, setFound] = useState<CommandExplanation | null>();
+  const [refused, setRefused] = useState(false);
   const [marked, setMarked] = useState<ExplainedPart | null>(null);
   useEffect(() => {
     let gone = false;
@@ -112,7 +114,8 @@ function Body({ of, onDone }: { of: Explained; onDone: () => void }) {
                   type="button"
                   title="Put it at the prompt to edit. It doesn’t run."
                   onClick={() => {
-                    if (focusedSession()?.typeCommand(fillable(e.command)) === true) onDone();
+                    if (focusedSession()?.insertCommand(fillable(e.command)) === true) onDone();
+                    else setRefused(true);
                   }}
                   className="group flex w-full items-center gap-3 rounded-control px-2 py-1.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-glow"
                 >
@@ -141,6 +144,7 @@ function Body({ of, onDone }: { of: Explained; onDone: () => void }) {
               </li>
             ))}
           </ul>
+          {refused && <Problem>{NOT_INSERTED}</Problem>}
           <p className="mt-2 px-2 text-[11px] text-fg-faint">
             From the tldr pages (CC BY 4.0), built into Lumen. Nothing was sent anywhere.
           </p>
