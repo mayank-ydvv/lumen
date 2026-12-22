@@ -1,7 +1,8 @@
-import { Check, ClipboardList, Copy, Play, Share2 } from 'lucide-react';
+import { Check, ClipboardList, Copy, ListPlus, Play, Share2 } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { BlockChrome as Chrome, BlockView } from './blockView';
 import { formatDuration } from './blockText';
+import { newWorkflow, useWorkflows } from '../store/workflows';
 
 /** The hover toolbar and the running command's sticky header, over one terminal pane. */
 export function BlockChrome({ view }: { view: BlockView }) {
@@ -110,6 +111,16 @@ function Toolbar({
         })}
       >
         <Share2 size={13} aria-hidden />
+      </IconButton>
+      <IconButton
+        label="Save as workflow"
+        disabled={!hover.hasCommand || hover.truncated}
+        onClick={() => {
+          const command = block()?.command;
+          if (command) useWorkflows.getState().show(newWorkflow(command));
+        }}
+      >
+        <ListPlus size={13} aria-hidden />
       </IconButton>
     </div>
   );

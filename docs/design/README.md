@@ -65,3 +65,5 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `3-02-context-bar.jpg` | Context bar under each pane: folder, git branch with changes and commits to push, Node version, exit code of the last command; fixed height, can be turned off |
 | `3-03-error-help.jpg` | Help after a failed command: the cause in plain words and a fix that is put at the prompt, never run; on a full screen the card sits above the prompt, at the right |
 | `3-04-autocomplete.jpg` | Input box with autocomplete: subcommands with one-line descriptions, the matched letters marked, and which key does what; Enter always runs what is typed |
+| `3-05-workflow-preview.jpg` | Running a workflow: fill in the blanks and see the exact commands; values are coloured, unquoted ones are highlighted with a warning |
+| `3-06-workflow-run.jpg` | A workflow's progress over its pane; it stopped at a failed step, which can be tried again |

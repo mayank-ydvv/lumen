@@ -6,6 +6,7 @@ import { Palette } from './palette/Palette';
 import { runAction } from './palette/registry';
 import { SearchAll } from './search/SearchAll';
 import { HistoryPanel } from './history/HistoryPanel';
+import { WorkflowsPanel } from './workflows/WorkflowsPanel';
 import { SshPromptDialog } from './ssh/SshPromptDialog';
 import { useSshHosts } from './store/sshHosts';
 import { LinkHint } from './terminal/LinkHint';
@@ -109,6 +110,7 @@ function Workspace({ version }: { version: string }) {
       <SearchAll />
       <HistoryPanel />
       <Palette />
+      <WorkflowsPanel />
       <SshPromptDialog />
       <BenchOverlay />
     </div>

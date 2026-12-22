@@ -15,7 +15,14 @@ import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
 import { focusedSession } from '../terminal/focused';
 import { useUi } from '../store/ui';
+import { newWorkflow, useWorkflows } from '../store/workflows';
 import type { Os } from '../platform';
+
+/** The newest command in the focused pane, when all of it is known. */
+function lastCommand(): string | null {
+  const block = focusedSession()?.blocks?.model.blocks.at(-1);
+  return block === undefined || block.truncated ? null : block.command;
+}
 
 /** Runs an action. Actions that don't apply right now (no tab, one pane) do nothing. */
 export function runAction(action: Action): void {
@@ -59,6 +66,14 @@ export function runAction(action: Action): void {
     case 'history':
       useUi.getState().setHistoryOpen(true);
       break;
+    case 'workflows':
+      useWorkflows.getState().show({ kind: 'list' });
+      break;
+    case 'saveWorkflow': {
+      const command = lastCommand();
+      if (command !== null) useWorkflows.getState().show(newWorkflow(command));
+      break;
+    }
     case 'editInShell':
       focusedSession()?.editInShell();
       break;
@@ -110,9 +125,12 @@ export function isAvailable(action: Action): boolean {
     case 'openSettings':
     case 'sshServers':
     case 'history':
+    case 'workflows':
     case 'palette':
     case 'toggleInputBox':
       return true;
+    case 'saveWorkflow':
+      return lastCommand() !== null;
     case 'editInShell':
       return focusedSession()?.boxActive === true;
   }

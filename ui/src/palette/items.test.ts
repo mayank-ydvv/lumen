@@ -8,6 +8,7 @@ import { highlight, paletteItems, type PaletteSources } from './items';
 
 const openTab = vi.fn();
 const setTheme = vi.fn();
+const openWorkflow = vi.fn();
 const sources = (): PaletteSources => ({
   keymap: buildKeymap('lumen', 'macos'),
   os: 'macos',
@@ -17,7 +18,9 @@ const sources = (): PaletteSources => ({
     { ...blankHost([]), id: 'h1', name: 'web', host: 'example.com', user: 'me' },
     blankHost([]),
   ],
+  workflows: [{ id: 4, workflow: { name: 'Release', description: '', params: [], steps: [] } }],
   themes: [{ id: 'nord', name: 'Nord' }],
+  openWorkflow,
   openTab,
   setTheme,
 });
@@ -40,6 +43,8 @@ describe('paletteItems', () => {
     ]);
     items.find((i) => i.key === 'profile:p1')?.run();
     items.find((i) => i.key === 'theme:nord')?.run();
+    items.find((i) => i.title === 'Run workflow: Release')?.run();
+    expect(openWorkflow).toHaveBeenCalledWith(expect.objectContaining({ id: 4 }));
     expect(openTab).toHaveBeenCalledWith('p1');
     expect(setTheme).toHaveBeenCalledWith('nord');
   });
@@ -49,7 +54,8 @@ describe('paletteItems', () => {
     useTabs.getState().split('row');
     const { tabs, activeId } = useTabs.getState();
     const pane = tabs.find((t) => t.id === activeId)?.focusedPaneId ?? '';
-    openSessions.set(pane, { boxActive: true } as unknown as TerminalSession);
+    const blocks = { model: { blocks: [{ command: 'ls', truncated: false }] } };
+    openSessions.set(pane, { boxActive: true, blocks } as unknown as TerminalSession);
     const keys = new Set(paletteItems(sources()).map((i) => i.key));
     expect(ACTION_IDS.filter((id) => id !== 'palette' && !keys.has(`action:${id}`))).toEqual([]);
   });

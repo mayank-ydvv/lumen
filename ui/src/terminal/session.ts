@@ -33,7 +33,9 @@ import { InputBox } from '../input/inputBox';
 import { completeLine } from '../ipc/complete';
 import { searchHistory } from '../ipc/history';
 import { BlockView } from '../blocks/blockView';
+import { blockState } from '../blocks/blockModel';
 import { isTyping, typedCommand } from '../blocks/blockText';
+import type { PaneWatcher, RunPort } from '../workflows/run';
 
 /** How long after the first Enter the hooks may still be starting. */
 const INTEGRATION_GRACE_MS = 2000;
@@ -253,6 +255,27 @@ export class TerminalSession {
     return true;
   }
 
+  /** Lets a workflow run its steps in this pane; `undefined` when it is over. */
+  watcher: PaneWatcher | undefined;
+
+  /** What a workflow needs from this pane; `undefined` when commands can't be followed here:
+   * SSH panes, and shells without Lumen's hooks. */
+  get runner(): RunPort | undefined {
+    const { box, blocks } = this;
+    if (!box || blocks?.model.seenMark !== true || this.pane === undefined || this.ended) {
+      return undefined;
+    }
+    const { model } = blocks;
+    return {
+      prompt: () => model.promptId,
+      lastBlock: () => model.blocks.at(-1)?.id ?? 0,
+      since: (id) => model.blocks.filter((b) => b.id > id).map(blockState),
+      exit: () => model.blocks.at(-1)?.exit ?? null,
+      idle: () => box.idle,
+      run: (command) => box.run(command),
+    };
+  }
+
   /** Pastes text as the user would (bracketed when the program asked for it). */
   paste(text: string): void {
     if (this.box?.active === true) {
@@ -313,6 +336,7 @@ export class TerminalSession {
   private onShellEvent(event: ShellEvent): void {
     this.blocks?.apply(event);
     this.box?.refresh();
+    this.watcher?.changed();
     // A remote shell's folder is on another machine: no use for local tabs or links.
     if (event.kind.kind === 'cwd' && !this.isRemote) this.shellCwd = event.kind.path;
   }
@@ -460,6 +484,7 @@ export class TerminalSession {
           return completeLine(this.pane, before, asked);
         },
         searchHistory: () => this.events.onSearchHistory?.(),
+        onTyping: () => this.watcher?.typed(),
         onRiskyPaste: (text) => this.events.onRiskyPaste?.(text),
       },
     );
@@ -507,6 +532,7 @@ export class TerminalSession {
       });
       const unlisten = await onPaneExit(pane, (code) => {
         this.ended = true;
+        this.watcher?.ended();
         this.scheduler.flushNow(); // the program's last output comes before the exit line
         term.write(
           `\r\n${DIM}[process exited with code ${code === null ? 'signal' : String(code)}]${RESET}\r\n`,
@@ -521,7 +547,10 @@ export class TerminalSession {
           this.box.redirect(data); // a key that beat the focus change
           return;
         }
-        if (isTyping(data)) this.blocks?.model.noteTyped(data);
+        if (isTyping(data)) {
+          this.blocks?.model.noteTyped(data);
+          this.watcher?.typed();
+        }
         if (armed && data.includes('\r')) {
           armed = false;
           this.watchIntegration();

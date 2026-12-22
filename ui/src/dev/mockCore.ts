@@ -4,6 +4,7 @@
  * echoes keys and answers a few commands with canned, colourful output. Never bundled
  * into release builds (imported dynamically behind the env flag).
  */
+import type { CommandPart, SavedWorkflow, WorkflowDoc } from '../ipc/workflows';
 import type { LineCompletion, SuggestionKind } from '../ipc/complete';
 import { emit } from '@tauri-apps/api/event';
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
@@ -204,6 +205,48 @@ function mockRank(query: string, items: string[]) {
     })
     .sort((x, y) => x.spread - y.spread || x.index - y.index)
     .map(({ index, hits }) => ({ index, hits }));
+}
+
+const RELEASE: WorkflowDoc = {
+  name: 'Release a version',
+  description: 'Tags the current commit and publishes it',
+  params: [
+    { name: 'version', default: 'v1.0.0', description: 'The new tag', raw: false },
+    { name: 'flags', default: '--follow-tags', description: 'Extra push flags.', raw: true },
+  ],
+  steps: [
+    { command: 'echo tag {{version}}', description: 'Creates the tag' },
+    { command: 'echo push {{flags}}', description: 'Publishes commits and tags' },
+  ],
+};
+/** What any import reads as: YAML is read by the real core. */
+const IMPORTED: WorkflowDoc = {
+  name: 'Check the project',
+  description: '',
+  params: [],
+  steps: [
+    { command: 'echo lint', description: 'Looks for mistakes' },
+    { command: 'pyhton test.py', description: 'Fails here' },
+    { command: 'echo build', description: '' },
+  ],
+};
+const mockWorkflows = () =>
+  (store.get('workflows') ?? [{ id: 1, workflow: RELEASE }]) as SavedWorkflow[];
+
+/** `workflow_fill` with plain values only. */
+function mockFill(workflow: WorkflowDoc, values: Record<string, string>): CommandPart[][] {
+  return workflow.steps.map(({ command }) =>
+    command.split(/(\{\{\w+\}\})/).flatMap((text): CommandPart[] => {
+      const param = workflow.params.find((p) => text === `{{${p.name}}}`);
+      if (!param) return text === '' ? [] : [{ text, kind: 'text' }];
+      const value = values[param.name] ?? '';
+      if (value === '' && !param.raw) {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- what the core sends
+        throw { code: 'workflow', message: `Fill in “${param.name}”.` };
+      }
+      return [{ text: value, kind: param.raw ? 'raw' : 'value' }];
+    }),
+  );
 }
 
 type Known = [label: string, about: string, kind?: string];
@@ -517,6 +560,26 @@ export function installMockCore(): void {
           return searchMockHistory(a.request as Parameters<typeof searchMockHistory>[0]);
         case 'palette_rank':
           return mockRank(a.query as string, a.items as string[]);
+        case 'workflows_get':
+          return mockWorkflows();
+        case 'workflow_save': {
+          const all = mockWorkflows();
+          const id = (a.id as number | null) ?? Math.max(0, ...all.map((w) => w.id)) + 1;
+          const saved = { id, workflow: a.workflow as WorkflowDoc };
+          store.set('workflows', [...all.filter((w) => w.id !== id), saved]);
+          return id;
+        }
+        case 'workflow_delete':
+          return store.set(
+            'workflows',
+            mockWorkflows().filter((w) => w.id !== a.id),
+          );
+        case 'workflow_import':
+          return IMPORTED;
+        case 'workflow_export':
+          return `name: ${(a.workflow as WorkflowDoc).name}\n`;
+        case 'workflow_fill':
+          return mockFill(a.workflow as WorkflowDoc, a.values as Record<string, string>);
         case 'complete_line':
           return mockCompletion(a.before as string, a.asked as boolean);
         case 'error_help': {

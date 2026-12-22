@@ -249,6 +249,48 @@ export const commands = {
 	 * Fails if the line is too long or the background job could not run.
 	 */
 	completeLine: (pane: number, before: string, asked: boolean, options?: InvokeOptions) => __TAURI_INVOKE<LineCompletion>("complete_line", { pane, before, asked }, options),
+	/**
+	 * All saved workflows, by name.
+	 * 
+	 * # Errors
+	 * Fails on a database error.
+	 */
+	workflowsGet: (options?: InvokeOptions) => __TAURI_INVOKE<SavedWorkflow[]>("workflows_get", undefined, options),
+	/**
+	 * Saves a workflow over `id`, or as a new one. Returns its id.
+	 * 
+	 * # Errors
+	 * Says what is wrong with it, or fails on a database error.
+	 */
+	workflowSave: (id: number | null, workflow: WorkflowDoc, options?: InvokeOptions) => __TAURI_INVOKE<number>("workflow_save", { id, workflow }, options),
+	/**
+	 * Deletes a workflow.
+	 * 
+	 * # Errors
+	 * Fails on a database error.
+	 */
+	workflowDelete: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("workflow_delete", { id }, options),
+	/**
+	 * Reads a workflow from YAML. It is neither saved nor run.
+	 * 
+	 * # Errors
+	 * Says what is wrong with the text.
+	 */
+	workflowImport: (yaml: string, options?: InvokeOptions) => __TAURI_INVOKE<WorkflowDoc>("workflow_import", { yaml }, options),
+	/**
+	 * Writes a workflow as YAML, to share it.
+	 * 
+	 * # Errors
+	 * Fails if it can't be written.
+	 */
+	workflowExport: (workflow: WorkflowDoc, options?: InvokeOptions) => __TAURI_INVOKE<string>("workflow_export", { workflow }, options),
+	/**
+	 * The final command of each step, with the values quoted for the shell of `pane`.
+	 * 
+	 * # Errors
+	 * Says which value or slot is the problem.
+	 */
+	workflowFill: (pane: number | null, workflow: WorkflowDoc, values: { [key in string]: string }, options?: InvokeOptions) => __TAURI_INVOKE<CommandPart[][]>("workflow_fill", { pane, workflow, values }, options),
 };
 
 /** Events */
@@ -302,6 +344,23 @@ export type AppVersion = {
 	/**  The IPC contract version the core speaks. */
 	ipcSchema: number,
 };
+
+/**  A run of a final command; all of them together are the command. */
+export type CommandPart = {
+	/**  The text. */
+	text: string,
+	/**  Where it comes from. */
+	kind: CommandPartKind,
+};
+
+/**  Where a part of a final command comes from. */
+export type CommandPartKind = 
+/**  The workflow itself. */
+"text" | 
+/**  A value, quoted for the shell. */
+"value" | 
+/**  A value put in as it is: the shell acts on what it holds. */
+"raw";
 
 /**  Cursor shape in the terminal. */
 export type CursorStyle = 
@@ -815,6 +874,14 @@ export type SavedSession_Serialize = {
 	panes: SavedPane_Serialize[],
 };
 
+/**  A workflow in the store. */
+export type SavedWorkflow = {
+	/**  Its id. */
+	id: number,
+	/**  The workflow. */
+	workflow: WorkflowDoc,
+};
+
 /**  One matching line. */
 export type SearchHit = {
 	/**  The pane (PTY id) it was printed in. */
@@ -1155,6 +1222,38 @@ export type SuggestionKind =
 "branch" | 
 /**  A script from `package.json`. */
 "script";
+
+/**  Saved commands with blanks to fill in. */
+export type WorkflowDoc = {
+	/**  Shown in lists. */
+	name: string,
+	/**  What it is for; may be empty. */
+	description: string,
+	/**  The blanks, written `{{name}}` in the commands. */
+	params: WorkflowParam[],
+	/**  Run in order. */
+	steps: WorkflowStep[],
+};
+
+/**  A blank. */
+export type WorkflowParam = {
+	/**  Letters, digits and `_`. */
+	name: string,
+	/**  Filled in at first; may be empty. */
+	default: string,
+	/**  What to enter; may be empty. */
+	description: string,
+	/**  Put in as it is, not as one quoted argument. */
+	raw: boolean,
+};
+
+/**  One command. */
+export type WorkflowStep = {
+	/**  The command line. */
+	command: string,
+	/**  What it does; may be empty. */
+	description: string,
+};
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

@@ -10,6 +10,7 @@ import { useSettings } from '../store/settings';
 import { useSshHosts } from '../store/sshHosts';
 import { useTabs } from '../store/tabs';
 import { useUi } from '../store/ui';
+import { useWorkflows } from '../store/workflows';
 import { focusedSession } from '../terminal/focused';
 import { THEMES } from '../themes';
 import { highlight, paletteItems, type PaletteItem } from './items';
@@ -37,6 +38,7 @@ function PaletteDialog() {
   const profiles = useProfiles((s) => s.profiles);
   const shells = useProfiles((s) => s.shells);
   const hosts = useSshHosts((s) => s.hosts);
+  const workflows = useWorkflows((s) => s.saved);
   const [query, setQuery] = useState('');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [selected, setSelected] = useState(0);
@@ -46,6 +48,7 @@ function PaletteDialog() {
 
   useEffect(() => {
     void useProfiles.getState().loadShells();
+    void useWorkflows.getState().load();
   }, []);
 
   const items = useMemo(
@@ -57,6 +60,10 @@ function PaletteDialog() {
         shells,
         hosts,
         themes: THEMES,
+        workflows,
+        openWorkflow: ({ id, workflow }) => {
+          useWorkflows.getState().show({ kind: 'run', id, workflow });
+        },
         openTab: (id) => {
           useTabs.getState().add(id);
         },
@@ -64,7 +71,7 @@ function PaletteDialog() {
           useSettings.getState().update({ theme });
         },
       }),
-    [keymap, profiles, shells, hosts],
+    [keymap, profiles, shells, hosts, workflows],
   );
   const all = useMemo(
     () => items.map((item) => ({ key: item.key, title: item.title, hits: [], item })),
@@ -140,7 +147,13 @@ function PaletteDialog() {
             // Panels and the find bar opened from here focus themselves.
             if (
               !chose.current ||
-              !(ui.settingsOpen || ui.searchOpen || ui.historyOpen || ui.findPane)
+              !(
+                ui.settingsOpen ||
+                ui.searchOpen ||
+                ui.historyOpen ||
+                ui.findPane ||
+                useWorkflows.getState().view
+              )
             )
               focusedSession()?.focus();
           }}

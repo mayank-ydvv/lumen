@@ -48,6 +48,12 @@
     "allow-palette-rank",
     "allow-pane-context",
     "allow-error-help",
-    "allow-complete-line"
+    "allow-complete-line",
+    "allow-workflows-get",
+    "allow-workflow-save",
+    "allow-workflow-delete",
+    "allow-workflow-import",
+    "allow-workflow-export",
+    "allow-workflow-fill"
   ]
 }

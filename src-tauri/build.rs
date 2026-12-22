@@ -40,6 +40,12 @@ fn main() {
         "pane_context",
         "error_help",
         "complete_line",
+        "workflows_get",
+        "workflow_save",
+        "workflow_delete",
+        "workflow_import",
+        "workflow_export",
+        "workflow_fill",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .unwrap_or_else(|err| panic!("tauri build step failed: {err:#}"));

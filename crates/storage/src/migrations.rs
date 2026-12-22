@@ -53,6 +53,11 @@ const MIGRATIONS: &[&str] = &[
          INSERT INTO blocks_fts (blocks_fts, rowid, command, output)
          VALUES ('delete', old.id, old.command, old.output);
      END;",
+    // v3: workflows.
+    "CREATE TABLE workflows (
+         id    INTEGER PRIMARY KEY AUTOINCREMENT,
+         value TEXT NOT NULL CHECK (json_valid(value))
+     );",
 ];
 
 /// Newest schema version this build can read and write.

@@ -2,6 +2,7 @@
 import type { Profile } from '../ipc';
 import type { ShellInfo } from '../ipc';
 import type { SshHost } from '../ipc/bindings';
+import type { SavedWorkflow } from '../ipc/workflows';
 import { ACTIONS, type Keymap } from '../keys/keymap';
 import type { Os } from '../platform';
 import { hostProblem, sshProfile } from '../ssh/hosts';
@@ -23,9 +24,11 @@ export interface PaletteSources {
   profiles: readonly Pick<Profile, 'id' | 'name'>[];
   shells: readonly Pick<ShellInfo, 'id' | 'name'>[];
   hosts: readonly SshHost[];
+  workflows: readonly SavedWorkflow[];
   themes: readonly Pick<Theme, 'id' | 'name'>[];
   openTab: (profile: string) => void;
   setTheme: (id: string) => void;
+  openWorkflow: (saved: SavedWorkflow) => void;
 }
 
 /** Actions that would do something now, then tabs that can be opened, then themes.
@@ -49,6 +52,14 @@ export function paletteItems(s: PaletteSources): PaletteItem[] {
         ...(shortcut === undefined ? {} : { shortcut }),
         run,
       })),
+    ...s.workflows.map((w) => ({
+      key: `workflow:${String(w.id)}`,
+      title: `Run workflow: ${w.workflow.name}`,
+      category: 'Workflow',
+      run: () => {
+        s.openWorkflow(w);
+      },
+    })),
     ...s.profiles.map((p) => open('profile', p.id, p.name, 'Profile')),
     ...s.shells.map((p) => open('shell', p.id, p.name, 'Shell')),
     ...s.hosts

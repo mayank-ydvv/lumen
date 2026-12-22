@@ -30,6 +30,8 @@ export interface InputBoxDeps {
   searchHistory(): void;
   /** Autocomplete; answers for an older text are dropped. */
   suggest: Suggest;
+  /** The person typed in the box. */
+  onTyping(): void;
   /** Several lines that would each run: ask first. */
   onRiskyPaste(text: string): void;
 }
@@ -138,6 +140,21 @@ export class InputBox {
     } else {
       this.handOver(data);
     }
+  }
+
+  /** An empty prompt with nothing in the box: a command can be run for the user. */
+  get idle(): boolean {
+    return this.atEmptyPrompt() && (!this.active || this.editor?.text === '');
+  }
+
+  /** Runs a whole command at an idle prompt. Returns whether it was sent. */
+  run(command: string): boolean {
+    const typed = this.idle ? typedCommand(command, this.multiline()) : null;
+    if (typed === null) return false;
+    this.release();
+    this.deps.model.noteSubmitted(command);
+    this.send(`${typed}\r`);
+    return true;
   }
 
   /** Gives the prompt and the text to the shell's own editor, then sends `then`. */
@@ -328,6 +345,7 @@ export class InputBox {
       changed: (typed) => {
         if (typed) {
           this.recall.edited();
+          this.deps.onTyping();
           this.term.scrollToBottom();
         }
         this.schedule();

@@ -19,6 +19,7 @@ pub mod search;
 pub mod settings;
 pub mod shells;
 pub mod ssh;
+pub mod workflows;
 
 use serde::Serialize;
 use specta::Type;
@@ -116,6 +117,12 @@ pub fn builder() -> Builder<tauri::Wry> {
             context::pane_context,
             diagnose::error_help,
             complete::complete_line,
+            workflows::workflows_get,
+            workflows::workflow_save,
+            workflows::workflow_delete,
+            workflows::workflow_import,
+            workflows::workflow_export,
+            workflows::workflow_fill,
         ])
         .events(collect_events![
             pty::PtyExited,

@@ -16,6 +16,8 @@ export type Action =
   | { type: 'toggleBroadcast' }
   | { type: 'searchAll' }
   | { type: 'history' }
+  | { type: 'workflows' }
+  | { type: 'saveWorkflow' }
   | { type: 'palette' }
   | { type: 'editInShell' }
   | { type: 'toggleInputBox' }
@@ -70,6 +72,12 @@ export const ACTIONS = {
   find: { label: 'Find in pane', group: 'Terminal', action: { type: 'find' } },
   searchAll: { label: 'Search all tabs', group: 'Terminal', action: { type: 'searchAll' } },
   history: { label: 'Command history', group: 'Terminal', action: { type: 'history' } },
+  workflows: { label: 'Workflows…', group: 'Terminal', action: { type: 'workflows' } },
+  saveWorkflow: {
+    label: 'Save the last command as a workflow',
+    group: 'Terminal',
+    action: { type: 'saveWorkflow' },
+  },
   editInShell: {
     label: 'Edit in the shell',
     group: 'Terminal',

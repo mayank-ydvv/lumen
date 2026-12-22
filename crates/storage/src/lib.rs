@@ -6,6 +6,7 @@
 
 mod history;
 mod migrations;
+mod workflows;
 
 use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Serialize, de::DeserializeOwned};

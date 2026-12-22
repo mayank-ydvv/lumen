@@ -10,6 +10,7 @@ mod rank;
 mod specs;
 mod suggest;
 mod typo;
+pub mod workflow;
 
 pub use diagnose::{Diagnosis, Failure, Fix, MAX_OUTPUT, diagnose};
 pub use programs::{ProgramCache, Programs, find_program};

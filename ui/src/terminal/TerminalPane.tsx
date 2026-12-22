@@ -10,7 +10,9 @@ import { paneLook, useProfiles } from '../store/profiles';
 import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
 import { useUi } from '../store/ui';
+import { useWorkflows } from '../store/workflows';
 import { hasLinkModifier, openLink } from './linkActions';
+import { RunCard } from '../workflows/RunCard';
 import { openSessions, pendingRestores } from './registry';
 import { TerminalSession } from './session';
 import { sshHostId } from '../ssh/hosts';
@@ -120,6 +122,7 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
     return () => {
       cancelled = true;
       openSessions.delete(paneId);
+      useWorkflows.getState().closeRun(paneId);
       session.current?.dispose();
       session.current = undefined;
       setBlocks(undefined);
@@ -157,6 +160,7 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
         {blocks && ptyPane !== undefined && !remote && (
           <ErrorCard view={blocks} pane={ptyPane} onClose={() => session.current?.focus()} />
         )}
+        <RunCard paneId={paneId} />
         {noHooks && (
           <NoHooksHint
             onDismiss={() => {
