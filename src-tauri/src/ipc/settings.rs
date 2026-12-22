@@ -5,11 +5,12 @@
 #![allow(clippy::needless_pass_by_value)] // Tauri commands take their arguments by value
 
 use super::IpcError;
+use lumen_blocks::HistoryWriter;
 use lumen_storage::{SessionPane, StorageError, Store};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::sync::Arc;
-use tauri::State;
+use tauri::{Manager, State};
 
 impl From<StorageError> for IpcError {
     fn from(err: StorageError) -> Self {
@@ -87,6 +88,8 @@ pub struct Settings {
     /// Start bash, zsh, fish and PowerShell with Lumen's hooks, which mark prompts,
     /// commands and exit codes (command blocks and history). Dotfiles are never edited.
     pub shell_integration: bool,
+    /// Most saved command output kept in the history, in MB; the oldest commands go first.
+    pub history_mb: u32,
     /// Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
     /// key from every other app.
     pub quake_hotkey: QuakeHotkey,
@@ -124,6 +127,7 @@ impl Default for Settings {
             default_profile: None,
             restore_session: true,
             shell_integration: true,
+            history_mb: 25,
             quake_hotkey: QuakeHotkey::Off,
         }
     }
@@ -192,18 +196,21 @@ pub struct SavedSession {
 
 const SETTINGS_KEY: &str = "settings";
 
-/// The saved drop-down hotkey, read once at startup; `Off` if nothing usable is stored.
+/// The saved settings, read once at startup; the defaults if nothing usable is stored.
 #[must_use]
-pub fn stored_quake_hotkey(store: &Store) -> QuakeHotkey {
+pub fn stored_settings(store: &Store) -> Settings {
     store
         .get::<Settings>(SETTINGS_KEY)
         .ok()
         .flatten()
-        .map_or(QuakeHotkey::Off, |s| s.quake_hotkey)
+        .unwrap_or_default()
+        .clamped()
 }
 
 /// Upper bound on scrollback lines per pane, so memory stays bounded whatever is stored.
 pub const MAX_SCROLLBACK: u32 = 100_000;
+/// Most saved output the history limit allows, in MB.
+const MAX_HISTORY_MB: u32 = 1024;
 
 impl Settings {
     /// Brings every number into its valid range (NaN becomes the default).
@@ -221,7 +228,14 @@ impl Settings {
         self.line_height = fit(self.line_height, 0.8, 3.0, d.line_height);
         self.opacity = fit(self.opacity, 0.5, 1.0, d.opacity);
         self.scrollback = self.scrollback.min(MAX_SCROLLBACK);
+        self.history_mb = self.history_mb.clamp(1, MAX_HISTORY_MB);
         self
+    }
+
+    /// The history limit in bytes.
+    #[must_use]
+    pub fn history_bytes(&self) -> u64 {
+        u64::from(self.history_mb) * 1024 * 1024
     }
 }
 
@@ -264,8 +278,12 @@ pub async fn settings_set(
     store: State<'_, Arc<Store>>,
     settings: Settings,
 ) -> Result<(), IpcError> {
-    let hotkey = settings.quake_hotkey;
-    blocking(&store, move |s| s.put(SETTINGS_KEY, &settings.clamped())).await?;
+    let settings = settings.clamped();
+    let (hotkey, history) = (settings.quake_hotkey, settings.history_bytes());
+    blocking(&store, move |s| s.put(SETTINGS_KEY, &settings)).await?;
+    if let Some(writer) = app.try_state::<HistoryWriter>() {
+        writer.set_max_output(history);
+    }
     crate::quake::set_hotkey(&app, hotkey);
     Ok(())
 }
@@ -386,6 +404,7 @@ mod tests {
             line_height: 50.0,
             opacity: 0.0,
             scrollback: u32::MAX,
+            history_mb: 0,
             ..Settings::default()
         }
         .clamped();
@@ -393,6 +412,7 @@ mod tests {
         assert!((wild.line_height - 3.0).abs() < f32::EPSILON);
         assert!((wild.opacity - 0.5).abs() < f32::EPSILON);
         assert_eq!(wild.scrollback, MAX_SCROLLBACK);
+        assert_eq!(wild.history_mb, 1);
     }
 
     #[test]

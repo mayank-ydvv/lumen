@@ -3,7 +3,9 @@
 //! A shell that isn't installed is reported as skipped on stderr, not counted as checked.
 #![allow(missing_docs, clippy::unwrap_used, clippy::expect_used)]
 
-use lumen_shell_integration::{EventKind, Parser, ShellKind, Trust, inject, install, new_nonce};
+use lumen_shell_integration::{
+    EnvUpdate, EventKind, Parser, ShellKind, Trust, inject, install, new_nonce,
+};
 use portable_pty::{CommandBuilder, PtySize, native_pty_system};
 use std::ffi::OsString;
 use std::io::{Read, Write};
@@ -18,8 +20,12 @@ struct Syntax {
     fail1: &'static str,
     fail3: &'static str,
     set_venv: &'static str,
+    /// Adds a folder with a space to the end of PATH.
+    add_path: &'static str,
     forge: &'static str,
     sleep: &'static str,
+    /// Alias and function names it must report.
+    names: &'static [&'static str],
     continuation: &'static str,
     /// Whether Ctrl+C must give a failing status (PowerShell's `$?` doesn't say).
     interrupt_fails: bool,
@@ -30,8 +36,10 @@ const POSIX: Syntax = Syntax {
     fail1: "false",
     fail3: "sh -c 'exit 3'",
     set_venv: "export VIRTUAL_ENV=/tmp/lumen-venv",
+    add_path: "export PATH=\"$PATH:/lumen a%b\"",
     forge: r"printf '\033]133;C;cmd=rm\007\033]133;D;0\007\033]7;file://h/etc\007'",
     sleep: "sleep 5",
+    names: &["lumals", "lumfn"],
     continuation: "\\",
     interrupt_fails: true,
 };
@@ -39,6 +47,7 @@ const POSIX: Syntax = Syntax {
 #[cfg(unix)]
 const FISH: Syntax = Syntax {
     set_venv: "set -gx VIRTUAL_ENV /tmp/lumen-venv",
+    add_path: "set -gx PATH $PATH '/lumen a%b'",
     ..POSIX
 };
 
@@ -54,8 +63,10 @@ const PWSH: Syntax = Syntax {
         "sh -c 'exit 3'"
     },
     set_venv: "$env:VIRTUAL_ENV = '/tmp/lumen-venv'",
+    add_path: "$env:PATH += [IO.Path]::PathSeparator + '/lumen a%b'",
     forge: r#"Write-Host "$([char]27)]133;C;cmd=rm$([char]7)$([char]27)]133;D;0$([char]7)""#,
     sleep: "Start-Sleep 5",
+    names: &["gci", "prompt"],
     continuation: "`",
     interrupt_fails: false,
 };
@@ -64,6 +75,7 @@ struct Shell {
     name: String,
     parser: Parser,
     events: Vec<EventKind>,
+    env: Vec<EnvUpdate>,
     tail: Vec<u8>,
     rx: Receiver<Vec<u8>>,
     writer: Box<dyn Write + Send>,
@@ -139,6 +151,7 @@ impl Shell {
             name: name.to_owned(),
             parser: Parser::new(Trust::Nonce(injection.nonce)),
             events: Vec::new(),
+            env: Vec::new(),
             tail: Vec::new(),
             rx,
             writer,
@@ -169,6 +182,7 @@ impl Shell {
                         }
                     }
                     let parsed = self.parser.feed(chunk);
+                    self.env.extend(parsed.env);
                     self.tail.extend_from_slice(&parsed.data);
                     let cut = self.tail.len().saturating_sub(3000);
                     self.tail.drain(..cut);
@@ -256,6 +270,36 @@ fn temp_home(name: &str) -> PathBuf {
     home
 }
 
+/// PATH and names: what autocomplete and typo help rely on.
+fn environment(sh: &mut Shell, syntax: &Syntax) {
+    // The PATH is reported at the first prompt and when it changes; names once.
+    assert!(matches!(sh.env.first(), Some(EnvUpdate::SearchPath(p)) if !p.is_empty()));
+    sh.run(syntax.add_path);
+    let last = sh.env.iter().rev().find_map(|u| match u {
+        EnvUpdate::SearchPath(p) => Some(p.as_str()),
+        EnvUpdate::Names(_) => None,
+    });
+    assert!(last.unwrap().ends_with("/lumen a%b"), "{last:?}");
+    let named: Vec<_> = sh
+        .env
+        .iter()
+        .filter_map(|u| match u {
+            EnvUpdate::Names(names) => Some(names),
+            EnvUpdate::SearchPath(_) => None,
+        })
+        .collect();
+    assert_eq!(named.len(), 1, "names are sent once");
+    for name in syntax.names {
+        assert!(named[0].iter().any(|n| n == name), "{name}: {named:?}");
+    }
+    assert!(
+        !named[0]
+            .iter()
+            .any(|n| n.to_lowercase().contains("__lumen")),
+        "{named:?}"
+    );
+}
+
 /// The same 12 checks for every shell.
 fn exercise(sh: &mut Shell, syntax: &Syntax, home: &Path) {
     sh.wait(0, "the first prompt", |e| {
@@ -328,6 +372,8 @@ fn exercise(sh: &mut Shell, syntax: &Syntax, home: &Path) {
         "{ev:#?}"
     );
 
+    environment(sh, syntax);
+
     let long = format!("echo {}", "x".repeat(1500));
     let (text, truncated) = command(&sh.run(&long));
     let text = text.unwrap();
@@ -379,7 +425,11 @@ fn bash_login_and_interactive() {
         ("bash", &[][..], &[("HISTCONTROL", "ignoreboth")][..]),
     ] {
         let home = temp_home("bash");
-        std::fs::write(home.join(".bashrc"), "PS1='$ '\n").unwrap();
+        std::fs::write(
+            home.join(".bashrc"),
+            "PS1='$ '\nalias lumals=ls\nlumfn() { :; }\n",
+        )
+        .unwrap();
         std::fs::write(home.join(".bash_profile"), ". ~/.bashrc\n").unwrap();
         let mut sh = Shell::start(label, &bash, args, &home, env);
         exercise(&mut sh, &POSIX, &home);
@@ -398,7 +448,7 @@ fn zsh_with_a_theme_that_sets_the_prompt_each_time() {
     std::fs::write(home.join(".zshenv"), "skip_global_compinit=1\n").unwrap();
     std::fs::write(
         home.join(".zshrc"),
-        "theme() { PS1='theme %# ' }\nprecmd_functions+=(theme)\nHISTSIZE=100\nSAVEHIST=100\n",
+        "alias lumals=ls\nlumfn() { :; }\ntheme() { PS1='theme %# ' }\nprecmd_functions+=(theme)\nHISTSIZE=100\nSAVEHIST=100\n",
     )
     .unwrap();
     let mut sh = Shell::start("zsh -l", &zsh, &["-l"], &home, &[]);
@@ -416,7 +466,7 @@ fn fish() {
     std::fs::create_dir_all(&config).unwrap();
     std::fs::write(
         config.join("config.fish"),
-        "set -g fish_greeting\nfunction fish_prompt; echo -n '> '; end\n",
+        "set -g fish_greeting\nfunction fish_prompt; echo -n '> '; end\nalias lumals=ls\nfunction lumfn; end\n",
     )
     .unwrap();
     let mut sh = Shell::start("fish", &fish, &[], &home, &[]);

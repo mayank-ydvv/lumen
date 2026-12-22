@@ -53,15 +53,16 @@ pub fn run() -> anyhow::Result<()> {
         .setup(move |app| {
             ipc.mount_events(app)?;
             let store = Arc::new(open_store(app)?);
+            let settings = ipc::settings::stored_settings(&store);
             // Finished commands go to history from each pane's output thread.
-            match lumen_blocks::HistoryWriter::start(
-                Arc::clone(&store),
-                lumen_blocks::Limits::default(),
-            ) {
-                Ok(writer) => app.state::<PtyManager>().set_observers(writer.observers()),
+            match lumen_blocks::HistoryWriter::start(Arc::clone(&store), settings.history_bytes()) {
+                Ok(writer) => {
+                    app.state::<PtyManager>().set_observers(writer.observers());
+                    app.manage(writer);
+                }
                 Err(err) => eprintln!("lumen: command history unavailable: {err}"),
             }
-            quake::set_hotkey(app.handle(), ipc::settings::stored_quake_hotkey(&store));
+            quake::set_hotkey(app.handle(), settings.quake_hotkey);
             app.manage(store);
             #[cfg(target_os = "macos")]
             app.set_menu(ipc::lifecycle::app_menu(app.handle())?)?;

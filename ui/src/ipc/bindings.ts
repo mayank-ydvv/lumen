@@ -701,6 +701,8 @@ export type Settings_Deserialize = {
 	 *  commands and exit codes (command blocks and history). Dotfiles are never edited.
 	 */
 	shellIntegration?: boolean,
+	/**  Most saved command output kept in the history, in MB; the oldest commands go first. */
+	historyMb?: number,
 	/**
 	 *  Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
 	 *  key from every other app.
@@ -741,6 +743,8 @@ export type Settings_Serialize = {
 	 *  commands and exit codes (command blocks and history). Dotfiles are never edited.
 	 */
 	shellIntegration: boolean,
+	/**  Most saved command output kept in the history, in MB; the oldest commands go first. */
+	historyMb: number,
 	/**
 	 *  Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
 	 *  key from every other app.

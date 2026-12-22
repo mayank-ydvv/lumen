@@ -5,7 +5,7 @@ use crate::backend::PaneBackend;
 use crate::error::{PtyError, Result};
 use crate::mirror::MirrorHub;
 use crate::session::{Output, OutputSink, PtySession, SpawnOptions};
-use lumen_shell_integration::{Parser, Trust};
+use lumen_shell_integration::{EnvUpdate, EventKind, Parser, Trust};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -23,6 +23,27 @@ pub struct PtyManager {
     sessions: Mutex<HashMap<PaneId, Arc<dyn PaneBackend>>>,
     mirrors: MirrorHub,
     observers: Mutex<Option<Arc<ObserverFactory>>>,
+    environments: Mutex<HashMap<PaneId, Arc<Mutex<ShellEnv>>>>,
+}
+
+/// What Lumen's hooks last reported about a pane's shell. Empty without hooks.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ShellEnv {
+    /// Its `PATH`.
+    pub path: Option<String>,
+    /// Its alias and function names.
+    pub names: Arc<[String]>,
+    /// The folder it is in.
+    pub cwd: Option<String>,
+}
+
+impl ShellEnv {
+    fn apply(&mut self, update: EnvUpdate) {
+        match update {
+            EnvUpdate::SearchPath(path) => self.path = Some(path),
+            EnvUpdate::Names(names) => self.names = names.into(),
+        }
+    }
 }
 
 /// Sees one pane's parsed output on its batcher thread: every batch, in order, never
@@ -53,6 +74,28 @@ struct Integrated {
     mirrors: MirrorHub,
     /// Only the pane's batcher thread uses this, so the lock is never contended.
     state: Mutex<(Parser, Option<Box<dyn PaneObserver>>)>,
+    /// Kept only for panes with Lumen's hooks: other folders and paths can't be trusted.
+    env: Option<Arc<Mutex<ShellEnv>>>,
+}
+
+impl Integrated {
+    fn note_environment(&self, updates: Vec<EnvUpdate>, out: &Output) {
+        let Some(env) = &self.env else { return };
+        let cwd = out.events.iter().rev().find_map(|e| match &e.kind {
+            EventKind::Cwd { path } => Some(path),
+            _ => None,
+        });
+        if updates.is_empty() && cwd.is_none() {
+            return;
+        }
+        let mut env = env.lock().unwrap_or_else(PoisonError::into_inner);
+        for update in updates {
+            env.apply(update);
+        }
+        if let Some(cwd) = cwd {
+            env.cwd = Some(cwd.clone());
+        }
+    }
 }
 
 impl OutputSink for Integrated {
@@ -66,6 +109,7 @@ impl OutputSink for Integrated {
             events: parsed.events,
             consumed: out.consumed,
         };
+        self.note_environment(parsed.env, &out);
         if let Some(observer) = observer {
             observer.output(&out);
         }
@@ -130,16 +174,21 @@ impl PtyManager {
         make_sink: impl FnOnce(PaneId) -> Arc<dyn OutputSink>,
     ) -> Result<PaneId> {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed) + 1;
+        let env = matches!(trust, Trust::Nonce(_)).then(Arc::<Mutex<ShellEnv>>::default);
         let sink = Arc::new(Integrated {
             pane: id,
             inner: make_sink(id),
             mirrors: self.mirrors.clone(),
             state: Mutex::new((Parser::new(trust), self.observer(id))),
+            env: env.clone(),
         });
         self.mirrors.open(id);
         match start(id, sink) {
             Ok(backend) => {
                 self.map().insert(id, backend);
+                if let Some(env) = env {
+                    self.environments().insert(id, env);
+                }
                 Ok(id)
             }
             Err(err) => {
@@ -182,6 +231,7 @@ impl PtyManager {
     pub fn kill(&self, id: PaneId) -> Result<()> {
         let session = self.map().remove(&id).ok_or(PtyError::UnknownPane(id))?;
         self.mirrors.close(id);
+        self.environments().remove(&id);
         session.hang_up();
         let _ = thread::Builder::new()
             .name(format!("pty-{id}-reaper"))
@@ -218,6 +268,14 @@ impl PtyManager {
         }
     }
 
+    /// What a pane's shell reported about itself; `None` without Lumen's hooks.
+    #[must_use]
+    pub fn environment(&self, id: PaneId) -> Option<ShellEnv> {
+        let env = self.environments().get(&id).cloned()?;
+        let env = env.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        Some(env)
+    }
+
     /// The plain-text copies of every pane's output, for search across tabs.
     #[must_use]
     pub fn mirrors(&self) -> &MirrorHub {
@@ -250,6 +308,12 @@ impl PtyManager {
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
         factory.and_then(|make| make(id))
+    }
+
+    fn environments(&self) -> MutexGuard<'_, HashMap<PaneId, Arc<Mutex<ShellEnv>>>> {
+        self.environments
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 
     fn map(&self) -> MutexGuard<'_, HashMap<PaneId, Arc<dyn PaneBackend>>> {

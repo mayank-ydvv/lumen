@@ -105,3 +105,22 @@ leaves out what the hooks do at the first prompt. Launch → first shell was not
 In the app (debug build, window in the background, hooks and history on): `cat` of the 100 MB file took 2.7 s, and
 eight in a row (800 MB, one block) kept repainting with the running bar and sticky header up. Frame times were not
 recorded. The file's line numbers repeat 0–255, so ending on "255" is the real end, not lost output.
+
+## 2026-12-22: Phase 3, startup (same Mac, release build)
+
+Launch → **first prompt drawn by the shell** (isolated home, plain `.zshrc`, `open -g`, 7 warm runs): 376–442 ms, median
+383 ms. Earlier phases timed "first shell process exists", so the numbers don't compare directly. Budget: 300 ms, ❌.
+
+Where a typical warm start goes (ms from `main()`):
+
+| Point | At | What happens before it |
+|---|---|---|
+| Tauri built | 50 | AppKit, menus |
+| Our `setup` runs | 150 | Window and WKWebView created |
+| UI code runs | 270 | WebKit process start, 900 KB of JS loaded |
+| Terminal mounted | 290 | Settings, profiles and session loaded (10 ms) |
+| Shell started | 315 | xterm opened (7 ms), WebGL (7 ms), spawn (10 ms) |
+
+About 270 ms is spent before any UI code runs, so nothing in the UI can reach 300 ms. Attaching WebGL after the first
+prompt was planned and dropped: it saves 7 ms, and the DOM and WebGL renderers can disagree on cell width, which would
+resize the terminal under the first prompt. What is left to try, with the trade-off, is in `docs/QUESTIONS.md` 11.

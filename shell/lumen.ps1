@@ -8,10 +8,23 @@ $Global:__LumenNonce = $env:LUMEN_SI_NONCE
 Remove-Item Env:LUMEN_SI_NONCE -ErrorAction SilentlyContinue
 $Global:__LumenRan = $false
 $Global:__LumenVenv = ''
+$Global:__LumenPath = ''
+$Global:__LumenNamed = $false
 $Global:__LumenOrigPrompt = $function:prompt
 
 function Global:__LumenOsc([string]$Body) {
     "$([char]27)]$Body$([char]7)"
+}
+
+# An encoded value as field $Key, in parts short enough for one marker.
+function Global:__LumenParts([string]$Key, [string]$Value) {
+    $n = $Global:__LumenNonce
+    $out = ''
+    while ($Value.Length -gt 3000) {
+        $out += __LumenOsc "6973;n=$n;$Key=$($Value.Substring(0, 3000));more=1"
+        $Value = $Value.Substring(3000)
+    }
+    $out + (__LumenOsc "6973;n=$n;$Key=$Value")
 }
 
 function Global:prompt {
@@ -32,6 +45,16 @@ function Global:prompt {
     if ($venv -ne $Global:__LumenVenv) {
         $Global:__LumenVenv = $venv
         $out += __LumenOsc "6973;n=$n;venv=$([Uri]::EscapeDataString($venv))"
+    }
+    if ($env:PATH -cne $Global:__LumenPath) {
+        $Global:__LumenPath = $env:PATH
+        $out += __LumenParts 'path' ([Uri]::EscapeDataString("$env:PATH"))
+    }
+    # Alias and function names, not what they do.
+    if (-not $Global:__LumenNamed) {
+        $Global:__LumenNamed = $true
+        $names = (Get-ChildItem Alias:, Function:).Name -match '^[A-Za-z0-9.][A-Za-z0-9._+-]*$' -notmatch '^__Lumen'
+        $out += __LumenParts 'names' ($names -join ',')
     }
     $inner = if ($Global:__LumenOrigPrompt) { & $Global:__LumenOrigPrompt } else { 'PS> ' }
     $global:LASTEXITCODE = $code

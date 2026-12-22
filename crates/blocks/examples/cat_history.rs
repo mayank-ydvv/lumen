@@ -10,7 +10,7 @@
     clippy::cast_precision_loss
 )]
 
-use lumen_blocks::{HistoryWriter, Limits};
+use lumen_blocks::HistoryWriter;
 use lumen_pty::{Output, OutputSink, PtyManager, ShellCommand, SpawnOptions, Trust};
 use lumen_storage::{HistoryQuery, Store};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -54,7 +54,7 @@ fn main() {
     let store = Arc::new(Store::open_in_memory().unwrap());
     let manager = Arc::new(PtyManager::new());
     manager.set_observers(
-        HistoryWriter::start(Arc::clone(&store), Limits::default())
+        HistoryWriter::start(Arc::clone(&store), 25 * 1024 * 1024)
             .unwrap()
             .observers(),
     );

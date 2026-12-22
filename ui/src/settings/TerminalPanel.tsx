@@ -8,6 +8,11 @@ const SCROLLBACK = [1_000, 5_000, 10_000, 50_000, 100_000].map((n) => ({
   label: `${n.toLocaleString('en-US')} lines`,
 }));
 
+const HISTORY = [10, 25, 50, 100, 250, 500].map((n) => ({
+  value: String(n),
+  label: `${String(n)} MB`,
+}));
+
 const QUAKE: readonly { value: QuakeHotkey; label: string }[] = [
   { value: 'off', label: 'Off' },
   { value: 'ctrlBackquote', label: 'Ctrl+`' },
@@ -32,6 +37,20 @@ export function TerminalPanel() {
             width="w-40"
             onChange={(v) => {
               update({ scrollback: Number(v) });
+            }}
+          />
+        </Row>
+        <Row
+          label="Command history"
+          hint="Most command output saved on this computer. Lowering it deletes the oldest commands and frees the space."
+        >
+          <Select
+            label="Command history size"
+            value={String(settings.historyMb)}
+            options={HISTORY}
+            width="w-40"
+            onChange={(v) => {
+              update({ historyMb: Number(v) });
             }}
           />
         </Row>

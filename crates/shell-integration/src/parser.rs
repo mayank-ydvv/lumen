@@ -17,6 +17,8 @@ const LUMEN_OSC: u32 = 6973;
 /// Longest marker payload kept; the rest of an over-long marker is swallowed and the event
 /// is marked truncated. Hooks also cap the command text well below this.
 pub const MAX_MARKER: usize = 4096;
+/// Longest PATH or name list put together from its parts; anything beyond is dropped.
+const MAX_PARTS: usize = 64 * 1024;
 /// OSC numbers longer than this many digits are never ours.
 const MAX_NUMBER_DIGITS: usize = 5;
 
@@ -80,6 +82,16 @@ pub enum EventKind {
     },
 }
 
+/// What the shell can run, reported by Lumen's hooks. Kept in the core: autocomplete and
+/// typo help need it, the UI doesn't.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EnvUpdate {
+    /// The shell's `PATH`, as the shell spells it.
+    SearchPath(String),
+    /// Names of the shell's aliases and functions (never what they do).
+    Names(Vec<String>),
+}
+
 /// The output of one [`Parser::feed`].
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Parsed {
@@ -87,6 +99,8 @@ pub struct Parsed {
     pub data: Vec<u8>,
     /// Markers found, in order, with offsets into `data`.
     pub events: Vec<ShellEvent>,
+    /// Changes to what the shell can run (only from Lumen's own hooks).
+    pub env: Vec<EnvUpdate>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -115,6 +129,8 @@ pub struct Parser {
     /// Payload of the OSC being read (number included), at most [`MAX_MARKER`] bytes.
     buf: Vec<u8>,
     truncated: bool,
+    /// The parts so far of a value sent in several markers: its key and undecoded text.
+    parts: Option<(&'static str, String)>,
 }
 
 impl Parser {
@@ -126,6 +142,7 @@ impl Parser {
             state: State::Ground,
             buf: Vec::with_capacity(MAX_MARKER),
             truncated: false,
+            parts: None,
         }
     }
 
@@ -138,12 +155,12 @@ impl Parser {
         if self.state == State::Ground && !input.contains(&ESC) {
             return Parsed {
                 data: input,
-                events: Vec::new(),
+                ..Parsed::default()
             };
         }
         let mut out = Parsed {
             data: Vec::with_capacity(input.len()),
-            events: Vec::new(),
+            ..Parsed::default()
         };
         let mut i = 0;
         while i < input.len() {
@@ -235,10 +252,49 @@ impl Parser {
     /// A complete marker: hide it, and report it if it is trusted.
     fn finish(&mut self, out: &mut Parsed) {
         self.state = State::Ground;
+        if let Some(update) = self.environment() {
+            out.env.push(update);
+        }
         let offset = u32::try_from(out.data.len()).unwrap_or(u32::MAX);
         if let Some(kind) = self.interpret() {
             out.events.push(ShellEvent { offset, kind });
         }
+    }
+
+    /// `6973;n=<nonce>;path=<part>[;more=1]`, or `names=` with comma-separated names. Long
+    /// values come in several markers, all but the last with `more=1`. Only with the nonce:
+    /// a program's output must not decide what Lumen thinks is installed.
+    fn environment(&mut self) -> Option<EnvUpdate> {
+        let Trust::Nonce(expected) = &self.trust else {
+            return None;
+        };
+        let text = String::from_utf8_lossy(&self.buf);
+        let mut fields = text.split(';');
+        if fields.next()? != "6973" || fields.next()?.strip_prefix("n=")? != expected {
+            return None;
+        }
+        let field = fields.next()?;
+        let (key, part) = ["path=", "names="]
+            .into_iter()
+            .find_map(|key| field.strip_prefix(key).map(|part| (key, part)))?;
+        let more = fields.next() == Some("more=1");
+        let mut value = match self.parts.take() {
+            Some((k, value)) if k == key => value,
+            _ => String::new(),
+        };
+        if value.len() + part.len() <= MAX_PARTS {
+            value.push_str(part);
+        }
+        if more {
+            self.parts = Some((key, value));
+            return None;
+        }
+        Some(if key == "path=" {
+            EnvUpdate::SearchPath(percent_decode(&value))
+        } else {
+            let names = value.split(',').filter(|n| !n.is_empty());
+            EnvUpdate::Names(names.map(percent_decode).collect())
+        })
     }
 
     fn interpret(&self) -> Option<EventKind> {
@@ -538,5 +594,35 @@ mod tests {
     #[test]
     fn percent_decoding_keeps_bad_escapes_and_handles_utf8() {
         assert_eq!(percent_decode("a%20b%zz%e2%9c%93%"), "a b%zz✓%");
+    }
+
+    #[test]
+    fn path_and_names_come_in_parts_and_need_the_nonce() {
+        let mut p = Parser::new(Trust::Nonce("k".into()));
+        let part = |body: &str| format!("\x1b]6973;n=k;{body}\x07").into_bytes();
+        assert_eq!(p.feed(part("path=/usr/bin:/a%2;more=1")).env, []);
+        assert_eq!(
+            p.feed(part("path=0b")).env,
+            [EnvUpdate::SearchPath("/usr/bin:/a b".into())],
+            "an escape split between parts is decoded once they are joined"
+        );
+        assert_eq!(
+            p.feed(part("names=ll,gst,")).env,
+            [EnvUpdate::Names(vec!["ll".into(), "gst".into()])]
+        );
+        let forged = p.feed(b"\x1b]6973;n=x;path=/evil\x07ok".to_vec());
+        assert_eq!((forged.env, forged.data), (vec![], b"ok".to_vec()));
+        let plain = Parser::new(Trust::Plain).feed(b"\x1b]6973;path=/evil\x07".to_vec());
+        assert_eq!((plain.env, plain.events), (vec![], vec![]));
+    }
+
+    #[test]
+    fn endless_parts_stay_bounded() {
+        let mut p = Parser::new(Trust::Nonce("k".into()));
+        let part = format!("\x1b]6973;n=k;path={};more=1\x07", "x".repeat(3000));
+        for _ in 0..100 {
+            p.feed(part.clone().into_bytes());
+        }
+        assert!(p.parts.as_ref().unwrap().1.len() <= MAX_PARTS);
     }
 }

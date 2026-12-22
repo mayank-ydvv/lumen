@@ -8,7 +8,7 @@ use crate::{Result, Store};
 use rusqlite::{OptionalExtension, params, params_from_iter, types::Value};
 
 /// A finished command to record.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct NewBlock {
     /// The command line as typed.
     pub command: String,
@@ -165,6 +165,20 @@ impl Store {
         }
         tx.commit()?;
         Ok(deleted)
+    }
+
+    /// Rewrites the database file without the space deleted rows left behind. Needs as much
+    /// free disk as the data that stays, and blocks other queries meanwhile. O(file size).
+    ///
+    /// # Errors
+    /// Fails on a database error, such as a full disk; the data is then unchanged.
+    pub fn compact(&self) -> Result<()> {
+        let conn = self.conn()?;
+        // Deleted rows stay in the search index as tombstones until its parts are merged.
+        conn.execute_batch("INSERT INTO blocks_fts (blocks_fts) VALUES ('optimize'); VACUUM")?;
+        // The rewrite went through the WAL; fold it back in so both files shrink.
+        conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
+        Ok(())
     }
 
     /// One page of history, newest first. With search words, only blocks whose command or
@@ -396,6 +410,39 @@ mod tests {
             .unwrap();
         let rows = search(&store, HistoryQuery::default());
         assert!(rows[0].truncated && !rows[1].truncated);
+    }
+
+    #[test]
+    fn compacting_after_a_prune_shrinks_the_file() {
+        let path = std::env::temp_dir().join(format!("lumen-compact-{}.db", std::process::id()));
+        let store = Store::open(&path).unwrap();
+        let output = "a line of build output\n".repeat(700);
+        let blocks: Vec<_> = (0..200)
+            .map(|i| NewBlock {
+                command: format!("make {i}"),
+                output: output.clone(),
+                ..NewBlock::default()
+            })
+            .collect();
+        store.add_blocks(&blocks).unwrap();
+        store.compact().unwrap();
+        let size = || std::fs::metadata(&path).unwrap().len();
+        let before = size();
+        store.prune_blocks(10, u64::MAX).unwrap();
+        store.compact().unwrap();
+        assert!(size() < before / 5, "{before} -> {}", size());
+        let found = search(
+            &store,
+            HistoryQuery {
+                text: "build",
+                ..Default::default()
+            },
+        );
+        assert_eq!(found.len(), 10, "search still works after the rewrite");
+        drop(store);
+        for end in ["", "-wal", "-shm"] {
+            let _ = std::fs::remove_file(format!("{}{end}", path.display()));
+        }
     }
 
     #[test]

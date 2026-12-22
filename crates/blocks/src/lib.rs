@@ -9,4 +9,4 @@ pub mod tracker;
 pub mod writer;
 
 pub use tracker::{Finished, Tracker};
-pub use writer::{HistoryWriter, Limits};
+pub use writer::HistoryWriter;

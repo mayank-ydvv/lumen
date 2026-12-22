@@ -6,6 +6,7 @@ use lumen_pty::{ObserverFactory, PaneObserver};
 use lumen_storage::{NewBlock, Store};
 use std::fmt::Write as _;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, sync_channel};
 use std::time::{Duration, Instant};
 
@@ -16,42 +17,69 @@ const FLUSH_AFTER: Duration = Duration::from_millis(250);
 /// Most commands written in one transaction.
 const BATCH: usize = 100;
 
-/// How much history to keep; the oldest commands go first.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Limits {
-    /// Most commands kept.
-    pub max_blocks: u64,
+/// Most commands kept; the oldest go first.
+const MAX_BLOCKS: u64 = 100_000;
+
+/// The history writer thread and the queue that feeds it.
+#[derive(Clone)]
+pub struct HistoryWriter {
+    queue: SyncSender<Finished>,
+    store: Arc<Store>,
     /// Most bytes of saved output kept, all commands together.
-    pub max_output: u64,
+    max_output: Arc<AtomicU64>,
 }
 
-impl Default for Limits {
-    /// 100,000 commands or 100 MB of output.
-    fn default() -> Self {
-        Self {
-            max_blocks: 100_000,
-            max_output: 100 * 1024 * 1024,
-        }
+impl std::fmt::Debug for HistoryWriter {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("HistoryWriter")
+            .field("max_output", &self.max_output)
+            .finish_non_exhaustive()
     }
 }
 
-/// The history writer thread and the queue that feeds it.
-#[derive(Debug, Clone)]
-pub struct HistoryWriter {
-    queue: SyncSender<Finished>,
-}
-
 impl HistoryWriter {
-    /// Starts the writer thread.
+    /// Starts the writer thread. Beyond `max_output` bytes of saved output, or 100,000
+    /// commands, the oldest commands go.
     ///
     /// # Errors
     /// Fails if the thread can't be started.
-    pub fn start(store: Arc<Store>, limits: Limits) -> std::io::Result<Self> {
+    pub fn start(store: Arc<Store>, max_output: u64) -> std::io::Result<Self> {
         let (queue, rx) = sync_channel(QUEUE);
+        let max_output = Arc::new(AtomicU64::new(max_output));
+        let writer = Self {
+            queue,
+            store: Arc::clone(&store),
+            max_output: Arc::clone(&max_output),
+        };
         std::thread::Builder::new()
             .name("history-writer".into())
-            .spawn(move || write_loop(&rx, &store, limits))?;
-        Ok(Self { queue })
+            .spawn(move || write_loop(&rx, &store, MAX_BLOCKS, &max_output))?;
+        Ok(writer)
+    }
+
+    /// Changes how much output is kept. Lowering it deletes the oldest commands beyond the
+    /// new limit and gives their space back to the disk, on a background thread.
+    pub fn set_max_output(&self, bytes: u64) {
+        if self.max_output.swap(bytes, Ordering::Relaxed) <= bytes {
+            return;
+        }
+        let store = Arc::clone(&self.store);
+        let shrink = move || {
+            let done = match store.prune_blocks(MAX_BLOCKS, bytes) {
+                Ok(0) => Ok(()),
+                Ok(_) => store.compact(),
+                Err(err) => Err(err),
+            };
+            if let Err(err) = done {
+                eprintln!("lumen: history not shrunk: {err}");
+            }
+        };
+        if let Err(err) = std::thread::Builder::new()
+            .name("history-shrink".into())
+            .spawn(shrink)
+        {
+            eprintln!("lumen: history not shrunk: {err}");
+        }
     }
 
     /// Gives each new pane a [`Tracker`] that reports to this writer.
@@ -85,9 +113,9 @@ fn to_block(done: Finished) -> NewBlock {
 }
 
 /// Collects commands for up to [`FLUSH_AFTER`] or [`BATCH`] commands, then writes them in
-/// one transaction and prunes to `limits`. Ends, after a last write, when every queue
+/// one transaction and prunes to the limits. Ends, after a last write, when every queue
 /// sender is gone.
-fn write_loop(rx: &Receiver<Finished>, store: &Store, limits: Limits) {
+fn write_loop(rx: &Receiver<Finished>, store: &Store, max_blocks: u64, max_output: &AtomicU64) {
     let mut batch: Vec<NewBlock> = Vec::new();
     let mut deadline: Option<Instant> = None;
     loop {
@@ -108,7 +136,7 @@ fn write_loop(rx: &Receiver<Finished>, store: &Store, limits: Limits) {
         if !batch.is_empty() && (disconnected || due || batch.len() >= BATCH) {
             let written = store
                 .add_blocks(&batch)
-                .and_then(|()| store.prune_blocks(limits.max_blocks, limits.max_output));
+                .and_then(|()| store.prune_blocks(max_blocks, max_output.load(Ordering::Relaxed)));
             if let Err(err) = written {
                 eprintln!("lumen: history not saved: {err}");
             }
@@ -159,14 +187,7 @@ mod tests {
         let thread = {
             let store = Arc::clone(&store);
             std::thread::spawn(move || {
-                write_loop(
-                    &rx,
-                    &store,
-                    Limits {
-                        max_blocks: 2,
-                        max_output: u64::MAX,
-                    },
-                );
+                write_loop(&rx, &store, 2, &AtomicU64::new(u64::MAX));
             })
         };
         for cmd in ["one", "two", "three"] {

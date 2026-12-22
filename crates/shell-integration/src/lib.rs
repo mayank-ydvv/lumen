@@ -6,4 +6,4 @@ pub mod inject;
 pub mod parser;
 
 pub use inject::{Injection, ShellKind, inject, install, new_nonce};
-pub use parser::{EventKind, Parsed, Parser, ShellEvent, Trust};
+pub use parser::{EnvUpdate, EventKind, Parsed, Parser, ShellEvent, Trust};

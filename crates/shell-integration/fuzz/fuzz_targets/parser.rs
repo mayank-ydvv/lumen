@@ -16,6 +16,8 @@ fuzz_target!(|input: (&[u8], u16, bool)| {
     first.data.extend_from_slice(&second.data);
     assert_eq!(first.data, whole.data);
     assert_eq!(first.events.len() + second.events.len(), whole.events.len());
+    first.env.extend(second.env);
+    assert_eq!(first.env, whole.env);
     if !bytes.windows(2).any(|w| w == b"\x1b]") {
         assert_eq!(whole.data, bytes);
     }

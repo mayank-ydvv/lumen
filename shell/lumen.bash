@@ -19,7 +19,7 @@ if [[ $- == *i* && -n ${LUMEN_SI_NONCE-} && -z ${__lumen_loaded-} ]]; then
 __lumen_loaded=1
 __lumen_nonce=$LUMEN_SI_NONCE
 unset LUMEN_SI_NONCE
-__lumen_ran= __lumen_ready= __lumen_pwd= __lumen_venv= __lumen_ps1= __lumen_r=
+__lumen_ran= __lumen_ready= __lumen_pwd= __lumen_venv= __lumen_ps1= __lumen_r= __lumen_path= __lumen_named=
 __lumen_a=$'\033]133;A;n='$__lumen_nonce$'\007'
 __lumen_b=$'\033]133;B;n='$__lumen_nonce$'\007'
 __lumen_nl=$'\n'
@@ -30,11 +30,11 @@ __lumen_osc() { builtin printf '\033]%s;n=%s%s\007' "$1" "$__lumen_nonce" "$2"; 
 # Percent-encodes $1 byte by byte into __lumen_r. O(n).
 __lumen_enc() {
   local LC_ALL=C s=$1 i c v out=
-  if [[ $s != *[!A-Za-z0-9._~/-]* ]]; then __lumen_r=$s; return; fi
+  if [[ $s != *[!A-Za-z0-9._~/:-]* ]]; then __lumen_r=$s; return; fi
   for (( i = 0; i < ${#s}; i++ )); do
     c=${s:i:1}
     case $c in
-      [A-Za-z0-9._~/-]) out+=$c ;;
+      [A-Za-z0-9._~/:-]) out+=$c ;;
       *)
         builtin printf -v v '%d' "'$c"
         if (( v < 0 )); then v=$(( v + 256 )); fi
@@ -44,6 +44,28 @@ __lumen_enc() {
     esac
   done
   __lumen_r=$out
+}
+
+# Sends the encoded value $2 as field $1, in parts short enough for one marker.
+__lumen_parts() {
+  local s=$2 more=1
+  while [[ -n $more ]]; do
+    if (( ${#s} > 3000 )); then more=';more=1'; else more=; fi
+    __lumen_osc 6973 ";$1=${s:0:3000}$more"
+    s=${s:3000}
+  done
+}
+
+# Alias and function names, not what they do; names starting with _ are internal.
+__lumen_names() {
+  local n names=
+  while IFS= read -r n; do
+    case $n in
+      _*|*[!A-Za-z0-9._+:-]*) ;;
+      *) names+=$n, ;;
+    esac
+  done <<< "$(builtin compgen -A alias -A function)"
+  __lumen_parts names "$names"
 }
 
 # The newest history entry. A command typed with a leading space (ignorespace) or a repeat
@@ -88,6 +110,15 @@ __lumen_prompt_end() {
     __lumen_venv=$v
     __lumen_enc "$v"
     __lumen_osc 6973 ";venv=$__lumen_r"
+  fi
+  if [[ $PATH != "$__lumen_path" ]]; then
+    __lumen_path=$PATH
+    __lumen_enc "$PATH"
+    __lumen_parts path "$__lumen_r"
+  fi
+  if [[ -z $__lumen_named ]]; then
+    __lumen_named=1
+    __lumen_names
   fi
   if [[ $PS1 != "$__lumen_ps1" ]]; then
     PS1="\[$__lumen_a\]$PS1\[$__lumen_b\]"

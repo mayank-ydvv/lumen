@@ -40,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultProfile: null,
   restoreSession: true,
   shellIntegration: true,
+  historyMb: 25,
   quakeHotkey: 'off',
 };
 

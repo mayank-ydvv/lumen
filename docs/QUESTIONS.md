@@ -88,3 +88,10 @@ Enable Sixel?
   (say 25 MB) or a setting?
 - **Shortcut.** Command history is ⇧⌘H on macOS and Ctrl+Shift+H elsewhere; Ctrl+R stays with the shell's own
   history search. OK, or should Lumen take over Ctrl+R?
+
+## 11. Startup time (Phase 3)
+Lumen takes about 385 ms from launch to the first prompt; the budget is 300 ms. About 270 ms of that is macOS and WebKit
+starting. The one change likely to be felt is starting your shell at the same time as the window instead of after it. That
+saves the ~50 ms Lumen spends first, plus whatever your own `.zshrc` takes, which is often the larger part. The cost: the
+core would have to read the saved layout to know which folder and profile to start in, which today only the UI does. Do it
+in the Phase 6 performance pass, relax the budget, or leave it?
