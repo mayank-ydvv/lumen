@@ -14,6 +14,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use tauri::State;
+use tauri::async_runtime::JoinHandle;
 use tokio::task::AbortHandle;
 
 /// Longest question the UI may send, in bytes. The core shortens the output itself, after the
@@ -29,7 +30,8 @@ struct Inner {
     next: AtomicU32,
     /// Only the last one: there is one place to ask.
     prepared: Mutex<Option<Prepared>>,
-    running: Mutex<HashMap<u32, AbortHandle>>,
+    /// `None` from the moment a question is taken until its request starts.
+    running: Mutex<HashMap<u32, Option<AbortHandle>>>,
     keys: OnceLock<KeyStore>,
 }
 
@@ -96,20 +98,45 @@ impl AiState {
 
     /// The prepared question, once, and only if it still goes where the preview said.
     fn take(&self, id: u32, now: Option<&Destination>) -> Result<Prepared, IpcError> {
-        let found = lock(&self.0.prepared).take_if(|p| p.id == id);
+        let mut prepared = lock(&self.0.prepared);
+        let found = prepared.take_if(|p| p.id == id);
         let now = now.ok_or_else(off)?;
-        found.filter(|p| p.to == *now).ok_or_else(|| {
+        let found = found.filter(|p| p.to == *now).ok_or_else(|| {
             bad(
                 "ai_changed",
                 "The question or the AI settings changed. Look at the text again, then send it.",
             )
-        })
+        })?;
+        // Still under the first lock, so a cancel always finds the question in one of the two.
+        lock(&self.0.running).insert(id, None);
+        Ok(found)
+    }
+
+    /// Starts the request of a taken question, unless it was cancelled since.
+    fn start<T: Send + 'static>(
+        &self,
+        id: u32,
+        request: impl Future<Output = T> + Send + 'static,
+    ) -> Result<JoinHandle<T>, IpcError> {
+        let mut running = lock(&self.0.running);
+        let slot = running.get_mut(&id).ok_or_else(cancelled)?;
+        let request = tauri::async_runtime::spawn(request);
+        *slot = Some(request.inner().abort_handle());
+        Ok(request)
+    }
+
+    /// Stops a request and forgets a prepared question.
+    fn cancel(&self, id: u32) {
+        let _ = lock(&self.0.prepared).take_if(|p| p.id == id);
+        if let Some(Some(request)) = lock(&self.0.running).remove(&id) {
+            request.abort();
+        }
     }
 
     /// Stops every request, because AI was switched off.
     pub fn stop_all(&self) {
         *lock(&self.0.prepared) = None;
-        for (_, request) in lock(&self.0.running).drain() {
+        for request in lock(&self.0.running).drain().filter_map(|(_, r)| r) {
             request.abort();
         }
     }
@@ -120,6 +147,10 @@ fn bad(code: &str, message: &str) -> IpcError {
         code: code.to_owned(),
         message: message.to_owned(),
     }
+}
+
+fn cancelled() -> IpcError {
+    bad("ai_cancelled", "Cancelled.")
 }
 
 fn off() -> IpcError {
@@ -323,16 +354,16 @@ pub async fn ai_send(
         Ok::<_, IpcError>((question, key))
     })
     .await??;
-    let powershell = manager
-        .environment(question.pane)
-        .ok_or_else(no_pane)?
-        .powershell;
+    let Some(env) = manager.environment(question.pane) else {
+        state.cancel(id);
+        return Err(no_pane());
+    };
+    let powershell = env.powershell;
 
-    let request = tauri::async_runtime::spawn(ask(question.to, key, question.prompt));
-    lock(&state.0.running).insert(id, request.inner().abort_handle());
+    let request = state.start(id, ask(question.to, key, question.prompt))?;
     let answer = request.await;
     lock(&state.0.running).remove(&id);
-    let answer = answer.map_err(|_| bad("ai_cancelled", "Cancelled."))??;
+    let answer = answer.map_err(|_| cancelled())??;
 
     blocking(move || AiAnswer {
         dangers: answer.command.as_deref().map_or_else(Vec::new, |c| {
@@ -362,10 +393,7 @@ async fn ask(to: Destination, key: Option<String>, prompt: Prompt) -> Result<Ans
 #[tauri::command]
 #[allow(clippy::needless_pass_by_value)] // Tauri passes state by value
 pub fn ai_cancel(state: State<'_, AiState>, id: u32) {
-    let _ = lock(&state.0.prepared).take_if(|p| p.id == id);
-    if let Some(request) = lock(&state.0.running).remove(&id) {
-        request.abort();
-    }
+    state.cancel(id);
 }
 
 /// Whether an API key is saved. The key itself never goes to the UI.
@@ -446,6 +474,20 @@ mod tests {
     }
 
     #[test]
+    fn a_question_cancelled_just_before_its_request_is_not_sent() {
+        let claude = Destination::of(&on()).unwrap();
+        let stops: [fn(&AiState, u32); 2] = [AiState::cancel, |state, _| state.stop_all()];
+        for stop in stops {
+            let state = AiState::default();
+            let id = prepared(&state, &claude);
+            state.take(id, Some(&claude)).unwrap();
+            stop(&state, id);
+            let started = state.start(id, async { panic!("sent") });
+            assert_eq!(started.map(|_| ()).unwrap_err().code, "ai_cancelled");
+        }
+    }
+
+    #[test]
     fn a_question_is_sent_once_and_only_where_the_preview_said() {
         let state = AiState::default();
         let claude = Destination::of(&on()).unwrap();
@@ -490,7 +532,7 @@ mod tests {
         let claude = Destination::of(&on()).unwrap();
         let id = prepared(&state, &claude);
         let request = tauri::async_runtime::spawn(std::future::pending::<()>());
-        lock(&state.0.running).insert(9, request.inner().abort_handle());
+        lock(&state.0.running).insert(9, Some(request.inner().abort_handle()));
         state.stop_all();
         assert!(state.take(id, Some(&claude)).is_err());
         assert!(tauri::async_runtime::block_on(request).is_err(), "aborted");

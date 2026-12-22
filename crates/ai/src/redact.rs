@@ -38,6 +38,8 @@ static RULES: LazyLock<Vec<Regex>> = LazyLock::new(|| {
         r#"\b(?:curl|wget|http|https)\b[^\r\n|;]*?\s(?:-u|--user)[ =]?(?P<s>"[^"\r\n]*"?|'[^'\r\n]*'?|\S+)"#,
         r#"\b(?:mysql|mysqldump|mysqladmin|mariadb)\b[^\r\n|;]*?\s-p(?P<s>"[^"\r\n]*"?|'[^'\r\n]*'?|[^\s"']+)"#,
         r#"\bsshpass\b[^\r\n|;]*?\s-p\s*(?P<s>"[^"\r\n]*"?|'[^'\r\n]*'?|[^\s"']+)"#,
+        r#"\b(?:docker|podman|helm|buildah|skopeo|az|oc)\b[^\r\n|;]*?\blogin\b[^\r\n|;]*?\s-p[ =]?(?P<s>"[^"\r\n]*"?|'[^'\r\n]*'?|[^\s"']+)"#,
+        r#"\bredis-cli\b[^\r\n|;]*?\s-a\s*(?P<s>"[^"\r\n]*"?|'[^'\r\n]*'?|[^\s"']+)"#,
         // A line that is nothing but `NAME=value`, as in an `.env` file.
         r#"(?m)^[ \t]*(?:export[ \t]+|set[ \t]+)?[A-Z][A-Z0-9_]*=(?P<s>"[^"\r\n]*"|'[^'\r\n]*'|[^\s"']+)[ \t]*\r?$"#,
     ]
@@ -258,6 +260,8 @@ mod tests {
         ("curl -s -u bob:hunter2 https://example.com", "hunter2"),
         ("mysql -u root -phunter2 shop", "hunter2"),
         ("sshpass -p hunter2 ssh bob@example.com", "hunter2"),
+        ("docker login -u bob -p hunter2 example.com", "hunter2"),
+        ("redis-cli -h db -a hunter2 ping", "hunter2"),
         ("SMTP_HOST=mail.internal.example", "internal"),
         ("  export REGION='eu-secret-1'  ", "eu-secret"),
         ("id 3f786850e387550fdab836ed7e6dc881de23001b", "3f7868"),
@@ -272,7 +276,7 @@ mod tests {
 
     #[test]
     fn every_rule_compiles() {
-        assert_eq!(RULES.len(), 15);
+        assert_eq!(RULES.len(), 17);
         assert!(RUNS.is_some());
     }
 
