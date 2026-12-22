@@ -10,6 +10,7 @@ import { useSettings } from '../store/settings';
 import { useSshHosts } from '../store/sshHosts';
 import { useTabs } from '../store/tabs';
 import { useUi } from '../store/ui';
+import { useAsk } from '../learn/ask';
 import { useWorkflows } from '../store/workflows';
 import { focusedSession } from '../terminal/focused';
 import { THEMES } from '../themes';
@@ -153,7 +154,8 @@ function PaletteDialog() {
                 ui.historyOpen ||
                 ui.findPane ||
                 document.activeElement?.closest('aside') || // the lessons drawer
-                useWorkflows.getState().view
+                useWorkflows.getState().view ||
+                useAsk.getState().open
               )
             )
               focusedSession()?.focus();

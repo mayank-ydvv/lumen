@@ -214,3 +214,73 @@ test('a lesson from start to finish, beside the terminal', async ({ page }) => {
   await expect(drawer).toHaveCount(0);
   await expect(input).toBeFocused();
 });
+
+const ai = (page: Page) =>
+  page.evaluate(() => (window as unknown as { lumenMockAi: Record<string, number[]> }).lumenMockAi);
+
+test('AI is off at first, shows every text before sending, and never runs a command', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await box(page).click();
+  await page.keyboard.type('pyhton test.py\n');
+  const card = page.getByRole('status', { name: 'Why the command failed' });
+  await expect(card).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Ask AI…' })).toHaveCount(0);
+
+  await palette(page, 'ask ai for', 'Ask AI for a command');
+  await expect(page.getByRole('dialog')).toContainText('AI help is off');
+  await page.keyboard.press('Enter');
+  await page.getByRole('switch', { name: 'Let me ask an AI' }).click();
+  await page.getByLabel('API key').fill('sk-ant-not-a-real-key');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.screenshot({ path: 'results/ai-settings.png', animations: 'disabled' });
+  await page.getByRole('button', { name: 'Close settings' }).click();
+
+  await palette(page, 'ask ai for', 'Ask AI for a command');
+  await page.getByLabel('What do you want to do?').fill('commit, password=hunter2');
+  await page.keyboard.press('Enter');
+  const text = page.getByLabel('Text to send');
+  await expect(text).toContainText('password=[removed]');
+  await expect(page.getByRole('dialog')).toContainText('Claude Opus 5.6 at Anthropic');
+  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeFocused();
+  await page.screenshot({ path: 'results/ai-preview.png', animations: 'disabled' });
+  expect((await ai(page)).sent).toHaveLength(0);
+
+  // Cancel stops it, and the late answer doesn't show up.
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByLabel('What do you want to do?')).toBeVisible();
+  expect((await ai(page)).cancelled).toHaveLength(1);
+
+  await page.getByLabel('What do you want to do?').fill('make a commit');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toContainText('AI answer from Claude Opus 5.6');
+  await expect(page.getByRole('list', { name: 'Parts' })).toBeVisible();
+  await page.screenshot({ path: 'results/ai-answer.png', animations: 'disabled' });
+  await page.getByRole('button', { name: 'Put it at the prompt' }).click();
+  await expect(box(page)).toHaveText('git commit -m "first"');
+  await expect(box(page)).toBeFocused();
+  expect(await ran(page)).toEqual(['pyhton test.py']);
+
+  // A dangerous answer carries the shield's warning.
+  await palette(page, 'ask ai for', 'Ask AI for a command');
+  await page.getByLabel('What do you want to do?').fill('delete everything');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // From the card of a failed command.
+  await box(page).fill('');
+  await page.keyboard.type('pyhton test.py\n');
+  await card.getByRole('button', { name: 'Ask AI…' }).click();
+  await expect(text).toContainText('pyhton test.py');
+  await expect(text).toContainText('exit code 127');
+  await page.getByRole('button', { name: 'Don’t send' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect((await ai(page)).sent).toHaveLength(3);
+});

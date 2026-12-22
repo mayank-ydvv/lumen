@@ -7,6 +7,7 @@
 //! Schema 4: the palette, pane context and the other Phase 3 commands.
 //! Schema 5: learn mode.
 
+pub mod ai;
 pub mod complete;
 pub mod context;
 pub mod diagnose;
@@ -127,6 +128,12 @@ pub fn builder() -> Builder<tauri::Wry> {
             learn::danger_rules,
             lessons::lessons_list,
             lessons::lesson_start,
+            ai::ai_prepare,
+            ai::ai_send,
+            ai::ai_cancel,
+            ai::ai_key_status,
+            ai::ai_key_set,
+            ai::ai_ollama_models,
             complete::complete_line,
             notify::command_ended,
             workflows::workflows_get,

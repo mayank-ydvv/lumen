@@ -8,8 +8,9 @@ import type { CommandPart, SavedWorkflow, WorkflowDoc } from '../ipc/workflows';
 import type { LineCompletion, SuggestionKind } from '../ipc/complete';
 import { emit } from '@tauri-apps/api/event';
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
-import { IPC_SCHEMA } from '../ipc';
+import { IPC_SCHEMA, type Settings } from '../ipc';
 import type { BuilderChosen, BuilderForm, CommandExplanation } from '../ipc/learn';
+import type { AiAnswer, AiPreview, AiQuestion } from '../ipc/ai';
 import type { LessonList, LessonStep } from '../ipc/lessons';
 import type { ShellEvent } from '../ipc/pty';
 
@@ -509,6 +510,56 @@ function mockLessons(): LessonList {
   };
 }
 
+/** AI, without a model. Sent and cancelled ids are there for the end-to-end tests. */
+const aiSent: number[] = [];
+const aiCancelled: number[] = [];
+Object.assign(window, { lumenMockAi: { sent: aiSent, cancelled: aiCancelled } });
+let aiKeySaved = false;
+let mockQuestion: { id: number; question: AiQuestion } | undefined;
+
+function mockPrepare(question: AiQuestion): AiPreview {
+  const settings = store.get('settings') as Partial<Settings> | undefined;
+  const refuse = (code: string, message: string): never => {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- what the core sends
+    throw { code, message };
+  };
+  if (settings?.ai !== true) refuse('ai_off', 'AI help is switched off.');
+  const local = settings?.aiProvider === 'ollama';
+  if (!local && !aiKeySaved) refuse('ai_setup', 'Add your Anthropic API key first.');
+  const id = nextPrompt++;
+  mockQuestion = { id, question };
+  const place = 'System: macOS\nShell: zsh\nFolder: ~/projects/lumen\n\n';
+  const said =
+    question.kind === 'command'
+      ? `I want a command for this: ${question.wish.trim()}`
+      : `This command failed with exit code ${String(question.exit)}. Why, and what should I do?\n\n<command>\n${question.command ?? ''}\n</command>\n\n<output>\n${question.output}\n</output>`;
+  const message = said.replace(/(password=)\S+/g, '$1[removed]');
+  return {
+    id,
+    model: local ? (settings.ollamaModel ?? '') : 'Claude Opus 5.6',
+    local,
+    instructions: 'You help someone use the terminal. They may be a beginner.',
+    message: place + message,
+    removed: message === said ? 0 : 1,
+  };
+}
+
+function mockAnswer(question: AiQuestion): AiAnswer {
+  const model = 'Claude Opus 5.6';
+  if (question.kind === 'failure') {
+    const explanation =
+      'Your shell looked for a program called `pyhton` and found none. The letters are swapped: the program is called `python`.';
+    return { command: null, explanation, model, dangers: [] };
+  }
+  const command = question.wish.includes('delete') ? 'rm -rf ~' : 'git commit -m "first"';
+  return {
+    command,
+    explanation: 'This saves what you staged as a new commit called `first`.',
+    model,
+    dangers: mockDangers.filter((d) => d.match.test(command)).map((d) => d.rule),
+  };
+}
+
 /** Mock SSH: questions waiting for `ssh_answer`. */
 const answers = new Map<number, (answer: { kind: string; value?: string }) => void>();
 let nextPrompt = 1;
@@ -805,6 +856,33 @@ export function installMockCore(): void {
           return mockFill(a.workflow as WorkflowDoc, a.values as Record<string, string>);
         case 'complete_line':
           return mockCompletion(a.before as string, a.asked as boolean);
+        case 'ai_prepare':
+          return mockPrepare(a.question as AiQuestion);
+        case 'ai_send': {
+          const id = a.id as number;
+          if (mockQuestion?.id !== id) {
+            // eslint-disable-next-line @typescript-eslint/only-throw-error -- what the core sends
+            throw { code: 'ai_changed', message: 'Look at the text again, then send it.' };
+          }
+          const { question } = mockQuestion;
+          mockQuestion = undefined;
+          aiSent.push(id);
+          return new Promise((resolve) => {
+            setTimeout(() => {
+              resolve(mockAnswer(question));
+            }, 600);
+          });
+        }
+        case 'ai_cancel':
+          aiCancelled.push(a.id as number);
+          return null;
+        case 'ai_key_status':
+          return { saved: aiKeySaved, keychain: true };
+        case 'ai_key_set':
+          aiKeySaved = a.key !== null;
+          return null;
+        case 'ai_ollama_models':
+          return ['llama3.2:latest', 'qwen3:8b'];
         case 'lessons_list':
           return mockLessons();
         case 'lesson_start': {

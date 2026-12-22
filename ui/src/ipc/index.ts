@@ -46,6 +46,11 @@ export const DEFAULT_SETTINGS: Settings = {
   skill: null,
   shield: true,
   shieldOff: [],
+  ai: false,
+  aiProvider: 'claude',
+  claudeModel: 'opus',
+  ollamaModel: '',
+  ollamaPort: 11434,
   notify: true,
   quakeHotkey: 'off',
 };

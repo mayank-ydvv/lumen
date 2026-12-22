@@ -3,6 +3,7 @@ import {
   Keyboard,
   Palette,
   Server,
+  Sparkles,
   SquareTerminal,
   UserRound,
   X,
@@ -10,6 +11,7 @@ import {
 import { Dialog, Tabs } from 'radix-ui';
 import { focusedSession } from '../terminal/focused';
 import { useUi, type SettingsSection } from '../store/ui';
+import { AiPanel } from './AiPanel';
 import { AppearancePanel } from './AppearancePanel';
 import { KeyboardPanel } from './KeyboardPanel';
 import { LearnPanel } from './LearnPanel';
@@ -21,6 +23,7 @@ const SECTIONS = [
   { id: 'appearance', label: 'Appearance', Icon: Palette, Panel: AppearancePanel },
   { id: 'terminal', label: 'Terminal', Icon: SquareTerminal, Panel: TerminalPanel },
   { id: 'learn', label: 'Learn', Icon: GraduationCap, Panel: LearnPanel },
+  { id: 'ai', label: 'AI', Icon: Sparkles, Panel: AiPanel },
   { id: 'profiles', label: 'Profiles', Icon: UserRound, Panel: ProfilesPanel },
   { id: 'ssh', label: 'SSH', Icon: Server, Panel: SshPanel },
   { id: 'keyboard', label: 'Shortcuts', Icon: Keyboard, Panel: KeyboardPanel },

@@ -1,6 +1,8 @@
-import { CornerDownLeft, X } from 'lucide-react';
+import { CornerDownLeft, Sparkles, X } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { errorHelp, type ErrorHelp } from '../ipc/errorHelp';
+import { askWhyItFailed } from '../learn/ask';
+import { useSettings } from '../store/settings';
 import type { BlockView } from './blockView';
 
 const GAP = 6;
@@ -12,6 +14,7 @@ export function ErrorCard(props: { view: BlockView; pane: number; onClose: () =>
   const { block: newest, exit, past } = useSyncExternalStore(view.subscribe, view.status);
   const { prompt } = useSyncExternalStore(view.subscribe, view.snapshot);
   const [found, setFound] = useState<{ block: number; help: ErrorHelp } | null>(null);
+  const ai = useSettings((s) => s.settings.ai);
   const [note, setNote] = useState(false);
   const [height, setHeight] = useState(0);
 
@@ -95,6 +98,17 @@ export function ErrorCard(props: { view: BlockView; pane: number; onClose: () =>
             </li>
           ))}
         </ul>
+      )}
+      {ai && (
+        <button
+          type="button"
+          onClick={() => {
+            askWhyItFailed(pane, view);
+          }}
+          className="mt-2 flex items-center gap-1.5 rounded-control px-1.5 py-1 -ml-1.5 text-[12px] text-fg-muted transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+        >
+          <Sparkles size={12} aria-hidden className="text-accent" /> Ask AI…
+        </button>
       )}
       {note && (
         <p role="alert" className="mt-1.5 text-[11.5px] text-warn">

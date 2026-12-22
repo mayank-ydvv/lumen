@@ -14,6 +14,7 @@ import { PasteDialog } from './terminal/PasteDialog';
 import { DangerDialog } from './learn/DangerDialog';
 import { CommandBuilder } from './learn/CommandBuilder';
 import { ExplainCard } from './learn/ExplainCard';
+import { AskPanel } from './learn/AskPanel';
 import { LearnDrawer } from './learn/LearnDrawer';
 import { SkillCard } from './learn/SkillCard';
 import { PaneGrid } from './layout/PaneGrid';
@@ -116,6 +117,7 @@ function Workspace({ version }: { version: string }) {
       <PasteDialog />
       <DangerDialog />
       <ExplainCard />
+      <AskPanel />
       <CommandBuilder />
       <SkillCard />
       <LinkHint />

@@ -54,7 +54,11 @@ describe('paletteItems', () => {
     useTabs.getState().split('row');
     const { tabs, activeId } = useTabs.getState();
     const pane = tabs.find((t) => t.id === activeId)?.focusedPaneId ?? '';
-    const blocks = { model: { blocks: [{ command: 'ls', truncated: false }] } };
+    const blocks = {
+      model: { blocks: [{ id: 1, command: 'ls', truncated: false }] },
+      status: () => ({ block: 1, exit: 1, past: false }),
+      outputText: () => '',
+    };
     const session = { boxActive: true, ptyPane: 1, typedCommand: '', blocks };
     openSessions.set(pane, session as unknown as TerminalSession);
     const keys = new Set(paletteItems(sources()).map((i) => i.key));

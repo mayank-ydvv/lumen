@@ -14,6 +14,7 @@ import {
 import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
 import { useBuilder } from '../learn/builder';
+import { askable, askForCommand, askWhyItFailed } from '../learn/ask';
 import { useLessons } from '../learn/lessons';
 import { useExplain, type Explained } from '../learn/explain';
 import { focusedSession } from '../terminal/focused';
@@ -84,6 +85,16 @@ export function runAction(action: Action): void {
     case 'saveWorkflow': {
       const command = lastCommand();
       if (command !== null) useWorkflows.getState().show(newWorkflow(command));
+      break;
+    }
+    case 'askAi': {
+      const session = askable();
+      if (session) askForCommand(session.pane);
+      break;
+    }
+    case 'askAiFailure': {
+      const session = askable();
+      if (session?.failed) askWhyItFailed(session.pane, session.failed);
       break;
     }
     case 'lessons':
@@ -158,6 +169,10 @@ export function isAvailable(action: Action): boolean {
       return true;
     case 'saveWorkflow':
       return lastCommand() !== null;
+    case 'askAi':
+      return askable() !== null;
+    case 'askAiFailure':
+      return askable()?.failed !== undefined;
     case 'buildCommand': {
       const session = focusedSession();
       return session?.ptyPane !== undefined && !session.isRemote;

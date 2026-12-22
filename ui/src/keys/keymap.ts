@@ -23,6 +23,8 @@ export type Action =
   | { type: 'explainCommand' }
   | { type: 'buildCommand' }
   | { type: 'lessons' }
+  | { type: 'askAi' }
+  | { type: 'askAiFailure' }
   | { type: 'toggleInputBox' }
   | { type: 'sshServers' };
 
@@ -80,6 +82,12 @@ export const ACTIONS = {
     label: 'Save the last command as a workflow',
     group: 'Terminal',
     action: { type: 'saveWorkflow' },
+  },
+  askAi: { label: 'Ask AI for a command…', group: 'Terminal', action: { type: 'askAi' } },
+  askAiFailure: {
+    label: 'Ask AI why the last command failed',
+    group: 'Terminal',
+    action: { type: 'askAiFailure' },
   },
   lessons: { label: 'Lessons', group: 'Terminal', action: { type: 'lessons' } },
   buildCommand: {

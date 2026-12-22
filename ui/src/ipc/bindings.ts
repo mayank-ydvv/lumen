@@ -295,6 +295,45 @@ export const commands = {
 	 */
 	lessonStart: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<LessonRun>("lesson_start", { id }, options),
 	/**
+	 * Writes the text a question would send, without its secrets. Sends nothing.
+	 * 
+	 * # Errors
+	 * Fails while AI is off or not set up, and for panes without Lumen's hooks.
+	 */
+	aiPrepare: (pane: number, shell: string, question: AiQuestion_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<AiPreview>("ai_prepare", { pane, shell, question }, options),
+	/**
+	 * Sends a prepared question, once, and waits for the answer.
+	 * 
+	 * # Errors
+	 * Fails if AI was switched off or changed since, the question was cancelled, or there is no
+	 * usable answer.
+	 */
+	aiSend: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<AiAnswer_Serialize>("ai_send", { id }, options),
+	/** Stops a request and forgets a prepared question. */
+	aiCancel: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<void>("ai_cancel", { id }, options),
+	/**
+	 * Whether an API key is saved. The key itself never goes to the UI.
+	 * 
+	 * # Errors
+	 * Fails if the background job could not run.
+	 */
+	aiKeyStatus: (options?: InvokeOptions) => __TAURI_INVOKE<AiKeyStatus>("ai_key_status", undefined, options),
+	/**
+	 * Saves the API key in the OS keychain, or forgets it.
+	 * 
+	 * # Errors
+	 * Fails if it can't be a key or the keychain refused.
+	 */
+	aiKeySet: (key: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("ai_key_set", { key }, options),
+	/**
+	 * The Ollama models installed on this computer. Models that run on Ollama's servers are left
+	 * out.
+	 * 
+	 * # Errors
+	 * Fails while AI is off, or if Ollama isn't running.
+	 */
+	aiOllamaModels: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("ai_ollama_models", undefined, options),
+	/**
 	 * Suggests what can come after `before` (the text up to the cursor); `asked` when the user
 	 * pressed Tab. Empty for panes without Lumen's hooks (SSH panes too). Reads names only and
 	 * runs nothing; nothing leaves this computer.
@@ -398,6 +437,101 @@ export const tauriEvents = {
 };
 
 /* Types */
+/**  An answer to show. */
+export type AiAnswer = AiAnswer_Serialize | AiAnswer_Deserialize;
+
+/**  An answer to show. */
+export type AiAnswer_Deserialize = {
+	/**  One command line, if one helps. It is put at the prompt, never run. */
+	command?: string | null,
+	/**  What it does, or why the command failed. May hold `code` in backticks. */
+	explanation: string,
+	/**  The model that answered. */
+	model: string,
+	/**  What the danger shield says about the command, whatever is switched off there. */
+	dangers: DangerRule[],
+};
+
+/**  An answer to show. */
+export type AiAnswer_Serialize = {
+	/**  One command line, if one helps. It is put at the prompt, never run. */
+	command: string | null,
+	/**  What it does, or why the command failed. May hold `code` in backticks. */
+	explanation: string,
+	/**  The model that answered. */
+	model: string,
+	/**  What the danger shield says about the command, whatever is switched off there. */
+	dangers: DangerRule[],
+};
+
+/**  Whether Claude can be used. */
+export type AiKeyStatus = {
+	/**  A key is saved. */
+	saved: boolean,
+	/**  This system has a keychain to save one in. */
+	keychain: boolean,
+};
+
+/**  Exactly what would be sent, and to whom. */
+export type AiPreview = {
+	/**  For `ai_send`. */
+	id: number,
+	/**  The model it goes to. */
+	model: string,
+	/**  It stays on this computer. */
+	local: boolean,
+	/**  Lumen's instructions to the model. */
+	instructions: string,
+	/**  The question and what goes with it. */
+	message: string,
+	/**  How many secrets were taken out. */
+	removed: number,
+};
+
+/**  Who answers AI questions. */
+export type AiProvider = 
+/**  Claude, with the person's own API key. */
+"claude" | 
+/**  A model on this computer. */
+"ollama";
+
+/**  What the person asks. */
+export type AiQuestion = AiQuestion_Serialize | AiQuestion_Deserialize;
+
+/**  What the person asks. */
+export type AiQuestion_Deserialize = 
+/**  A command for something said in plain words. */
+{ kind: "command"; 
+/**  What it should do. */
+wish: string } | 
+/**  Why a command failed. */
+{ kind: "failure"; 
+/**  The command line; `null` when it isn't known, or not all of it. */
+command?: string | null; 
+/**  Its exit status. */
+exit: number; 
+/**  The end of its output. */
+output: string; 
+/**  The output starts in the middle of a line. */
+cut: boolean };
+
+/**  What the person asks. */
+export type AiQuestion_Serialize = 
+/**  A command for something said in plain words. */
+{ kind: "command"; 
+/**  What it should do. */
+wish: string } | 
+/**  Why a command failed. */
+{ kind: "failure"; 
+/**  The command line; `null` when it isn't known, or not all of it. */
+command: string | null; 
+/**  Its exit status. */
+exit: number; 
+/**  The end of its output. */
+output: string; 
+/**  The output starts in the middle of a line. */
+cut: boolean };
+
 /**  Response of [`app_version`]. */
 export type AppVersion = {
 	/**  Lumen's semantic version, from `Cargo.toml`. */
@@ -491,6 +625,15 @@ export type BuilderForm_Serialize = {
 	/**  Arguments that it already has. */
 	arguments: string[],
 };
+
+/**  The Claude models offered. */
+export type ClaudeModel = 
+/**  Claude Opus 5.6. */
+"opus" | 
+/**  Claude Sonnet 5.6. */
+"sonnet" | 
+/**  Claude Haiku 5.5. */
+"haiku";
 
 /**  A common use of a command, from the tldr pages. */
 export type CommandExample = {
@@ -1296,6 +1439,16 @@ export type Settings_Deserialize = {
 	shield?: boolean,
 	/**  Ids of the danger rules that are switched off. */
 	shieldOff?: string[],
+	/**  AI help is on. Off until the person turns it on; the core refuses every request then. */
+	ai?: boolean,
+	/**  Who answers. */
+	aiProvider?: AiProvider,
+	/**  The Claude model. */
+	claudeModel?: ClaudeModel,
+	/**  The Ollama model; empty until one is chosen. */
+	ollamaModel?: string,
+	/**  The port Ollama listens on, on this computer. */
+	ollamaPort?: number,
 	/**  Notify when a command over 10 seconds ends while Lumen is in the background. */
 	notify?: boolean,
 	/**
@@ -1350,6 +1503,16 @@ export type Settings_Serialize = {
 	shield: boolean,
 	/**  Ids of the danger rules that are switched off. */
 	shieldOff: string[],
+	/**  AI help is on. Off until the person turns it on; the core refuses every request then. */
+	ai: boolean,
+	/**  Who answers. */
+	aiProvider: AiProvider,
+	/**  The Claude model. */
+	claudeModel: ClaudeModel,
+	/**  The Ollama model; empty until one is chosen. */
+	ollamaModel: string,
+	/**  The port Ollama listens on, on this computer. */
+	ollamaPort: number,
 	/**  Notify when a command over 10 seconds ends while Lumen is in the background. */
 	notify: boolean,
 	/**

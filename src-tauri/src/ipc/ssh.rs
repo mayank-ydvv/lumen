@@ -178,6 +178,12 @@ pub enum SshAnswer {
     },
 }
 
+/// The OS keychain, or none (e.g. Linux without a Secret Service). May block briefly.
+pub(crate) fn credential_store() -> Option<Arc<keyring_core::CredentialStore>> {
+    let available = keyring::Entry::store_status().is_ok();
+    available.then(keyring_core::get_default_store).flatten()
+}
+
 /// Open questions, and the keychain (opened on first use, off the main thread).
 #[derive(Default)]
 pub struct SshState {
@@ -194,10 +200,7 @@ impl SshState {
     /// The OS keychain, or none (e.g. Linux without a Secret Service). May block briefly.
     fn secrets(&self) -> Secrets {
         self.secrets
-            .get_or_init(|| {
-                let available = keyring::Entry::store_status().is_ok();
-                Secrets::new(available.then(keyring_core::get_default_store).flatten())
-            })
+            .get_or_init(|| Secrets::new(credential_store()))
             .clone()
     }
 }

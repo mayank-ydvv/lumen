@@ -1,0 +1,24 @@
+[package]
+name = "lumen-ai"
+description = "AI help: Claude or a local Ollama model, with secrets removed before anything is sent."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+anthropic.workspace = true
+keyring-core.workspace = true
+regex.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+anthropic = { workspace = true, features = ["test-util"] }
+tokio = { workspace = true, features = ["macros", "rt", "net", "io-util"] }
+
+[lints]
+workspace = true

@@ -100,6 +100,16 @@ pub struct Settings {
     pub shield: bool,
     /// Ids of the danger rules that are switched off.
     pub shield_off: Vec<String>,
+    /// AI help is on. Off until the person turns it on; the core refuses every request then.
+    pub ai: bool,
+    /// Who answers.
+    pub ai_provider: AiProvider,
+    /// The Claude model.
+    pub claude_model: ClaudeModel,
+    /// The Ollama model; empty until one is chosen.
+    pub ollama_model: String,
+    /// The port Ollama listens on, on this computer.
+    pub ollama_port: u16,
     /// Notify when a command over 10 seconds ends while Lumen is in the background.
     pub notify: bool,
     /// Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
@@ -117,6 +127,28 @@ pub enum Skill {
     Intermediate,
     /// Only when asked.
     Pro,
+}
+
+/// Who answers AI questions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum AiProvider {
+    /// Claude, with the person's own API key.
+    Claude,
+    /// A model on this computer.
+    Ollama,
+}
+
+/// The Claude models offered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum ClaudeModel {
+    /// Claude Opus 5.6.
+    Opus,
+    /// Claude Sonnet 5.6.
+    Sonnet,
+    /// Claude Haiku 5.5.
+    Haiku,
 }
 
 /// Hotkeys offered for the drop-down terminal.
@@ -157,6 +189,11 @@ impl Default for Settings {
             skill: None,
             shield: true,
             shield_off: Vec::new(),
+            ai: false,
+            ai_provider: AiProvider::Claude,
+            claude_model: ClaudeModel::Opus,
+            ollama_model: String::new(),
+            ollama_port: lumen_ai::PORT,
             notify: true,
             quake_hotkey: QuakeHotkey::Off,
         }
@@ -313,7 +350,11 @@ pub async fn settings_set(
 ) -> Result<(), IpcError> {
     let settings = settings.clamped();
     let (hotkey, history) = (settings.quake_hotkey, settings.history_bytes());
+    let ai = settings.ai;
     blocking(&store, move |s| s.put(SETTINGS_KEY, &settings)).await?;
+    if !ai && let Some(state) = app.try_state::<super::ai::AiState>() {
+        state.stop_all();
+    }
     if let Some(writer) = app.try_state::<HistoryWriter>() {
         writer.set_max_output(history);
     }
