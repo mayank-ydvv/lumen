@@ -8,6 +8,7 @@ import { errorMessage, hasErrorCode, type Settings } from '../ipc';
 import {
   ackPane,
   binaryStringToBytes,
+  commandEnded,
   killPane,
   paneCwd,
   onPaneExit,
@@ -37,6 +38,8 @@ import { blockState } from '../blocks/blockModel';
 import { isTyping, typedCommand } from '../blocks/blockText';
 import type { PaneWatcher, RunPort } from '../workflows/run';
 
+/** Commands shorter than this end without a notification (the core checks too). */
+const LONG_SECONDS = 10;
 /** How long after the first Enter the hooks may still be starting. */
 const INTEGRATION_GRACE_MS = 2000;
 
@@ -337,8 +340,18 @@ export class TerminalSession {
     this.blocks?.apply(event);
     this.box?.refresh();
     this.watcher?.changed();
+    if (event.kind.kind === 'commandEnd') this.notifyEnd();
     // A remote shell's folder is on another machine: no use for local tabs or links.
     if (event.kind.kind === 'cwd' && !this.isRemote) this.shellCwd = event.kind.path;
+  }
+
+  /** Lets the core tell the user about a long command, if they are looking elsewhere. */
+  private notifyEnd(): void {
+    const block = this.blocks?.model.blocks.at(-1);
+    if (this.pane === undefined || this.isRemote || !block?.endedAt) return;
+    const seconds = Math.floor((block.endedAt - block.startedAt) / 1000);
+    if (seconds < LONG_SECONDS || document.hasFocus()) return;
+    void commandEnded(this.pane, block.command, block.exit, seconds).catch(() => undefined);
   }
 
   /** After the first Enter, gives the hooks a moment, then reports if none ever spoke. Type-

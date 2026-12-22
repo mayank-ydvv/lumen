@@ -49,6 +49,7 @@
     "allow-pane-context",
     "allow-error-help",
     "allow-complete-line",
+    "allow-command-ended",
     "allow-workflows-get",
     "allow-workflow-save",
     "allow-workflow-delete",

@@ -560,6 +560,9 @@ export function installMockCore(): void {
           return searchMockHistory(a.request as Parameters<typeof searchMockHistory>[0]);
         case 'palette_rank':
           return mockRank(a.query as string, a.items as string[]);
+        case 'command_ended':
+          console.info('[mock] notification', a);
+          return null;
         case 'workflows_get':
           return mockWorkflows();
         case 'workflow_save': {

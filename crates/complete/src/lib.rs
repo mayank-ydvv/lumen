@@ -13,6 +13,7 @@ mod typo;
 pub mod workflow;
 
 pub use diagnose::{Diagnosis, Failure, Fix, MAX_OUTPUT, diagnose};
+pub use line::program_name;
 pub use programs::{ProgramCache, Programs, find_program};
 pub use rank::{Ranked, rank};
 pub use specs::Specs;

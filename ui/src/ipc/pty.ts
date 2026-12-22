@@ -82,6 +82,16 @@ export async function spawnPane(
 }
 
 /** The pane shell's current folder, when the OS can tell (not on Windows). */
+/** A long command ended while the window wasn't focused; the core decides whether to notify. */
+export async function commandEnded(
+  pane: number,
+  command: string | null,
+  exit: number | null,
+  seconds: number,
+): Promise<void> {
+  await commands.commandEnded(pane, command, exit, seconds);
+}
+
 export async function paneCwd(pane: number): Promise<string | null> {
   return commands.ptyCwd(pane);
 }

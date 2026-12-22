@@ -158,6 +158,21 @@ pub fn parse(text: &str, powershell: bool) -> Option<Line> {
     Some(line)
 }
 
+/// The file name of the program a command line starts with, for showing without the rest of
+/// the line; `None` when it isn't plain. O(n).
+#[must_use]
+pub fn program_name(command: &str) -> Option<String> {
+    let first = command.split([';', '|', '&', '\n', '(']).next()?;
+    let line = parse(&format!("{first} "), cfg!(windows))?;
+    if line.quote.is_some() {
+        return None;
+    }
+    let name = line.words.first()?.rsplit(['/', '\\']).next()?;
+    let plain = |c: char| c.is_alphanumeric() || matches!(c, '.' | '_' | '-' | '+');
+    let fits = !name.is_empty() && name.chars().count() <= 40;
+    (fits && name.chars().all(plain)).then(|| name.to_owned())
+}
+
 /// Drops `NAME=value` settings and wrappers such as `sudo` before the real command.
 fn unwrap_command(line: &mut Line) {
     let is_setting = |w: &str| {
@@ -217,6 +232,22 @@ mod tests {
                 ),
                 "{text:?}"
             );
+        }
+    }
+
+    #[test]
+    fn names_the_program_without_anything_secret() {
+        for (command, name) in [
+            ("cargo test && echo done", Some("cargo")),
+            ("TOKEN=abc ./run.sh x", Some("run.sh")),
+            ("sudo make", Some("make")),
+            ("TOKEN=abc", None),
+            ("TOKEN='a;b' run", None),
+            ("$SECRET", None),
+            ("t[0]=secret", None),
+            ("", None),
+        ] {
+            assert_eq!(program_name(command).as_deref(), name, "{command}");
         }
     }
 

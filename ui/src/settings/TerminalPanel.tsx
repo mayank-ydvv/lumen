@@ -71,6 +71,20 @@ export function TerminalPanel() {
           />
         </Row>
       </Section>
+      <Section title="Notifications">
+        <Row
+          label="When a long command ends"
+          hint="Says that a command over 10 seconds finished or failed while you were in another app. Shows the program’s name only, never the whole command."
+        >
+          <Switch
+            label="Notify when a long command ends"
+            checked={settings.notify}
+            onChange={(notify) => {
+              update({ notify });
+            }}
+          />
+        </Row>
+      </Section>
       <Section title="Startup">
         <Row
           label="Restore last session"

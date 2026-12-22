@@ -13,6 +13,7 @@ pub mod fonts;
 pub mod history;
 pub mod lifecycle;
 pub mod links;
+pub mod notify;
 pub mod palette;
 pub mod pty;
 pub mod search;
@@ -117,6 +118,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             context::pane_context,
             diagnose::error_help,
             complete::complete_line,
+            notify::command_ended,
             workflows::workflows_get,
             workflows::workflow_save,
             workflows::workflow_delete,

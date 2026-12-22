@@ -48,6 +48,7 @@ pub fn run() -> anyhow::Result<()> {
                 .with_handler(quake::on_shortcut)
                 .build(),
         )
+        .plugin(tauri_plugin_notification::init())
         .invoke_handler(ipc.invoke_handler())
         .on_menu_event(|app, event| {
             if event.id() == ipc::lifecycle::QUIT_MENU_ID {

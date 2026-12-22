@@ -40,6 +40,7 @@ fn main() {
         "pane_context",
         "error_help",
         "complete_line",
+        "command_ended",
         "workflows_get",
         "workflow_save",
         "workflow_delete",

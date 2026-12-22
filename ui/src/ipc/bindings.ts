@@ -250,6 +250,12 @@ export const commands = {
 	 */
 	completeLine: (pane: number, before: string, asked: boolean, options?: InvokeOptions) => __TAURI_INVOKE<LineCompletion>("complete_line", { pane, before, asked }, options),
 	/**
+	 * Tells the user that a command ended, if it was long, no Lumen window has the focus, and
+	 * the setting is on. The system asks for permission the first time. Only for panes with
+	 * Lumen's hooks: elsewhere any output could claim that a command ended.
+	 */
+	commandEnded: (pane: number, command: string | null, exit: number | null, seconds: number, options?: InvokeOptions) => __TAURI_INVOKE<void>("command_ended", { pane, command, exit, seconds }, options),
+	/**
 	 * All saved workflows, by name.
 	 * 
 	 * # Errors
@@ -952,6 +958,8 @@ export type Settings_Deserialize = {
 	contextBar?: boolean,
 	/**  Type commands in Lumen's input box instead of the shell's own line editor. */
 	inputBox?: boolean,
+	/**  Notify when a command over 10 seconds ends while Lumen is in the background. */
+	notify?: boolean,
 	/**
 	 *  Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
 	 *  key from every other app.
@@ -998,6 +1006,8 @@ export type Settings_Serialize = {
 	contextBar: boolean,
 	/**  Type commands in Lumen's input box instead of the shell's own line editor. */
 	inputBox: boolean,
+	/**  Notify when a command over 10 seconds ends while Lumen is in the background. */
+	notify: boolean,
 	/**
 	 *  Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
 	 *  key from every other app.

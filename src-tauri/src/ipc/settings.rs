@@ -94,6 +94,8 @@ pub struct Settings {
     pub context_bar: bool,
     /// Type commands in Lumen's input box instead of the shell's own line editor.
     pub input_box: bool,
+    /// Notify when a command over 10 seconds ends while Lumen is in the background.
+    pub notify: bool,
     /// Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
     /// key from every other app.
     pub quake_hotkey: QuakeHotkey,
@@ -134,6 +136,7 @@ impl Default for Settings {
             history_mb: 25,
             context_bar: true,
             input_box: true,
+            notify: true,
             quake_hotkey: QuakeHotkey::Off,
         }
     }

@@ -43,6 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   historyMb: 25,
   contextBar: true,
   inputBox: true,
+  notify: true,
   quakeHotkey: 'off',
 };
 
