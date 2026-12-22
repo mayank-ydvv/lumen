@@ -107,3 +107,10 @@ default. WebKit, which the macOS app uses, is not measured yet; that belongs in 
   explanation. `~/` at the start of a value still means your home folder.
 - **History panel from the input box.** Ctrl+R opens Lumen's history panel, where Enter copies and Alt+Enter types the
   command into the pane. Coming from a shell you may expect Enter to type it. Swap them?
+
+## 14. GitHub Actions is blocked (2026-12-22)
+CI jobs no longer start: "recent account payments have failed or your spending limit needs to be increased" (GitHub →
+Settings → Billing & plans). The Rust code last passed on all three systems at `d5823a1`; since then only documents and one
+browser test changed, checked on this Mac. Private repositories have a monthly allowance, and macOS and Windows minutes
+count for more. If it was used up: raise the limit, wait for the reset, run macOS and Windows less often, or make the
+repository public.
