@@ -181,3 +181,26 @@ bytes to every installed shell. "mock ✅" below means checked in that browser o
 | 16 | An SSH pane | No input box, autocomplete, error help, workflows or notifications; the terminal works as before | | | |
 | 17 | `cat` a 100 MB file with the box on | No freeze; the box is back at the prompt afterwards | ✅ typed in the box; output kept moving, the box came back | | |
 | 18 | PowerShell and Windows PowerShell 5.1 | Steps 3, 4, 10 and 12; paths complete with `\`, names with spaces are escaped with `` ` `` | | | |
+
+## Phase 4: danger shield, explanations, builder, lessons, AI
+
+`pnpm e2e` walks all of this in a browser with a mock core ("mock ✅"). Use a throwaway folder for step 2.
+
+| # | Step | Expected | macOS | Linux | Windows |
+|---|---|---|---|---|---|
+| 1 | First launch | A small card asks how well you know the terminal and doesn't take the keyboard; Skip means Intermediate | ✅ (Skip) | | |
+| 2 | `mkdir play`, then `chmod -R 777 play` in the input box | A warning with Cancel focused. Enter cancels and nothing changes; Run anyway runs it | ✅ | | |
+| 3 | The same after ⌃⌘E, at the shell's own prompt | The same warning | ✅ (cancel) | | |
+| 4 | Settings → Learn: turn a rule off, run its command | No warning; the page says SSH panes aren't covered | mock ✅ | | |
+| 5 | Hover a word in the input box; "Explain" on a block; ⇧⌘E | Each part explained, unknown parts say so. Works offline | mock ✅; offline: this code has no network library | | |
+| 6 | Beginner, Intermediate, Pro in Settings | Hint in the context bar at Beginner only; no hover at Pro; the shield stays on | mock ✅ | | |
+| 7 | Palette → "Command builder…", pick `tar` | A form; the command changes as you tick; Insert types it, never runs it | mock ✅ | | |
+| 8 | Lessons → "Finding your way around", all 7 steps, with one wrong answer on the way | A new tab in a practice folder; each step ticks itself off; `ls -l` counts for `ls`; a wrong folder doesn't count | ✅ | | |
+| 9 | The Git lesson, then `git config --global user.name` in a normal tab | Your own name and settings are untouched | tests only | | |
+| 10 | Settings → AI: turn it on, pick Ollama and a model; palette → "Ask AI for a command…" | The exact text is shown first and nothing is sent before Send; a fake password in it reads `[removed]`; the answer is inserted, not run | ✅ (fake local server) | | |
+| 11 | The same with Claude and your own API key (costs a little) | An answer that names the model; the key is never shown again | | | |
+| 12 | Run something that fails → "Ask AI…" on the card | The preview has the command, exit code and the end of its output | button ✅; rest mock ✅ | | |
+| 13 | Cancel while it is asking | Back to the question; nothing arrives later | ✅ | | |
+| 14 | SSH pane to `cargo run -p lumen-ssh --example echo_server`: read the fingerprint for more than 15 seconds, then trust it | It connects. No shield, explanations or AI in that pane | connecting: tests only | | |
+| 15 | Quit with a lesson open, start again | The lesson's tab is back in its folder | ✅ | | |
+| 16 | Windows with Git Bash: lesson 1 | Step 3 (`cd photos`) ticks off | | | |
