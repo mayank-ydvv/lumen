@@ -61,6 +61,10 @@ export function startLine(block: Block<LineMarker>): number {
   return block.placed && !block.end?.marker.isDisposed ? 0 : -1;
 }
 
+// A bracketed paste, whole.
+// eslint-disable-next-line no-control-regex
+const PASTE = /\x1b\[200~[^]*?\x1b\[201~/g;
+
 /** Most blocks kept per pane; older ones are dropped with their markers. */
 export const MAX_BLOCKS = 2000;
 
@@ -68,8 +72,16 @@ export class BlockModel<M extends LineMarker> {
   readonly blocks: Block<M>[] = [];
   /** The prompt being shown now, before any command was typed at it. */
   prompt: { start: M | null; input: At<M> | null } | null = null;
-  /** Something was typed since the prompt was drawn (even if the cursor went back). */
+  /** Something was typed at this prompt (even if the cursor went back since). */
   private typed = false;
+  /** The line at the last prompt is over (Enter, Ctrl+C, a command ran), so the next prompt
+   * is a new one. Without this it is the same prompt drawn again: shells repeat their marks
+   * after a resize or Ctrl+L, with whatever was typed still there. */
+  private lineOver = true;
+  /** Counts new prompts, not redraws. */
+  promptId = 0;
+  /** New prompts since the last command ended. */
+  promptsSinceEnd = 0;
   cwd: string | null = null;
   /** The Python virtual environment the shell is in. */
   venv: string | null = null;
@@ -98,7 +110,12 @@ export class BlockModel<M extends LineMarker> {
         break;
       }
       case 'inputStart': {
-        this.typed = false;
+        if (this.lineOver) {
+          this.lineOver = false;
+          this.typed = false;
+          this.promptId++;
+          this.promptsSinceEnd++;
+        }
         const mark = at();
         if (this.prompt?.input) this.prompt.input.marker.dispose();
         if (this.prompt) this.prompt.input = mark;
@@ -107,6 +124,7 @@ export class BlockModel<M extends LineMarker> {
       }
       case 'commandStart': {
         this.finish(at, null, now);
+        this.lineOver = true;
         const output = at().marker;
         this.blocks.push({
           id: this.nextId++,
@@ -138,9 +156,13 @@ export class BlockModel<M extends LineMarker> {
     }
   }
 
-  /** Keystrokes went to the shell at this prompt. */
-  noteTyped(): void {
+  /** Keystrokes went to the shell. */
+  noteTyped(data: string): void {
+    if (data === '\f') return; // Ctrl+L only draws again
     this.typed = true;
+    // Enter, Ctrl+J and Ctrl+C end the line; what is in a bracketed paste doesn't.
+    // eslint-disable-next-line no-control-regex
+    if (/[\r\n\x03]/.test(data.replace(PASTE, ''))) this.lineOver = true;
   }
 
   /** At an empty prompt: a prompt is shown, nothing was typed at it since (moving the
@@ -170,6 +192,8 @@ export class BlockModel<M extends LineMarker> {
     run.end = at();
     run.exit = exit;
     run.endedAt = now;
+    this.lineOver = true;
+    this.promptsSinceEnd = 0;
   }
 
   private dropPrompt(): void {

@@ -47,10 +47,13 @@ export interface BlockChrome {
 export interface PaneStatus {
   cwd: string | null;
   venv: string | null;
-  /** Exit status of the last finished command, while it is the newest one. */
+  /** The newest command, and its exit status once it ended. */
+  block: number | null;
   exit: number | null;
+  /** The prompt right after that command has been used. */
+  past: boolean;
   running: boolean;
-  /** Changes at every prompt: time to look at the folder again. */
+  /** Changes at every new prompt: time to look at the folder again. */
   prompts: number;
 }
 
@@ -73,7 +76,9 @@ export class BlockView {
   private paneStatus: PaneStatus = {
     cwd: null,
     venv: null,
+    block: null,
     exit: null,
+    past: false,
     running: false,
     prompts: 0,
   };
@@ -112,7 +117,7 @@ export class BlockView {
         ? { marker: NOWHERE, x: 0 }
         : { marker: term.registerMarker(0), x: term.buffer.active.cursorX };
     this.model.apply(event, at, Date.now());
-    this.updateStatus(event.kind.kind === 'promptStart');
+    this.updateStatus();
     this.schedule();
   }
 
@@ -121,18 +126,20 @@ export class BlockView {
     this.model.dispose();
     this.model.cwd = null;
     this.model.venv = null;
-    this.updateStatus(false);
+    this.updateStatus();
     this.schedule();
   }
 
-  private updateStatus(prompt: boolean): void {
+  private updateStatus(): void {
     const { model, paneStatus: old } = this;
     const next: PaneStatus = {
       cwd: model.cwd,
       venv: model.venv,
+      block: model.blocks.at(-1)?.id ?? null,
       exit: model.blocks.at(-1)?.exit ?? null,
+      past: model.promptsSinceEnd > 1,
       running: model.running !== undefined,
-      prompts: old.prompts + (prompt ? 1 : 0),
+      prompts: model.promptId,
     };
     if ((Object.keys(next) as (keyof PaneStatus)[]).every((k) => next[k] === old[k])) return;
     this.paneStatus = next;
@@ -186,6 +193,7 @@ export class BlockView {
     const typed = block && this.typed(block);
     if (typed === null || typed === undefined || !this.atEmptyPrompt()) return false;
     this.deps.write(`${typed}\r`);
+    this.model.noteTyped(`${typed}\r`);
     return true;
   }
 
@@ -194,7 +202,7 @@ export class BlockView {
     const typed = typedCommand(command, this.term.modes.bracketedPasteMode);
     if (typed === null || !this.atEmptyPrompt()) return false;
     this.deps.write(typed);
-    this.model.noteTyped();
+    this.model.noteTyped(typed);
     this.term.focus();
     return true;
   }

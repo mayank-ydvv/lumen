@@ -48,7 +48,9 @@ describe('ContextBar', () => {
     const { view, set } = fakeView({
       cwd: '/a/b/c',
       venv: '/a/b/c/.venv',
+      block: 1,
       exit: 2,
+      past: false,
       running: false,
       prompts: 1,
     });

@@ -69,8 +69,9 @@ describe('BlockModel', () => {
     feed(m, 0, 2, B);
     expect(m.atEmptyPrompt(0, 2)).toBe(true);
     expect(m.atEmptyPrompt(0, 5)).toBe(false); // something typed
-    m.noteTyped();
+    m.noteTyped('ls');
     expect(m.atEmptyPrompt(0, 2)).toBe(false); // typed, then the cursor went back (Home)
+    m.noteTyped('\r');
     feed(m, 1, 0, A);
     feed(m, 1, 2, B);
     expect(m.atEmptyPrompt(1, 2)).toBe(true); // a new prompt starts clean
@@ -109,5 +110,43 @@ describe('BlockModel', () => {
     feed(m, 0, 0, D(0), A);
     expect(m.blocks).toHaveLength(0);
     expect(m.seenMark).toBe(true);
+  });
+
+  it('tells a new prompt from the same one drawn again', () => {
+    const m = new BlockModel<Mark>();
+    feed(m, 0, 2, A, B);
+    expect(m.promptId).toBe(1);
+    m.noteTyped('ls');
+    m.noteTyped('\x01'); // Ctrl+A: the cursor is back at the start
+    feed(m, 0, 2, A, B); // resized: bash and fish repeat both marks
+    expect(m.promptId).toBe(1);
+    expect(m.atEmptyPrompt(0, 2)).toBe(false);
+
+    m.noteTyped('\x03');
+    feed(m, 1, 2, A, B);
+    expect(m.promptId).toBe(2);
+    expect(m.atEmptyPrompt(1, 2)).toBe(true);
+    m.noteTyped('\f');
+    feed(m, 0, 2, B);
+    expect(m.atEmptyPrompt(0, 2)).toBe(true);
+
+    // Lines inside a paste don't end the line; the Enter after it does.
+    m.noteTyped('\x1b[200~a\rb\x1b[201~');
+    feed(m, 0, 2, A, B);
+    expect(m.promptId).toBe(2);
+    m.noteTyped('\r');
+    feed(m, 2, 2, A, B);
+    expect(m.promptId).toBe(3);
+  });
+
+  it('counts the prompts since a command ended', () => {
+    const m = new BlockModel<Mark>();
+    feed(m, 0, 2, A, B, C('false'), D(1));
+    expect(m.promptsSinceEnd).toBe(0);
+    feed(m, 1, 2, A, B);
+    expect(m.promptsSinceEnd).toBe(1);
+    m.noteTyped('\r');
+    feed(m, 2, 2, A, B);
+    expect(m.promptsSinceEnd).toBe(2);
   });
 });

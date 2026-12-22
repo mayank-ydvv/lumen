@@ -1,5 +1,5 @@
 import { CornerDownLeft, X } from 'lucide-react';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { errorHelp, type ErrorHelp } from '../ipc/errorHelp';
 import type { BlockView } from './blockView';
 
@@ -8,18 +8,15 @@ const GAP = 6;
 /** Under the prompt after a command failed: why, in plain words, and commands that may help.
  * A button puts its command at the prompt; running it is up to the user. */
 export function ErrorCard({ view, pane }: { view: BlockView; pane: number }) {
-  const { exit, running, prompts } = useSyncExternalStore(view.subscribe, view.status);
+  const { block: newest, exit, past } = useSyncExternalStore(view.subscribe, view.status);
   const { prompt } = useSyncExternalStore(view.subscribe, view.snapshot);
-  const [found, setFound] = useState<{ prompts: number; help: ErrorHelp } | null>(null);
+  const [found, setFound] = useState<{ block: number; help: ErrorHelp } | null>(null);
   const [note, setNote] = useState(false);
   const [height, setHeight] = useState(0);
-  /** The block last asked about, so an empty Enter doesn't bring a closed card back. */
-  const asked = useRef(0);
 
   useEffect(() => {
     const block = view.model.blocks.at(-1);
-    if (exit === null || exit === 0 || running || !block || block.id === asked.current) return;
-    asked.current = block.id;
+    if (exit === null || exit === 0 || block?.id !== newest) return;
     let stale = false;
     errorHelp(pane, {
       command: block.truncated ? null : block.command,
@@ -29,16 +26,16 @@ export function ErrorCard({ view, pane }: { view: BlockView; pane: number }) {
       .then((help) => {
         if (stale || help === null) return;
         setNote(false);
-        setFound({ prompts, help });
+        setFound({ block: block.id, help });
       })
       .catch(() => undefined); // the pane just closed
     return () => {
       stale = true;
     };
-  }, [view, pane, exit, running, prompts]);
+  }, [view, pane, newest, exit]);
 
   // Only at the prompt right after the failure.
-  if (found?.prompts !== prompts || running || prompt === null) return null;
+  if (found?.block !== newest || past || prompt === null) return null;
   const { title, help, fixes } = found.help;
   const room = view.height() - prompt.bottom;
   // On a full screen it goes above, to the right, where it hides the least output.

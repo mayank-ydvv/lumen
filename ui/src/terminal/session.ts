@@ -212,7 +212,7 @@ export class TerminalSession {
     const typed = typedCommand(command, this.term.modes.bracketedPasteMode);
     if (typed === null) return false;
     void writePane(this.pane, { kind: 'text', data: typed }).catch(() => undefined);
-    this.blocks?.model.noteTyped();
+    this.blocks?.model.noteTyped(typed);
     this.term.focus();
     return true;
   }
@@ -424,7 +424,7 @@ export class TerminalSession {
       let armed = integration;
       const onData = term.onData((data) => {
         bench?.markInput();
-        if (isTyping(data)) this.blocks?.model.noteTyped();
+        if (isTyping(data)) this.blocks?.model.noteTyped(data);
         if (armed && data.includes('\r')) {
           armed = false;
           this.watchIntegration();

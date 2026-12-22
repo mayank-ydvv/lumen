@@ -14,11 +14,26 @@ const HELP: ErrorHelp = {
 };
 
 function fakeView() {
-  let status: PaneStatus = { cwd: '/a', venv: null, exit: null, running: false, prompts: 1 };
+  let status: PaneStatus = {
+    cwd: '/a',
+    venv: null,
+    block: null,
+    exit: null,
+    past: false,
+    running: false,
+    prompts: 1,
+  };
   const chrome = { hover: null, sticky: null, prompt: { top: 10, bottom: 30 } };
   const blocks: { id: number; command: string; truncated: boolean }[] = [];
   const listeners = new Set<() => void>();
   const insert = vi.fn(() => true);
+  let ended = 0;
+  const nextPrompt = () =>
+    act(async () => {
+      status = { ...status, prompts: status.prompts + 1, past: status.prompts > ended };
+      for (const l of listeners) l();
+      await Promise.resolve();
+    });
   return {
     insert,
     view: {
@@ -34,19 +49,18 @@ function fakeView() {
       insert,
       focus: () => undefined,
     } as unknown as BlockView,
-    finish: (exit: number, truncated = false) =>
-      act(async () => {
+    /** The command ends, then the new prompt arrives: real shells send them apart. */
+    finish: async (exit: number, truncated = false) => {
+      await act(async () => {
         blocks.push({ id: blocks.length + 1, command: 'gti status', truncated });
-        status = { ...status, exit, prompts: status.prompts + 1 };
+        status = { ...status, exit, block: blocks.length, past: false };
+        ended = status.prompts;
         for (const l of listeners) l();
         await Promise.resolve();
-      }),
-    emptyEnter: () =>
-      act(async () => {
-        status = { ...status, prompts: status.prompts + 1 };
-        for (const l of listeners) l();
-        await Promise.resolve();
-      }),
+      });
+      await nextPrompt();
+    },
+    emptyEnter: nextPrompt,
   };
 }
 
