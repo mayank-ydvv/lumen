@@ -99,6 +99,8 @@ The budget is 10 ms from key to screen. In Chrome at 60 Hz the box takes 11–12
 20 ms at p95. A bare text field takes 7 and 19 ms, because every key waits for the next frame (up to 16.7 ms). Options:
 keep the box and read the budget as "at most one frame" (my recommendation), or keep 10 ms and switch the box off by
 default. WebKit, which the macOS app uses, is not measured yet; that belongs in the Phase 6 performance pass.
+Phase 4: no change at Intermediate. At Beginner, where a hint follows the cursor, the median was 1.2 ms higher, which is
+within the noise of the measurement, so I can't promise it costs nothing.
 
 ## 13. Phase 3 choices to confirm (made while building)
 - **Workflows wait instead of ending when you type.** The plan said a run stops if you type in the pane. It does stop

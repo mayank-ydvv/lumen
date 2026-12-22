@@ -191,7 +191,13 @@ fn tilde(text: &str, home: &str) -> String {
         return text.to_owned();
     }
     let Some((drive, rest)) = home.split_once(':').filter(|(d, _)| d.len() == 1) else {
-        return replace_folder(text, home, false);
+        let text = replace_folder(text, home, false);
+        // A home on a network share, with the other slashes.
+        return if home.starts_with(r"\\") {
+            replace_folder(&text, &home.replace('\\', "/"), false)
+        } else {
+            text
+        };
     };
     if rest.is_empty() {
         return text.to_owned();
@@ -377,6 +383,7 @@ mod tests {
             r"~\é ~/x ~ ~\\z C:\Users\anna"
         );
         assert_eq!(at("/users/ann", "/Users/ann"), "/users/ann");
+        assert_eq!(at(r"\\nas\ann\x //nas/ann/y", r"\\nas\ann"), r"~\x ~/y");
         assert_eq!(at("/etc", "/"), "/etc");
         assert_eq!(at(r"/c C:\x", r"C:\"), r"/c C:\x");
     }

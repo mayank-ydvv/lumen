@@ -147,10 +147,14 @@ Not measured: key times in WebKit, the engine the macOS app uses.
 |---|---|---|
 | Launch → first prompt, 11 runs each, Phase 3 and Phase 4 builds alternating | Phase 3: median 450 ms (426–454); Phase 4: 448 ms (441–491) | 300 ms ❌, unchanged by this phase |
 | Key → painted in the input box (Chrome, 60 Hz, mock core), median / p95, both UIs taking turns | Phase 3: 15.0 / 20.0 ms; Phase 4: 14.3 / 20.6 ms | 10 ms ❌, unchanged |
-| The same at Beginner, which explains the part at the cursor as you type | Phase 3: 13.8 / 20.3 ms; Phase 4: 15.0 / 21.0 ms | 10 ms ❌ |
+| The same at Beginner, which explains the part at the cursor as you type | Phase 3: 13.8 / 20.3 ms; Phase 4: 15.0 / 21.0 ms | 10 ms ❌, see below |
+| Danger shield, one check in the core | 0.016 ms | 1 ms ✅ |
+| Explaining a command in the core | 0.036 ms | |
 | App, compressed (`tar.gz`) | 8.4 → 12.3 MB | 20 MB installer ✅ (own target 15 MB ✅) |
 | App binary | 20.1 → 31.5 MB | |
 
 Compare only within a row. The Phase 3 build itself took 383 ms to its first prompt when that phase ended and 450 ms here,
 so the difference is the Mac on the day (up for 32 days, load 2.6), not the code. The same goes for key times: Phase 3's UI
-measured 11 / 20 ms before and 14–15 / 20 ms now. Still not measured: key times in WebKit, the engine the macOS app uses.
+measured 11 / 20 ms before and 14–15 / 20 ms now. At Beginner the median was 1.2 ms higher.
+Phase 3's own median moved by as much between the two runs, so this shows neither a slowdown nor its absence. The mock core
+also leaves out the real call to Rust. Still not measured: key times in WebKit, the engine the macOS app uses.
