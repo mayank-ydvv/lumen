@@ -93,6 +93,9 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
           const s = openSessions.get(paneId);
           if (s && hasLinkModifier(event)) openLink(s, link);
         },
+        onSearchHistory: () => {
+          useUi.getState().setHistoryOpen(true);
+        },
         onIntegrationMissing: () => {
           setNoHooks(true);
         },
@@ -127,6 +130,16 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
     session.current?.setLook(theme, settings);
   }, [theme, settings]);
 
+  const raw = profiles.find((p) => p.id === (profile ?? baseSettings.defaultProfile))?.rawInput;
+  const inputBox = baseSettings.inputBox && raw !== true;
+  const broadcast = useTabs((s) => s.tabs.some((t) => t.broadcast && contains(t.root, paneId)));
+  useEffect(() => {
+    if (blocks) session.current?.setInputBox(inputBox);
+  }, [blocks, inputBox]);
+  useEffect(() => {
+    session.current?.refreshInputBox();
+  }, [broadcast]);
+
   useEffect(() => {
     if (focused) session.current?.focus();
   }, [focused]);
@@ -141,7 +154,9 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
           data-testid="terminal"
         />
         {blocks && <BlockChrome view={blocks} />}
-        {blocks && ptyPane !== undefined && !remote && <ErrorCard view={blocks} pane={ptyPane} />}
+        {blocks && ptyPane !== undefined && !remote && (
+          <ErrorCard view={blocks} pane={ptyPane} onClose={() => session.current?.focus()} />
+        )}
         {noHooks && (
           <NoHooksHint
             onDismiss={() => {

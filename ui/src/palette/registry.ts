@@ -11,7 +11,9 @@ import {
   type ActionId,
   type Keymap,
 } from '../keys/keymap';
+import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
+import { focusedSession } from '../terminal/focused';
 import { useUi } from '../store/ui';
 import type { Os } from '../platform';
 
@@ -57,6 +59,14 @@ export function runAction(action: Action): void {
     case 'history':
       useUi.getState().setHistoryOpen(true);
       break;
+    case 'editInShell':
+      focusedSession()?.editInShell();
+      break;
+    case 'toggleInputBox': {
+      const { settings, update } = useSettings.getState();
+      update({ inputBox: !settings.inputBox });
+      break;
+    }
     case 'palette':
       useUi.getState().setPaletteOpen(true);
       break;
@@ -101,7 +111,10 @@ export function isAvailable(action: Action): boolean {
     case 'sshServers':
     case 'history':
     case 'palette':
+    case 'toggleInputBox':
       return true;
+    case 'editInShell':
+      return focusedSession()?.boxActive === true;
   }
 }
 

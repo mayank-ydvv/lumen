@@ -85,6 +85,20 @@ export function TerminalPanel() {
           />
         </Row>
       </Section>
+      <Section title="Typing">
+        <Row
+          label="Input box"
+          hint="Type commands in an editor with mouse support, several lines (Shift+Enter) and undo. Off, your shell’s own line editor is used. Needs “Mark commands”."
+        >
+          <Switch
+            label="Input box"
+            checked={settings.inputBox}
+            onChange={(inputBox) => {
+              update({ inputBox });
+            }}
+          />
+        </Row>
+      </Section>
       <Section title="Shell integration">
         <Row
           label="Context bar"

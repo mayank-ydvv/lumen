@@ -199,6 +199,20 @@ impl Shell {
         }
     }
 
+    /// Collects output for `time`, whatever it is.
+    fn settle(&mut self, time: Duration) {
+        let end = Instant::now() + time;
+        while let Ok(chunk) = self
+            .rx
+            .recv_timeout(end.saturating_duration_since(Instant::now()))
+        {
+            let parsed = self.parser.feed(chunk);
+            self.tail.extend_from_slice(&parsed.data);
+            self.events
+                .extend(parsed.events.into_iter().map(|e| e.kind));
+        }
+    }
+
     /// Types `line` + Enter and returns the events up to the next prompt.
     fn run(&mut self, line: &str) -> Vec<EventKind> {
         let from = self.events.len();
@@ -300,7 +314,71 @@ fn environment(sh: &mut Shell, syntax: &Syntax) {
     );
 }
 
-/// The same 12 checks for every shell.
+/// What the input box sends (`typedCommand` in the UI): one bracketed paste, then Enter;
+/// plain text in shells without it (bash 3.2).
+fn input_box(sh: &mut Shell) {
+    // zsh turns bracketed paste on just after its prompt.
+    sh.settle(Duration::from_millis(300));
+    let shown = String::from_utf8_lossy(&sh.tail).into_owned();
+    let bracketed = shown.rfind("\x1b[?2004h") > shown.rfind("\x1b[?2004l");
+    eprintln!("{}: bracketed paste: {bracketed}", sh.name);
+    let bytes = |text: &str| {
+        if bracketed {
+            format!("\x1b[200~{}\x1b[201~", text.replace('\n', "\r"))
+        } else {
+            text.to_owned()
+        }
+    };
+    for text in ["echo 'a?b=1&c=[2]' \"$HOME\"", "echo ünï 👋"] {
+        let ev = sh.run(&bytes(text));
+        assert_eq!(command(&ev).0.as_deref(), Some(text), "{}", sh.name);
+        assert_eq!(exit(&ev), Some(0));
+    }
+    // Any theme or plugin may rewrite an unquoted URL, but it stays one command.
+    command(&sh.run(&bytes("echo http://x.test/a?b=1")));
+
+    let secret = sh.run(&bytes(" echo secret"));
+    assert_eq!(
+        command(&secret),
+        (None, false),
+        "{}: leading space",
+        sh.name
+    );
+
+    if bracketed {
+        let ev = sh.run(&bytes("echo one\necho two"));
+        let text = command(&ev).0.unwrap_or_default();
+        assert!(text.contains("one") && text.contains("two"), "{text:?}");
+    }
+
+    // An unclosed quote: the shell asks for more, which is not a new command or prompt mark.
+    let from = sh.events.len();
+    sh.send(&bytes("echo \"open"));
+    sh.send("\r");
+    sh.settle(Duration::from_millis(600));
+    let started = |ev: &[EventKind]| {
+        ev.iter()
+            .any(|e| matches!(e, EventKind::CommandStart { .. }))
+    };
+    assert!(!started(&sh.events[from..]), "{:#?}", &sh.events[from..]);
+
+    // Ctrl+C there, and at an empty prompt, gives a fresh input mark.
+    for _ in 0..2 {
+        let from = sh.events.len();
+        sh.send("\x03");
+        sh.wait(from, "a prompt after Ctrl+C", |e| {
+            e.contains(&EventKind::InputStart)
+        });
+        sh.settle(Duration::from_millis(200));
+        assert!(!started(&sh.events[from..]), "{:#?}", &sh.events[from..]);
+    }
+    assert_eq!(
+        command(&sh.run(&bytes("echo after"))).0.as_deref(),
+        Some("echo after")
+    );
+}
+
+/// The same checks for every shell.
 fn exercise(sh: &mut Shell, syntax: &Syntax, home: &Path) {
     sh.wait(0, "the first prompt", |e| {
         e.contains(&EventKind::PromptStart)
@@ -407,6 +485,7 @@ fn exercise(sh: &mut Shell, syntax: &Syntax, home: &Path) {
         sh.name,
         &sh.events[from..]
     );
+    input_box(sh);
     eprintln!("{}: all checks passed", sh.name);
 }
 
@@ -453,6 +532,29 @@ fn zsh_with_a_theme_that_sets_the_prompt_each_time() {
     .unwrap();
     let mut sh = Shell::start("zsh -l", &zsh, &["-l"], &home, &[]);
     exercise(&mut sh, &POSIX, &home);
+}
+
+/// Oh My Zsh and others turn these on; they rewrite pasted text.
+#[cfg(unix)]
+#[test]
+fn zsh_with_paste_magic() {
+    let Some(zsh) = find("zsh") else {
+        return skip("zsh");
+    };
+    let home = temp_home("zsh-magic");
+    std::fs::write(home.join(".zshenv"), "skip_global_compinit=1\n").unwrap();
+    std::fs::write(
+        home.join(".zshrc"),
+        "autoload -Uz bracketed-paste-magic url-quote-magic\nzle -N bracketed-paste bracketed-paste-magic\nzle -N self-insert url-quote-magic\nPS1='%# '\n",
+    )
+    .unwrap();
+    let mut sh = Shell::start("zsh with paste magic", &zsh, &["-l"], &home, &[]);
+    sh.wait(0, "the first prompt", |e| {
+        e.contains(&EventKind::InputStart)
+    });
+    sh.settle(Duration::from_millis(300));
+    sh.run("echo hi");
+    input_box(&mut sh);
 }
 
 #[cfg(unix)]

@@ -47,7 +47,6 @@ function fakeView() {
       outputText: () => 'out',
       height: () => 500,
       insert,
-      focus: () => undefined,
     } as unknown as BlockView,
     /** The command ends, then the new prompt arrives: real shells send them apart. */
     finish: async (exit: number, truncated = false) => {
@@ -71,7 +70,7 @@ describe('ErrorCard', () => {
 
   it('explains a failure and inserts a fix without running it', async () => {
     const { view, insert, finish } = fakeView();
-    render(<ErrorCard view={view} pane={3} />);
+    render(<ErrorCard view={view} pane={3} onClose={vi.fn()} />);
     await finish(0);
     expect(errorHelp).not.toHaveBeenCalled();
     await finish(127);
@@ -89,7 +88,7 @@ describe('ErrorCard', () => {
 
   it('goes away at the next prompt and does not come back', async () => {
     const { view, finish, emptyEnter } = fakeView();
-    render(<ErrorCard view={view} pane={3} />);
+    render(<ErrorCard view={view} pane={3} onClose={vi.fn()} />);
     await finish(127);
     expect(screen.getByRole('status')).toHaveTextContent('No such command');
     await emptyEnter();
@@ -100,7 +99,7 @@ describe('ErrorCard', () => {
   it('keeps a cut-off command out of the question, and says when it cannot insert', async () => {
     const { view, insert, finish } = fakeView();
     insert.mockReturnValue(false);
-    render(<ErrorCard view={view} pane={3} />);
+    render(<ErrorCard view={view} pane={3} onClose={vi.fn()} />);
     await finish(1, true);
     expect(errorHelp).toHaveBeenCalledWith(3, expect.objectContaining({ command: null }));
     act(() => {

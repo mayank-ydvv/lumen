@@ -60,6 +60,8 @@ export interface PaneStatus {
 export interface BlockViewDeps {
   /** Types into this pane (not broadcast). */
   write(data: string): void;
+  /** Puts a command in the input box; `false` when the shell has the prompt. */
+  fillBox(command: string): boolean;
   /** The pane's program is running (it can be typed into). */
   live(): boolean;
 }
@@ -199,6 +201,7 @@ export class BlockView {
 
   /** Puts a command at the empty prompt without running it. Returns whether it did. */
   insert(command: string): boolean {
+    if (this.deps.fillBox(command)) return true;
     const typed = typedCommand(command, this.term.modes.bracketedPasteMode);
     if (typed === null || !this.atEmptyPrompt()) return false;
     this.deps.write(typed);
@@ -224,10 +227,6 @@ export class BlockView {
   /** Height of the pane, for placing things in it. */
   height(): number {
     return this.pointerArea.clientHeight;
-  }
-
-  focus(): void {
-    this.term.focus();
   }
 
   /** Scrolls so the block's first line is at the top. */

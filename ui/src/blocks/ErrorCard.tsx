@@ -7,7 +7,8 @@ const GAP = 6;
 
 /** Under the prompt after a command failed: why, in plain words, and commands that may help.
  * A button puts its command at the prompt; running it is up to the user. */
-export function ErrorCard({ view, pane }: { view: BlockView; pane: number }) {
+export function ErrorCard(props: { view: BlockView; pane: number; onClose: () => void }) {
+  const { view, pane, onClose } = props;
   const { block: newest, exit, past } = useSyncExternalStore(view.subscribe, view.status);
   const { prompt } = useSyncExternalStore(view.subscribe, view.snapshot);
   const [found, setFound] = useState<{ block: number; help: ErrorHelp } | null>(null);
@@ -42,7 +43,7 @@ export function ErrorCard({ view, pane }: { view: BlockView; pane: number }) {
   const below = height === 0 || room >= height + GAP;
   const close = () => {
     setFound(null);
-    view.focus();
+    onClose();
   };
   return (
     <section

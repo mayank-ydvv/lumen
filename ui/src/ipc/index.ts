@@ -42,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   shellIntegration: true,
   historyMb: 25,
   contextBar: true,
+  inputBox: true,
   quakeHotkey: 'off',
 };
 

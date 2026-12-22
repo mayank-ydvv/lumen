@@ -29,11 +29,16 @@ import { fontStack, lookOptions, RESIZE_DEBOUNCE_MS, terminalOptions } from './c
 import { bench } from './frameStats';
 import { debounce, GridSize } from './resize';
 import { nextFrame, WriteScheduler } from './writeScheduler';
+import { InputBox } from '../input/inputBox';
+import { searchHistory } from '../ipc/history';
 import { BlockView } from '../blocks/blockView';
 import { isTyping, typedCommand } from '../blocks/blockText';
 
 /** How long after the first Enter the hooks may still be starting. */
 const INTEGRATION_GRACE_MS = 2000;
+
+/** Past commands Up can reach. */
+const RECALLED = 200;
 
 const DIM = '\x1b[2m';
 const RED = '\x1b[31m';
@@ -55,6 +60,8 @@ export interface SessionEvents {
   onLinkActivate?: (link: TermLink, event: MouseEvent) => void;
   /** Broadcast input: the PTY panes typing should go to, or `undefined` for just this one. */
   broadcastTargets?: () => number[] | undefined;
+  /** Ctrl+R in the input box. */
+  onSearchHistory?: () => void;
   /** Lumen started the shell with its hooks, but no mark arrived: no blocks in this pane. */
   onIntegrationMissing?: () => void;
 }
@@ -97,6 +104,9 @@ export class TerminalSession {
   private shellCwd: string | null = null;
   /** Command blocks; created when the terminal is mounted. */
   blocks?: BlockView;
+  /** Lumen's own editor at the prompt; local panes only. */
+  private box?: InputBox;
+  private settings: Settings;
   private readonly grid = new GridSize();
   private readonly scheduler: WriteScheduler;
 
@@ -108,6 +118,7 @@ export class TerminalSession {
     private readonly launch: Launch,
   ) {
     this.theme = theme;
+    this.settings = settings;
     this.term = new Terminal(terminalOptions(theme, settings));
     this.scheduler = new WriteScheduler({
       write: (data, done) => {
@@ -167,6 +178,8 @@ export class TerminalSession {
   /** Applies theme and appearance settings live; refits when the cell size changes. */
   setLook(theme: Theme, settings: Settings): void {
     this.theme = theme;
+    this.settings = settings;
+    this.box?.setLook({ theme, settings });
     const next = lookOptions(theme, settings);
     const { options } = this.term;
     const resized =
@@ -182,7 +195,28 @@ export class TerminalSession {
   }
 
   focus(): void {
-    this.term.focus();
+    if (this.box?.active === true) this.box.focus();
+    else this.term.focus();
+  }
+
+  /** Turns the input box on or off here (setting, profile, or the shortcut). */
+  setInputBox(on: boolean): void {
+    this.box?.setEnabled(on);
+  }
+
+  /** Broadcast input was switched: the box steps aside while it is on. */
+  refreshInputBox(): void {
+    this.box?.refresh();
+  }
+
+  /** The input box has the prompt. */
+  get boxActive(): boolean {
+    return this.box?.active === true;
+  }
+
+  /** Moves the box's text to the shell's own line editor. */
+  editInShell(): void {
+    this.box?.handOver();
   }
 
   /** The core's id for this pane's PTY, once the shell started. */
@@ -209,6 +243,7 @@ export class TerminalSession {
    * pane has ended, or when the text isn't safe to type back (see `typedCommand`). */
   typeCommand(command: string): boolean {
     if (this.pane === undefined || this.ended) return false;
+    if (this.fillBox(command)) return true;
     const typed = typedCommand(command, this.term.modes.bracketedPasteMode);
     if (typed === null) return false;
     void writePane(this.pane, { kind: 'text', data: typed }).catch(() => undefined);
@@ -219,6 +254,15 @@ export class TerminalSession {
 
   /** Pastes text as the user would (bracketed when the program asked for it). */
   paste(text: string): void {
+    if (this.box?.active === true) {
+      // The lines were agreed to one by one, so they are the shell's; else it is text to edit.
+      const lines = !this.term.modes.bracketedPasteMode && /[\r\n]/.test(text.trimEnd());
+      if (!lines) {
+        this.box.paste(text);
+        return;
+      }
+      this.box.handOver();
+    }
     this.term.paste(sanitizePaste(text));
     this.term.focus();
   }
@@ -267,6 +311,7 @@ export class TerminalSession {
 
   private onShellEvent(event: ShellEvent): void {
     this.blocks?.apply(event);
+    this.box?.refresh();
     // A remote shell's folder is on another machine: no use for local tabs or links.
     if (event.kind.kind === 'cwd' && !this.isRemote) this.shellCwd = event.kind.path;
   }
@@ -295,6 +340,7 @@ export class TerminalSession {
     this.disposed = true;
     for (const cleanup of [...this.connection.splice(0), ...this.cleanups.splice(0)]) cleanup();
     this.scheduler.dispose();
+    this.box?.dispose();
     this.blocks?.dispose();
     if (this.pane !== undefined) void killPane(this.pane).catch(() => undefined);
     this.term.dispose();
@@ -313,12 +359,13 @@ export class TerminalSession {
       this.container.parentElement ?? this.container,
       {
         write: (data) => {
-          if (this.pane !== undefined)
-            void writePane(this.pane, { kind: 'text', data }).catch(() => undefined);
+          this.write(data);
         },
+        fillBox: (command) => this.fillBox(command),
         live: () => this.pane !== undefined && !this.ended,
       },
     );
+    if (!this.isRemote) this.mountBox(this.blocks);
     this.loadWebgl();
     this.fit.fit();
     this.grid.update(term.cols, term.rows);
@@ -370,6 +417,47 @@ export class TerminalSession {
       this.onContainerResize.cancel();
     });
     term.focus();
+  }
+
+  private write(data: string): void {
+    if (this.pane === undefined) return;
+    void writePane(this.pane, { kind: 'text', data }).catch(() => undefined);
+  }
+
+  private fillBox(command: string): boolean {
+    if (this.box?.active !== true) return false;
+    // The same rule as for typing it: nothing the shell would act on by itself.
+    if (typedCommand(command, this.term.modes.bracketedPasteMode) === null) return false;
+    this.box.fill(command);
+    return true;
+  }
+
+  private mountBox(blocks: BlockView): void {
+    this.box = new InputBox(
+      this.term,
+      this.container.parentElement ?? this.container,
+      { theme: this.theme, settings: this.settings },
+      {
+        model: blocks.model,
+        live: () => this.pane !== undefined && !this.ended,
+        send: (data) => {
+          this.write(data);
+        },
+        broadcasting: () => (this.events.broadcastTargets?.()?.length ?? 0) > 1,
+        history: async () => {
+          const page = await searchHistory({
+            query: '',
+            cwd: null,
+            exit: 'any',
+            before: null,
+            limit: RECALLED,
+          });
+          return page.items.filter((i) => !i.truncated).map((i) => i.command);
+        },
+        searchHistory: () => this.events.onSearchHistory?.(),
+        onRiskyPaste: (text) => this.events.onRiskyPaste?.(text),
+      },
+    );
   }
 
   /** Inline images, once the pane is idle: startup doesn't wait for the addon. */
@@ -424,6 +512,10 @@ export class TerminalSession {
       let armed = integration;
       const onData = term.onData((data) => {
         bench?.markInput();
+        if (this.box?.active === true && isTyping(data)) {
+          this.box.redirect(data); // a key that beat the focus change
+          return;
+        }
         if (isTyping(data)) this.blocks?.model.noteTyped(data);
         if (armed && data.includes('\r')) {
           armed = false;

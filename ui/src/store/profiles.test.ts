@@ -13,6 +13,7 @@ const profile = (over: Partial<Profile>): Profile => ({
   env: [],
   theme: null,
   fontSize: null,
+  rawInput: false,
   ...over,
 });
 

@@ -53,3 +53,14 @@ body {
 .xterm .xterm-viewport {
   background-color: transparent !important;
 }
+
+/* The input box paints only behind its text, so a right-side prompt stays readable. */
+[data-testid='input-box'] .cm-line > * {
+  background-color: var(--box-bg);
+}
+
+/* Grown over the output above: an edge and a full background. */
+.lumen-box-lifted {
+  background-color: var(--box-bg);
+  box-shadow: 0 -1px 0 0 var(--color-line-strong);
+}

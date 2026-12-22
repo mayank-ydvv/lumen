@@ -92,6 +92,8 @@ pub struct Settings {
     pub history_mb: u32,
     /// Show the folder, git branch and last exit code under each pane.
     pub context_bar: bool,
+    /// Type commands in Lumen's input box instead of the shell's own line editor.
+    pub input_box: bool,
     /// Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
     /// key from every other app.
     pub quake_hotkey: QuakeHotkey,
@@ -131,6 +133,7 @@ impl Default for Settings {
             shell_integration: true,
             history_mb: 25,
             context_bar: true,
+            input_box: true,
             quake_hotkey: QuakeHotkey::Off,
         }
     }
@@ -171,6 +174,9 @@ pub struct Profile {
     /// Font size override for this profile.
     #[serde(default)]
     pub font_size: Option<f32>,
+    /// Always use this shell's own line editor (vi mode, custom widgets), not the input box.
+    #[serde(default)]
+    pub raw_input: bool,
 }
 
 /// A pane's state in a saved session.

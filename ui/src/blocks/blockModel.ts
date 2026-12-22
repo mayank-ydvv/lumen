@@ -165,6 +165,11 @@ export class BlockModel<M extends LineMarker> {
     if (/[\r\n\x03]/.test(data.replace(PASTE, ''))) this.lineOver = true;
   }
 
+  /** Keys reached the shell at this prompt. */
+  get typedAtPrompt(): boolean {
+    return this.typed;
+  }
+
   /** At an empty prompt: a prompt is shown, nothing was typed at it since (moving the
    * cursor back with Home or Ctrl+A doesn't count as empty), the cursor is where input
    * starts, and no command runs. Re-run is offered only then. */

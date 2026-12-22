@@ -4,7 +4,7 @@ import type { Profile } from '../ipc';
 import { envToText, newProfileId, paneLook, parseEnv, useProfiles } from '../store/profiles';
 import { useSettings } from '../store/settings';
 import { THEMES } from '../themes';
-import { Row, Section, Select, TextField } from './controls';
+import { Row, Section, Select, Switch, TextField } from './controls';
 import { PreviewTerminal } from './PreviewTerminal';
 
 /** Radix Select reserves the empty value. */
@@ -98,6 +98,20 @@ function ProfileEditor({
           />
         </Row>
       </Section>
+      <Section title="Typing">
+        <Row
+          label="Use the shell’s own editor"
+          hint="For vi mode, custom key bindings or widgets. The input box stays off in this profile."
+        >
+          <Switch
+            label="Use the shell’s own editor"
+            checked={profile.rawInput}
+            onChange={(rawInput) => {
+              onChange({ ...profile, rawInput });
+            }}
+          />
+        </Row>
+      </Section>
       <Section title="Look">
         <Row label="Theme">
           <Select
@@ -156,6 +170,7 @@ export function ProfilesPanel() {
       env: [],
       theme: null,
       fontSize: null,
+      rawInput: false,
     };
     setProfiles([...profiles, profile]);
     setSelected(profile.id);

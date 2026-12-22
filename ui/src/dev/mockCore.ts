@@ -287,6 +287,7 @@ const promptMarks = (pane: Pane): (string | Mark)[] => [
   { kind: 'promptStart' },
   pane.prompt ?? PROMPT,
   { kind: 'inputStart' },
+  '\x1b[?2004h',
 ];
 
 function send(pane: Pane, text: string, events: readonly ShellEvent[] = []): void {
@@ -401,8 +402,21 @@ export function installMockCore(): void {
     const pane = panes.get(id);
     const input = raw as { kind: string; data: unknown };
     if (!pane || input.kind !== 'text' || typeof input.data !== 'string') return;
-    for (const ch of input.data) {
-      if (ch === '\r') {
+    // Bracketed pastes keep their line breaks, as real shells do.
+    // eslint-disable-next-line no-control-regex
+    const text = input.data.replace(/\x1b\[200~([^]*?)\x1b\[201~/g, (_, pasted: string) =>
+      pasted.replaceAll('\r', '\n'),
+    );
+    for (const ch of text) {
+      if (ch === '\x03') {
+        pane.line = '';
+        marked(pane, ['^C\r\n', ...promptMarks(pane)]);
+      } else if (ch === '\f') {
+        marked(pane, ['\x1b[2J\x1b[H', pane.prompt ?? PROMPT, { kind: 'inputStart' }, pane.line]);
+      } else if (ch === '\n') {
+        pane.line += ch;
+        send(pane, '\r\n');
+      } else if (ch === '\r') {
         run(pane, id, pane.line);
         pane.line = '';
       } else if (ch === '\x7f') {

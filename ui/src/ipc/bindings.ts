@@ -672,6 +672,8 @@ export type Profile_Deserialize = {
 	theme?: string | null,
 	/**  Font size override for this profile. */
 	fontSize?: number | null,
+	/**  Always use this shell's own line editor (vi mode, custom widgets), not the input box. */
+	rawInput?: boolean,
 };
 
 /**  How to start a shell: program, arguments, folder, environment and look. */
@@ -692,6 +694,8 @@ export type Profile_Serialize = {
 	theme: string | null,
 	/**  Font size override for this profile. */
 	fontSize: number | null,
+	/**  Always use this shell's own line editor (vi mode, custom widgets), not the input box. */
+	rawInput: boolean,
 };
 
 /**  Emitted when a pane's process exits. */
@@ -848,6 +852,8 @@ export type Settings_Deserialize = {
 	historyMb?: number,
 	/**  Show the folder, git branch and last exit code under each pane. */
 	contextBar?: boolean,
+	/**  Type commands in Lumen's input box instead of the shell's own line editor. */
+	inputBox?: boolean,
 	/**
 	 *  Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
 	 *  key from every other app.
@@ -892,6 +898,8 @@ export type Settings_Serialize = {
 	historyMb: number,
 	/**  Show the folder, git branch and last exit code under each pane. */
 	contextBar: boolean,
+	/**  Type commands in Lumen's input box instead of the shell's own line editor. */
+	inputBox: boolean,
 	/**
 	 *  Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
 	 *  key from every other app.

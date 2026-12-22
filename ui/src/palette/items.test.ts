@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ACTION_IDS, buildKeymap } from '../keys/keymap';
 import { blankHost } from '../ssh/hosts';
 import { tabOps, useTabs } from '../store/tabs';
+import { openSessions } from '../terminal/registry';
+import type { TerminalSession } from '../terminal/session';
 import { highlight, paletteItems, type PaletteSources } from './items';
 
 const openTab = vi.fn();
@@ -45,6 +47,9 @@ describe('paletteItems', () => {
   it('reaches every action once it applies', () => {
     for (let i = 0; i < 9; i++) useTabs.setState(tabOps.add(useTabs.getState()));
     useTabs.getState().split('row');
+    const { tabs, activeId } = useTabs.getState();
+    const pane = tabs.find((t) => t.id === activeId)?.focusedPaneId ?? '';
+    openSessions.set(pane, { boxActive: true } as unknown as TerminalSession);
     const keys = new Set(paletteItems(sources()).map((i) => i.key));
     expect(ACTION_IDS.filter((id) => id !== 'palette' && !keys.has(`action:${id}`))).toEqual([]);
   });

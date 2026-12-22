@@ -153,6 +153,7 @@ mod tests {
             }],
             theme: None,
             font_size: None,
+            raw_input: false,
         }
     }
 

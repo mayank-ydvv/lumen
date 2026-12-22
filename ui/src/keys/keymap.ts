@@ -17,6 +17,8 @@ export type Action =
   | { type: 'searchAll' }
   | { type: 'history' }
   | { type: 'palette' }
+  | { type: 'editInShell' }
+  | { type: 'toggleInputBox' }
   | { type: 'sshServers' };
 
 export type Preset = 'lumen' | 'vscode' | 'iterm';
@@ -68,6 +70,16 @@ export const ACTIONS = {
   find: { label: 'Find in pane', group: 'Terminal', action: { type: 'find' } },
   searchAll: { label: 'Search all tabs', group: 'Terminal', action: { type: 'searchAll' } },
   history: { label: 'Command history', group: 'Terminal', action: { type: 'history' } },
+  editInShell: {
+    label: 'Edit in the shell',
+    group: 'Terminal',
+    action: { type: 'editInShell' },
+  },
+  toggleInputBox: {
+    label: 'Turn the input box on or off',
+    group: 'Terminal',
+    action: { type: 'toggleInputBox' },
+  },
   sshServers: { label: 'SSH servers…', group: 'Tabs', action: { type: 'sshServers' } },
   palette: { label: 'Command palette', group: 'App', action: { type: 'palette' } },
   openSettings: { label: 'Open settings', group: 'App', action: { type: 'openSettings' } },
@@ -188,6 +200,7 @@ function lumenBindings(os: Os): Bindings {
     toggleBroadcast: [mac ? 'Alt+Cmd+I' : 'Ctrl+Shift+B'],
     // Ctrl+K stays with the shell (it deletes to the end of the line).
     palette: [mac ? 'Cmd+K' : 'Ctrl+Shift+P'],
+    editInShell: [mac ? 'Ctrl+Cmd+E' : 'Ctrl+Alt+E'],
     openSettings: [mac ? 'Cmd+,' : 'Ctrl+,'],
   };
   for (let n = 1; n <= 9; n++) {
