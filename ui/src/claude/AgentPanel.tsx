@@ -1,9 +1,10 @@
-import { History, Maximize2, Minimize2, Plus, X } from 'lucide-react';
+import { FileCog, History, Maximize2, Minimize2, Plus, X } from 'lucide-react';
 import { useSettings } from '../store/settings';
 import { useUi } from '../store/ui';
 import { focusedSession } from '../terminal/focused';
 import { Problem } from '../workflows/ui';
 import { Chat } from './Chat';
+import { FilesView } from './FilesView';
 import { IconButton } from './parts';
 import { PastView } from './PastView';
 import type { AgentSession } from './session';
@@ -14,10 +15,23 @@ import { UndoView } from './UndoView';
 /** Runs Claude Code beside the terminals. Closing the panel hides it; sessions stay as they
  * are, and an open question stays unanswered. */
 export function AgentPanel() {
-  const { sessions, current, past, place, view, wide, error, setWide, show, showUndo, showChat } =
-    useAgent();
+  const {
+    sessions,
+    current,
+    past,
+    place,
+    view,
+    wide,
+    error,
+    setWide,
+    show,
+    showUndo,
+    showFiles,
+    showChat,
+  } = useAgent();
   const session = sessions.find((s) => s.id === current);
   const ai = useSettings((s) => s.settings.ai);
+  const pane = session?.pane ?? (place.at === 'ready' ? place.pane : null);
   const close = (): void => {
     useUi.getState().setAgentOpen(false);
     focusedSession()?.focus();
@@ -56,6 +70,18 @@ export function AgentPanel() {
             <Plus size={16} aria-hidden />
           </IconButton>
         )}
+        {ai && pane !== null && (
+          <IconButton
+            label="Claude Code’s files"
+            pressed={view === 'files'}
+            onClick={() => {
+              if (view === 'files') showChat();
+              else showFiles();
+            }}
+          >
+            <FileCog size={15} aria-hidden />
+          </IconButton>
+        )}
         <IconButton
           label={wide ? 'Make the panel narrow' : 'Make the panel wide'}
           onClick={() => {
@@ -76,7 +102,9 @@ export function AgentPanel() {
           <Problem>{error}</Problem>
         </div>
       )}
-      {!session ? (
+      {view === 'files' && ai && pane !== null ? (
+        <FilesView key={pane} pane={pane} />
+      ) : !session ? (
         past && ai && place.at === 'ready' ? (
           <PastView key={past.conversation} past={past} place={place} />
         ) : (

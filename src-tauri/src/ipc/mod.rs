@@ -8,6 +8,7 @@
 //! Schema 5: learn mode.
 
 pub mod agent;
+mod agent_files;
 pub mod ai;
 pub mod complete;
 pub mod context;
@@ -150,6 +151,10 @@ pub fn builder() -> Builder<tauri::Wry> {
             agent::agent_past,
             agent::agent_past_search,
             agent::agent_past_read,
+            agent_files::agent_file,
+            agent_files::agent_file_save,
+            agent_files::agent_file_edit,
+            agent_files::agent_markdown,
             complete::complete_line,
             notify::command_ended,
             workflows::workflows_get,

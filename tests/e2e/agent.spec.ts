@@ -8,6 +8,7 @@ interface Log {
   restored: number[];
   modes: string[];
   resumed: unknown[];
+  files: Map<string, string>;
 }
 const log = (page: Page) =>
   page.evaluate(() => (window as unknown as { lumenMockAgent: Log }).lumenMockAgent);
@@ -203,4 +204,102 @@ test('an earlier conversation is found, read, and goes on only when asked', asyn
   await expect
     .poll(() => ran(page))
     .toEqual(['claude --resume 451bce11-c878-4711-bdaa-e16e0bc1bb63']);
+});
+
+const files = (page: Page, name: string): Promise<string> =>
+  page.evaluate(
+    (n) => (window as unknown as { lumenMockAgent: Log }).lumenMockAgent.files.get(n) ?? '',
+    name,
+  );
+
+test('instructions are edited with a preview, and never over a newer file', async ({ page }) => {
+  await open(page);
+  await panel(page).getByRole('button', { name: 'Claude Code’s files' }).click();
+  const text = panel(page).getByLabel('Text of the file');
+  await expect(text).toHaveValue(/Use \*\*pnpm\*\*/);
+  await text.fill('# Lumen\n\nBe brief.');
+  await panel(page).getByRole('radio', { name: 'Preview' }).click();
+  await expect(panel(page).getByRole('region', { name: 'Preview' })).toContainText('Be brief.');
+  await shot(page, 'agent-files');
+  // The text stays while another page or the terminal is looked at.
+  await panel(page).getByRole('radio', { name: 'Hooks' }).click();
+  await expect(panel(page)).toContainText('pnpm prettier --write .');
+  await panel(page).getByRole('button', { name: 'Hide the panel' }).click();
+  await page.getByRole('button', { name: 'Agent panel' }).click();
+  await panel(page).getByRole('radio', { name: 'Instructions' }).click();
+  await expect(text).toHaveValue('# Lumen\n\nBe brief.');
+
+  await page.evaluate(() => {
+    (window as unknown as { lumenMockAgent: Log }).lumenMockAgent.files.set('CLAUDE.md', 'newer');
+  });
+  await panel(page).getByRole('button', { name: 'Save' }).click();
+  await expect(panel(page).getByRole('alert')).toContainText('Nothing was saved');
+  expect(await files(page, 'CLAUDE.md')).toBe('newer');
+  await expect(text).toHaveValue('# Lumen\n\nBe brief.');
+  await panel(page).getByRole('button', { name: 'Discard changes' }).click();
+  await expect(text).toHaveValue('newer');
+  await text.fill('mine');
+  await panel(page).getByRole('button', { name: 'Save' }).click();
+  await expect(panel(page).getByText('Not saved yet')).toHaveCount(0);
+  expect(await files(page, 'CLAUDE.md')).toBe('mine');
+});
+
+test('rules and hooks are added, removed and put back', async ({ page }) => {
+  await open(page);
+  await panel(page).getByRole('button', { name: 'Open its rules' }).click();
+  const p = panel(page);
+  await p.getByRole('button', { name: 'Block reading them' }).click();
+  await expect(p.getByRole('region', { name: 'Never' })).toContainText('Read(./.env.*)');
+  await p.getByLabel('Rule', { exact: true }).fill('Bash(rm *)');
+  await p.getByLabel('Rule', { exact: true }).press('Enter');
+  await expect(p.getByRole('region', { name: 'Ask first' })).toContainText('Bash(rm *)');
+  await p.getByRole('button', { name: 'Remove Bash(pnpm test *)' }).click();
+  await expect(p.getByRole('region', { name: 'Allow' })).toHaveCount(0);
+  await shot(page, 'agent-rules');
+  await p.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(p.getByRole('region', { name: 'Allow' })).toContainText('Bash(pnpm test *)');
+  expect(JSON.parse(await files(page, '.claude/settings.json'))).toMatchObject({ model: 'opus' });
+
+  await p.getByRole('radio', { name: 'Hooks' }).click();
+  await p.getByLabel('Command').fill('say done');
+  await shot(page, 'agent-hooks');
+  await p.getByRole('button', { name: 'Add the hook' }).click();
+  await expect(p.getByRole('list', { name: 'Hooks' }).getByRole('listitem')).toHaveCount(2);
+
+  await p.getByRole('button', { name: 'Edit the whole file as text' }).click();
+  await p.getByLabel('Text of the file').fill('{ "hooks": ');
+  await p.getByRole('button', { name: 'Save' }).click();
+  await expect(p.getByRole('alert')).toContainText('valid JSON');
+  expect(await files(page, '.claude/settings.json')).toContain('say done');
+});
+
+test('servers keep their hidden values', async ({ page }) => {
+  await open(page);
+  const p = panel(page);
+  await p.getByRole('button', { name: 'Claude Code’s files' }).click();
+  await p.getByRole('radio', { name: 'Servers' }).click();
+  await p.getByRole('button', { name: 'Change docs' }).click();
+  await expect(p.getByLabel('Value 1', { exact: true })).toHaveAttribute('type', 'password');
+  await p.getByLabel('Program', { exact: true }).fill('bunx');
+  await shot(page, 'agent-server');
+  await p.getByRole('button', { name: 'Save' }).click();
+  await expect(p.getByRole('list', { name: 'Servers' })).toContainText('bunx -y docs-server');
+  expect(await files(page, '.mcp.json')).toContain('hunter2');
+  // As text it is covered first.
+  await p.getByRole('button', { name: 'Edit the whole file as text' }).click();
+  await expect(p).not.toContainText('hunter2');
+  await expect(p.getByLabel('Text of the file')).toHaveCount(0);
+  await p.getByRole('button', { name: 'Show the text' }).click();
+  await expect(p.getByLabel('Text of the file')).toHaveValue(/hunter2/);
+
+  // Claude Code changes one's own servers itself, so removing asks first.
+  await p.getByRole('radio', { name: 'All my projects' }).click();
+  await p.getByRole('button', { name: 'Add a server' }).click();
+  await p.getByLabel('Name', { exact: true }).fill('web');
+  await p.getByRole('radio', { name: 'An address' }).click();
+  await p.getByLabel('Address').fill('https://example.com/mcp');
+  await p.getByRole('button', { name: 'Save' }).click();
+  await p.getByRole('button', { name: 'Remove web' }).click();
+  await p.getByRole('button', { name: 'Remove for good' }).click();
+  await expect(p).toContainText('No servers here yet.');
 });

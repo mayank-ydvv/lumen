@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-agent-markdown"
+description = "Enables the agent_markdown command without any pre-configured scope."
+commands.allow = ["agent_markdown"]
+
+[[permission]]
+identifier = "deny-agent-markdown"
+description = "Denies the agent_markdown command without any pre-configured scope."
+commands.deny = ["agent_markdown"]

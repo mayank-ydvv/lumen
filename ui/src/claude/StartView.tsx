@@ -6,6 +6,7 @@ import { flushSettings, useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
 import { Button, Problem } from '../workflows/ui';
 import { IconButton, TextButton } from './parts';
+import { useFiles } from './files';
 import { PastList } from './PastList';
 import { claudeInNewTab, useAgent } from './store';
 
@@ -150,13 +151,21 @@ function Begin({ check, pane }: { check: AgentCheck; pane: number }) {
 
 /** The buttons that start a session, after what has to be decided first. */
 export function Start({ check, resume }: { check: AgentCheck; resume?: AgentResume }) {
-  const { start, starting } = useAgent();
+  const { start, starting, showFiles } = useAgent();
   const secrets = (
     <p className="mt-4 leading-relaxed text-fg-muted">
       Claude Code reads files in this folder and sends what it needs to Anthropic. Unlike Lumen’s
       own AI help, Lumen can’t take secrets out first. To keep a file such as{' '}
       <code className="font-mono text-fg">.env</code> private, block it in Claude Code’s own rules:{' '}
-      <code className="font-mono text-fg">Read(./.env)</code> under “deny”.
+      <code className="font-mono text-fg">Read(./.env)</code> under “deny”.{' '}
+      <TextButton
+        onClick={() => {
+          useFiles.setState({ page: 'permissions', scope: 'project', file: null });
+          showFiles();
+        }}
+      >
+        Open its rules
+      </TextButton>
     </p>
   );
   if (check.undecided.length > 0) {

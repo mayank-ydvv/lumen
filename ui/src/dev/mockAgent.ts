@@ -12,6 +12,7 @@ import type {
   Mode,
   Span,
 } from '../ipc/agent';
+import { files, FOLDER, mockFiles, refuse } from './mockFiles';
 
 /** What the UI did, for the end-to-end tests. */
 const log = {
@@ -21,14 +22,9 @@ const log = {
   restored: [] as number[],
   modes: [] as Mode[],
   resumed: [] as unknown[],
+  files,
 };
 Object.assign(window, { lumenMockAgent: log });
-
-const FOLDER = '/Users/you/projects/lumen';
-const refuse = (code: string, message: string): never => {
-  // eslint-disable-next-line @typescript-eslint/only-throw-error -- what the core sends
-  throw { code, message };
-};
 
 const span = (text: string, look: Partial<Span> = {}): Span => ({
   text,
@@ -299,6 +295,7 @@ async function play(id: number, session: Session, text: string): Promise<void> {
 
 /** Answers the `agent_*` commands; `undefined` for any other. */
 export function mockAgent(cmd: string, a: Record<string, unknown>, ai: boolean): unknown {
+  if (cmd.startsWith('agent_file')) return mockFiles(cmd, a);
   const session = sessions.get(a.session as number);
   const project = localStorage.getItem('lumen-mock:agentProject');
   switch (cmd) {
@@ -391,6 +388,11 @@ export function mockAgent(cmd: string, a: Record<string, unknown>, ai: boolean):
         { path: 'ui/src/blocks/formatDuration.ts', change: 'reverted' },
         { path: 'ui/src/blocks/notes.md', change: 'removed' },
       ];
+    case 'agent_markdown':
+      return (a.text as string)
+        .split('\n\n')
+        .filter((t) => t !== '')
+        .map((t) => say(t));
     case 'agent_past':
       return [
         {

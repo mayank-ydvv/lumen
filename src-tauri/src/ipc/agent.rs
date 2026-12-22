@@ -7,6 +7,7 @@
 use super::IpcError;
 use super::learn::blocking;
 use super::settings::stored_settings;
+use lumen_claude_bridge::config;
 use lumen_claude_bridge::past::{self, Hit, Past, PastEntry};
 use lumen_claude_bridge::trust::{self, TrustItem};
 use lumen_claude_bridge::{
@@ -169,7 +170,7 @@ fn sentence(text: &str) -> String {
     })
 }
 
-fn bad(code: &str, message: &str) -> IpcError {
+pub(super) fn bad(code: &str, message: &str) -> IpcError {
     IpcError {
         code: code.to_owned(),
         message: message.to_owned(),
@@ -217,13 +218,13 @@ pub struct AgentResume {
 }
 
 /// A pane's folder, its `PATH` and the Claude Code found there.
-struct Place {
+pub(super) struct Place {
     folder: PathBuf,
-    search_path: String,
-    found: Option<Detected>,
+    pub(super) search_path: String,
+    pub(super) found: Option<Detected>,
 }
 
-fn place(env: Option<ShellEnv>) -> Result<Place, IpcError> {
+pub(super) fn place(env: Option<ShellEnv>) -> Result<Place, IpcError> {
     let env = env.ok_or_else(no_pane)?;
     let folder = env.cwd.map(PathBuf::from).ok_or_else(no_pane)?;
     let search_path = env.path.ok_or_else(no_pane)?;
@@ -529,27 +530,31 @@ pub async fn agent_output(
 }
 
 /// Where Claude Code keeps its files, and the folder of a pane as Claude Code writes it.
-fn past_place(
+pub(super) fn files_place(
     app: &tauri::AppHandle,
     env: Option<ShellEnv>,
-) -> Result<(PathBuf, PathBuf), IpcError> {
-    let config = match std::env::var_os("CLAUDE_CONFIG_DIR") {
-        Some(folder) if !folder.is_empty() => PathBuf::from(folder),
-        _ => app
-            .path()
-            .home_dir()
-            .map_err(|e| bad("agent_past", &e.to_string()))?
-            .join(".claude"),
+) -> Result<config::Place, IpcError> {
+    let home = app
+        .path()
+        .home_dir()
+        .map_err(|e| bad("agent_home", &e.to_string()))?;
+    // Sessions get this app's variables, so what counts is what is set here, not in the shell.
+    let (config, state) = match std::env::var_os("CLAUDE_CONFIG_DIR") {
+        Some(folder) if !folder.is_empty() => {
+            let folder = PathBuf::from(folder);
+            (folder.clone(), folder.join(".claude.json"))
+        }
+        _ => (home.join(".claude"), home.join(".claude.json")),
     };
     let folder = env.and_then(|e| e.cwd).ok_or_else(no_pane)?;
     let folder = PathBuf::from(folder);
     // On Windows this would add `\\?\`, which Claude Code doesn't have.
-    let folder = if cfg!(windows) {
+    let cwd = if cfg!(windows) {
         folder
     } else {
         folder.canonicalize().unwrap_or(folder)
     };
-    Ok((config, folder))
+    Ok(config::Place { config, state, cwd })
 }
 
 /// The earlier conversations of the project in a pane's folder, newest first.
@@ -564,8 +569,8 @@ pub async fn agent_past(
 ) -> Result<Vec<Past>, IpcError> {
     let env = manager.environment(pane);
     blocking(move || {
-        let (config, folder) = past_place(&app, env)?;
-        Ok(past::list(&config, &folder))
+        let place = files_place(&app, env)?;
+        Ok(past::list(&place.config, &place.cwd))
     })
     .await?
 }
@@ -587,9 +592,9 @@ pub async fn agent_past_search(
     let turn = searches.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
     let env = manager.environment(pane);
     blocking(move || {
-        let (config, folder) = past_place(&app, env)?;
+        let place = files_place(&app, env)?;
         let cancelled = || searches.load(Ordering::Relaxed) != turn;
-        Ok(past::search(&config, &folder, &query, &cancelled))
+        Ok(past::search(&place.config, &place.cwd, &query, &cancelled))
     })
     .await?
 }
@@ -607,8 +612,8 @@ pub async fn agent_past_read(
 ) -> Result<Vec<PastEntry>, IpcError> {
     let env = manager.environment(pane);
     blocking(move || {
-        let (config, folder) = past_place(&app, env)?;
-        past::read(&config, &folder, &conversation)
+        let place = files_place(&app, env)?;
+        past::read(&place.config, &place.cwd, &conversation)
             .ok_or_else(|| bad("agent_past", "That conversation isn’t there any more."))
     })
     .await?

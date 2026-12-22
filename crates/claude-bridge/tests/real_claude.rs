@@ -4,7 +4,9 @@
 #![cfg(unix)]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+use lumen_claude_bridge::config::{self, Edit, Form, Kind, Place, Scope, Server};
 use lumen_claude_bridge::event::Outcome;
+use lumen_claude_bridge::mcp;
 use lumen_claude_bridge::past::{self, Past};
 use lumen_claude_bridge::{
     AgentAdapter, AgentEvent, Agents, Answer, Change, Claude, Host, Incoming, Mode, Start, detect,
@@ -373,4 +375,75 @@ fn any_agent_program_can_be_plugged_in_and_only_four_run() {
         .start(&start, Box::new(Echo), |_| Test(sender))
         .unwrap();
     agents.close_all();
+}
+
+#[test]
+fn own_servers_are_changed_by_claude_code_itself() {
+    // There it takes no server from its input, so that nobody overlooks one. Not worked around:
+    // run this test from a terminal of your own.
+    if std::env::var_os("CLAUDECODE").is_some() {
+        eprintln!("skipped: inside a Claude Code session");
+        return;
+    }
+    let Some(world) = world("servers", |_| json!([])) else {
+        return;
+    };
+    Command::new("git")
+        .args(["init", "-q"])
+        .current_dir(&world.project)
+        .status()
+        .unwrap();
+    let sub = world.project.join("sub");
+    fs::create_dir(&sub).unwrap();
+    let config = world.root.join("home/.claude");
+    let place = Place {
+        state: config.join(".claude.json"),
+        config,
+        cwd: sub.clone(),
+    };
+    let search_path = std::env::var("PATH").unwrap();
+    let claude = mcp::Claude {
+        program: &world.program,
+        search_path: &search_path,
+        cwd: &sub,
+    };
+    let read = |scope| -> (String, Form) {
+        let text = place
+            .read(Kind::Servers, scope)
+            .unwrap()
+            .unwrap_or_default();
+        let form = config::form(&text, &|_| false).unwrap();
+        (text, form)
+    };
+    let change = |scope, edit: Value| {
+        let (text, form) = read(scope);
+        let edit: Edit = serde_json::from_value(edit).unwrap();
+        mcp::change(&claude, scope, &form, &text, &edit)
+    };
+    let set = |command: &str, fresh: bool| {
+        json!({"type":"setServer","name":"files","fresh":fresh,"server":{"type":"program",
+            "command":command,"args":["--root","a b"],"env":[{"name":"TOKEN","value":"hunter2"}]}})
+    };
+    change(Scope::Private, set("one", true)).unwrap();
+    assert!(change(Scope::Private, set("one", true)).is_err());
+    change(Scope::Private, set("two", false)).unwrap();
+    let (_, form) = read(Scope::Private);
+    let Some(Server::Program { command, args, env }) = &form.servers[0].server else {
+        panic!("{form:?}")
+    };
+    assert_eq!((command.as_str(), args[1].as_str()), ("two", "a b"));
+    assert_eq!(env[0].value, "hunter2");
+    assert!(
+        !form.servers[0].more,
+        "nothing that would get lost next time"
+    );
+    assert_eq!(read(Scope::You).1, Form::default());
+    change(
+        Scope::Private,
+        json!({"type":"removeServer","name":"files"}),
+    )
+    .unwrap();
+    assert_eq!(read(Scope::Private).1, Form::default());
+    let said = change(Scope::You, json!({"type":"removeServer","name":"none"}));
+    assert!(said.unwrap_err().to_string().contains("none"));
 }

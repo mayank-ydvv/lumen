@@ -86,3 +86,7 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `5-06-agent-undo.jpg` | Going back lists the files first |
 | `5-07-agent-past.jpg` | Earlier conversations of the project, searched on demand |
 | `5-08-agent-past-read.jpg` | Reading one; it goes on only when asked, also as a copy or in the terminal |
+| `5-09-agent-files.jpg` | Claude Code's instructions with a preview; unsaved text stays while you look elsewhere |
+| `5-10-agent-rules.jpg` | What Claude may do; every change is saved at once and can be undone |
+| `5-11-agent-hooks.jpg` | Commands that run by themselves |
+| `5-12-agent-server.jpg` | An MCP server; values are hidden until clicked |

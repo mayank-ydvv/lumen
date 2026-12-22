@@ -442,6 +442,35 @@ export const commands = {
 	 */
 	agentPastRead: (pane: number, conversation: string, options?: InvokeOptions) => __TAURI_INVOKE<PastEntry_Serialize[]>("agent_past_read", { pane, conversation }, options),
 	/**
+	 * Reads one of Claude Code's files, for a session in the pane's folder.
+	 * 
+	 * # Errors
+	 * Fails for panes without Lumen's hooks and for files that aren't text.
+	 */
+	agentFile: (pane: number, kind: Kind, scope: Scope, options?: InvokeOptions) => __TAURI_INVOKE<AgentFile_Serialize>("agent_file", { pane, kind, scope }, options),
+	/**
+	 * Replaces the text of a file, and gives it as it is then.
+	 * 
+	 * # Errors
+	 * Fails if the file isn't the one that was seen any more, or if Claude Code couldn't read the
+	 * text.
+	 */
+	agentFileSave: (pane: number, seen: AgentFileSeen_Deserialize, text: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentFile_Serialize>("agent_file_save", { pane, seen, text }, options),
+	/**
+	 * Makes one change with a form, saves it, and gives the file as it is then.
+	 * 
+	 * # Errors
+	 * Fails like [`agent_file_save`], and with what Claude Code says if it makes the change.
+	 */
+	agentFileEdit: (pane: number, seen: AgentFileSeen_Deserialize, edit: Edit, options?: InvokeOptions) => __TAURI_INVOKE<AgentFile_Serialize>("agent_file_edit", { pane, seen, edit }, options),
+	/**
+	 * Reads Markdown for the preview.
+	 * 
+	 * # Errors
+	 * Fails only if the work was cut short.
+	 */
+	agentMarkdown: (text: string, options?: InvokeOptions) => __TAURI_INVOKE<Block_Serialize[]>("agent_markdown", { text }, options),
+	/**
 	 * Suggests what can come after `before` (the text up to the cursor); `asked` when the user
 	 * pressed Tab. Empty for panes without Lumen's hooks (SSH panes too). Reads names only and
 	 * runs nothing; nothing leaves this computer.
@@ -814,12 +843,78 @@ kind: string } |
 /**  The last thing it said, if it ended by itself with an error. */
 error: string | null };
 
+/**  A file as the editors show it. */
+export type AgentFile = AgentFile_Serialize | AgentFile_Deserialize;
+
 /**  What going back would do to a file. */
 export type AgentFileChange = {
 	/**  The file, from the top of the project. */
 	path: string,
 	/**  What happens to it. */
 	change: AgentChange,
+};
+
+/**  The file a change is meant for, as the person saw it. */
+export type AgentFileSeen = AgentFileSeen_Serialize | AgentFileSeen_Deserialize;
+
+/**  The file a change is meant for, as the person saw it. */
+export type AgentFileSeen_Deserialize = {
+	/**  What it is for. */
+	kind: Kind,
+	/**  For whom it counts. */
+	scope: Scope,
+	/**  Its path at the time. */
+	path: string,
+	/**  Its stamp at the time. */
+	stamp?: string | null,
+};
+
+/**  The file a change is meant for, as the person saw it. */
+export type AgentFileSeen_Serialize = {
+	/**  What it is for. */
+	kind: Kind,
+	/**  For whom it counts. */
+	scope: Scope,
+	/**  Its path at the time. */
+	path: string,
+	/**  Its stamp at the time. */
+	stamp: string | null,
+};
+
+/**  A file as the editors show it. */
+export type AgentFile_Deserialize = {
+	/**  Where it is, for the person and for [`AgentFileSeen`]. */
+	path: string,
+	/**  Its text; `None` if there is no file, or if only the form can change it. */
+	text?: string | null,
+	/**  Names exactly what was read; `None` if there was nothing. */
+	stamp?: string | null,
+	/**  What the forms show; `None` for instructions and for a file that can't be read. */
+	form?: Form_Deserialize | null,
+	/**  Why the forms can't read it. */
+	problem?: string | null,
+	/**  Something in the text looks secret. */
+	secret: boolean,
+	/**  Lumen can write its text. If not, Claude Code makes the changes. */
+	editable: boolean,
+};
+
+/**  A file as the editors show it. */
+export type AgentFile_Serialize = {
+	/**  Where it is, for the person and for [`AgentFileSeen`]. */
+	path: string,
+	/**  Its text; `None` if there is no file, or if only the form can change it. */
+	text: string | null,
+	/**  Names exactly what was read; `None` if there was nothing. */
+	stamp: string | null,
+	/**  What the forms show; `None` for instructions and for a file that can't be read. */
+	form: Form_Serialize | null,
+	/**  Why the forms can't read it. */
+	problem: string | null,
+	/**  Something in the text looks secret. */
+	secret: boolean,
+	/**  Lumen can write its text. If not, Claude Code makes the changes. */
+	editable: boolean,
 };
 
 /**  An undo point. */
@@ -1370,6 +1465,49 @@ export type DangerRule = {
 	powershell: boolean,
 };
 
+/**  One change made with a form. */
+export type Edit = 
+/**  Adds a rule, unless it is there. */
+{ type: "addRule"; 
+/**  To which list. */
+list: RuleList; 
+/**  The rule. */
+rule: string } | 
+/**  Takes a rule away. */
+{ type: "removeRule"; 
+/**  From which list. */
+list: RuleList; 
+/**  The rule. */
+rule: string } | 
+/**  Adds a command. */
+{ type: "addHook"; 
+/**  When it runs. */
+event: string; 
+/**  For which tools; empty for all. */
+matcher: string; 
+/**  The command. */
+command: string } | 
+/**  Takes a hook away. */
+{ type: "removeHook"; 
+/**  When it runs. */
+event: string; 
+/**  Its place in the file. */
+group: number; 
+/**  Its place in the group. */
+index: number } | 
+/**  Adds or changes a server. */
+{ type: "setServer"; 
+/**  Its name. */
+name: string; 
+/**  How it is reached. */
+server: Server; 
+/**  It is a new one, so the name must be free. */
+fresh: boolean } | 
+/**  Takes a server away. */
+{ type: "removeServer"; 
+/**  Its name. */
+name: string };
+
 /**  An environment variable set for a profile's shell. */
 export type EnvVar = {
 	/**  Variable name. */
@@ -1539,6 +1677,29 @@ export type FileDiff = {
 	chunks: Chunk[],
 };
 
+/**  What the forms show of a file. */
+export type Form = Form_Serialize | Form_Deserialize;
+
+/**  What the forms show of a file. */
+export type Form_Deserialize = {
+	/**  Permission rules. */
+	rules: Rule[],
+	/**  Hooks. */
+	hooks: Hook[],
+	/**  Servers. */
+	servers: NamedServer_Deserialize[],
+};
+
+/**  What the forms show of a file. */
+export type Form_Serialize = {
+	/**  Permission rules. */
+	rules: Rule[],
+	/**  Hooks. */
+	hooks: Hook[],
+	/**  Servers. */
+	servers: NamedServer_Serialize[],
+};
+
 /**  Differences from the last commit and the upstream branch. */
 export type GitChanges = {
 	/**  Changed, staged and untracked files. */
@@ -1673,6 +1834,22 @@ export type Hit = {
 	around: string,
 };
 
+/**  A command that Claude Code runs by itself. */
+export type Hook = {
+	/**  When. */
+	event: string,
+	/**  For which tools; empty for all. */
+	matcher: string,
+	/**  The command, or the entry as it is if it is of another kind. */
+	command: string,
+	/**  Its place in the file. */
+	group: number,
+	/**  Its place in the group. */
+	index: number,
+	/**  Something in it looks secret. */
+	secret: boolean,
+};
+
 /**  Error returned by any command: a stable machine-readable `code` plus a message. */
 export type IpcError = {
 	/**  Stable identifier, e.g. `unknown_pane`. */
@@ -1708,6 +1885,15 @@ export type KeymapPreset =
 "vscode" | 
 /**  iTerm2's bindings. */
 "iterm";
+
+/**  What a file is for. */
+export type Kind = 
+/**  `CLAUDE.md`. */
+"instructions" | 
+/**  Permissions, hooks and everything else. */
+"settings" | 
+/**  MCP servers. */
+"servers";
 
 /**  A lesson in the list. */
 export type LessonInfo = LessonInfo_Serialize | LessonInfo_Deserialize;
@@ -1866,6 +2052,33 @@ export type Model = {
 	about: string,
 };
 
+/**  A server and its name. */
+export type NamedServer = NamedServer_Serialize | NamedServer_Deserialize;
+
+/**  A server and its name. */
+export type NamedServer_Deserialize = {
+	/**  Its name. */
+	name: string,
+	/**  `None` if the form can't show all of it. */
+	server?: Server | null,
+	/**  It has more settings than the form shows. */
+	more: boolean,
+	/**  Its arguments or address look secret. */
+	secret: boolean,
+};
+
+/**  A server and its name. */
+export type NamedServer_Serialize = {
+	/**  Its name. */
+	name: string,
+	/**  `None` if the form can't show all of it. */
+	server: Server | null,
+	/**  It has more settings than the form shows. */
+	more: boolean,
+	/**  Its arguments or address look secret. */
+	secret: boolean,
+};
+
 /**  How a turn ended. */
 export type Outcome = 
 /**  The agent finished. */
@@ -1876,6 +2089,14 @@ export type Outcome =
 "signIn" | 
 /**  Something went wrong. */
 "failed";
+
+/**  A name with its value. */
+export type Pair = {
+	/**  The name. */
+	name: string,
+	/**  The value, often a secret. */
+	value: string,
+};
 
 /**  A palette entry that matched. */
 export type PaletteMatch = {
@@ -2098,6 +2319,23 @@ export type Question = {
 /**  Sent once when the user closes the window or quits: save now, then call `app_quit`. */
 export type QuitRequested = null;
 
+/**  A permission rule. */
+export type Rule = {
+	/**  What it does. */
+	list: RuleList,
+	/**  The rule, such as `Read(./.env)`. */
+	rule: string,
+};
+
+/**  What a rule does. */
+export type RuleList = 
+/**  Never. */
+"deny" | 
+/**  Only after asking. */
+"ask" | 
+/**  Without asking. */
+"allow";
+
 /**  A pane's state in a saved session. */
 export type SavedPane = SavedPane_Serialize | SavedPane_Deserialize;
 
@@ -2152,6 +2390,15 @@ export type SavedWorkflow = {
 	workflow: WorkflowDoc,
 };
 
+/**  For whom a file counts. */
+export type Scope = 
+/**  The person, in every project. */
+"you" | 
+/**  Everyone in this project. */
+"project" | 
+/**  The person, in this project. */
+"private";
+
 /**  One matching line. */
 export type SearchHit = {
 	/**  The pane (PTY id) it was printed in. */
@@ -2179,6 +2426,25 @@ export type SearchResults = {
 	/**  More lines matched than were returned. */
 	truncated: boolean,
 };
+
+/**  How a server is reached. */
+export type Server = 
+/**  A program that is started. */
+{ type: "program"; 
+/**  Its name or path. */
+command: string; 
+/**  Its arguments. */
+args: string[]; 
+/**  Variables it gets. */
+env: Pair[] } | 
+/**  An address. */
+{ type: "address"; 
+/**  `http` or `sse`. */
+transport: string; 
+/**  The address. */
+url: string; 
+/**  Headers sent with every request. */
+headers: Pair[] };
 
 /**  App-wide preferences. Missing fields take their defaults, so older files still load. */
 export type Settings = Settings_Serialize | Settings_Deserialize;

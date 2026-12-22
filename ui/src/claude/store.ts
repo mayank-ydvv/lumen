@@ -43,7 +43,8 @@ interface AgentStore {
   current: number | null;
   /** The earlier conversation on screen, while there is no session. */
   past: EarlierTalk | null;
-  view: 'chat' | 'undo';
+  /** `files`: Claude Code's own files, also without a session. */
+  view: 'chat' | 'undo' | 'files';
   /** The undo point to show first. */
   point: number | null;
   /** The panel covers the terminals. */
@@ -59,6 +60,7 @@ interface AgentStore {
   show: (id: number | null) => void;
   setWide: (wide: boolean) => void;
   showUndo: (point: number | null) => void;
+  showFiles: () => void;
   showChat: () => void;
   /** `false` if it wasn't sent. */
   send: (id: number, text: string) => Promise<boolean>;
@@ -183,6 +185,9 @@ export const useAgent = create<AgentStore>()((set, get) => {
     },
     showUndo: (point) => {
       set({ view: 'undo', point });
+    },
+    showFiles: () => {
+      set({ view: 'files' });
     },
     showChat: () => {
       set({ view: 'chat' });

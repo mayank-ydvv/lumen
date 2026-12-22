@@ -4,7 +4,9 @@ import {
   events,
   type AgentCheck_Serialize as AgentCheck,
   type AgentEvent_Serialize as AgentEvent,
+  type AgentFile_Serialize as AgentFile,
   type AgentFileChange,
+  type AgentFileSeen_Deserialize as AgentFileSeen,
   type AgentPoint,
   type AgentResume,
   type AgentTrust,
@@ -13,13 +15,20 @@ import {
   type Ask_Serialize as Ask,
   type Block_Serialize as Block,
   type Chunk,
+  type Edit,
   type FileDiff,
   type Hit,
+  type Kind,
   type Mode,
   type Model,
+  type NamedServer_Serialize as NamedServer,
+  type Pair,
   type Past,
   type PastEntry_Serialize as PastEntry,
   type Question,
+  type RuleList,
+  type Scope,
+  type Server,
   type Span_Serialize as Span,
   type Todo,
   type ToolCard,
@@ -29,7 +38,9 @@ import {
 export type {
   AgentCheck,
   AgentEvent,
+  AgentFile,
   AgentFileChange,
+  AgentFileSeen,
   AgentPoint,
   AgentResume,
   AgentTrust,
@@ -38,13 +49,20 @@ export type {
   Ask,
   Block,
   Chunk,
+  Edit,
   FileDiff,
   Hit,
+  Kind,
   Mode,
   Model,
+  NamedServer,
+  Pair,
   Past,
   PastEntry,
   Question,
+  RuleList,
+  Scope,
+  Server,
   Span,
   Todo,
   ToolCard,
@@ -91,6 +109,18 @@ export const agentPastSearch = (pane: number, query: string): Promise<Hit[]> =>
   commands.agentPastSearch(pane, query);
 export const agentPastRead = (pane: number, conversation: string): Promise<PastEntry[]> =>
   commands.agentPastRead(pane, conversation);
+/** One of Claude Code's own files, for a session in the pane's folder. */
+export const agentFile = (pane: number, kind: Kind, scope: Scope): Promise<AgentFile> =>
+  commands.agentFile(pane, kind, scope);
+/** Refused if the file isn't the one that was seen any more. */
+export const agentFileSave = (
+  pane: number,
+  seen: AgentFileSeen,
+  text: string,
+): Promise<AgentFile> => commands.agentFileSave(pane, seen, text);
+export const agentFileEdit = (pane: number, seen: AgentFileSeen, edit: Edit): Promise<AgentFile> =>
+  commands.agentFileEdit(pane, seen, edit);
+export const agentMarkdown = (text: string): Promise<Block[]> => commands.agentMarkdown(text);
 export const onAgentUpdate = (cb: (update: AgentUpdate) => void): Promise<() => void> =>
   events.agentUpdate.listen((event) => {
     cb(event.payload);

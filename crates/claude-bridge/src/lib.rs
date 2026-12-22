@@ -10,9 +10,11 @@
 
 pub mod adapter;
 pub mod claude;
+pub mod config;
 pub mod detect;
 pub mod event;
 pub mod markdown;
+pub mod mcp;
 pub mod past;
 pub mod place;
 pub mod policy;
