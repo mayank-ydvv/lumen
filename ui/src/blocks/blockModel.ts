@@ -88,6 +88,7 @@ export class BlockModel<M extends LineMarker> {
   /** Any mark has arrived: the hooks work in this pane. */
   seenMark = false;
   private nextId = 1;
+  private submitted: string | null = null;
 
   /** The block still running, if any. */
   get running(): Block<M> | undefined {
@@ -128,7 +129,7 @@ export class BlockModel<M extends LineMarker> {
         const output = at().marker;
         this.blocks.push({
           id: this.nextId++,
-          command: kind.command,
+          command: this.wholeCommand(kind.command),
           truncated: kind.truncated,
           cwd: this.cwd,
           prompt: this.prompt?.start ?? null,
@@ -165,6 +166,18 @@ export class BlockModel<M extends LineMarker> {
     if (/[\r\n\x03]/.test(data.replace(PASTE, ''))) this.lineOver = true;
   }
 
+  /** The input box sent Ctrl+C at an empty prompt: a prompt after it is a new one, but some
+   * shells (fish) stay where they are. */
+  noteCancelled(): void {
+    this.lineOver = true;
+  }
+
+  /** The input box is about to run `text`. bash runs pasted lines one by one and reports only
+   * the first, so the next command gets its whole text from here. */
+  noteSubmitted(text: string): void {
+    this.submitted = text;
+  }
+
   /** Keys reached the shell at this prompt. */
   get typedAtPrompt(): boolean {
     return this.typed;
@@ -199,6 +212,12 @@ export class BlockModel<M extends LineMarker> {
     run.endedAt = now;
     this.lineOver = true;
     this.promptsSinceEnd = 0;
+  }
+
+  private wholeCommand(reported: string | null): string | null {
+    const sent = this.submitted;
+    this.submitted = null;
+    return reported !== null && sent?.startsWith(`${reported}\n`) === true ? sent : reported;
   }
 
   private dropPrompt(): void {

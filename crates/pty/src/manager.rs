@@ -5,7 +5,7 @@ use crate::backend::PaneBackend;
 use crate::error::{PtyError, Result};
 use crate::mirror::MirrorHub;
 use crate::session::{Output, OutputSink, PtySession, SpawnOptions};
-use lumen_shell_integration::{EnvUpdate, EventKind, Parser, Trust};
+use lumen_shell_integration::{EnvUpdate, EventKind, Parser, ShellKind, Trust};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -35,6 +35,8 @@ pub struct ShellEnv {
     pub names: Arc<[String]>,
     /// The folder it is in.
     pub cwd: Option<String>,
+    /// It is `PowerShell`, which quotes differently from the others.
+    pub powershell: bool,
 }
 
 impl ShellEnv {
@@ -151,14 +153,22 @@ impl PtyManager {
         opts: &SpawnOptions,
         make_sink: impl FnOnce(PaneId) -> Arc<dyn OutputSink>,
     ) -> Result<PaneId> {
-        self.attach(
+        let id = self.attach(
             opts.trust.clone(),
             |id, sink| {
                 let session: Arc<dyn PaneBackend> = Arc::new(PtySession::spawn(id, opts, sink)?);
                 Ok(session)
             },
             make_sink,
-        )
+        )?;
+        if ShellKind::of(&opts.command.program) == Some(ShellKind::Pwsh)
+            && let Some(env) = self.environments().get(&id)
+        {
+            env.lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .powershell = true;
+        }
+        Ok(id)
     }
 
     /// Adds a pane run by another backend (an SSH connection). `start` receives the new

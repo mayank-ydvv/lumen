@@ -30,6 +30,7 @@ import { bench } from './frameStats';
 import { debounce, GridSize } from './resize';
 import { nextFrame, WriteScheduler } from './writeScheduler';
 import { InputBox } from '../input/inputBox';
+import { completeLine } from '../ipc/complete';
 import { searchHistory } from '../ipc/history';
 import { BlockView } from '../blocks/blockView';
 import { isTyping, typedCommand } from '../blocks/blockText';
@@ -453,6 +454,10 @@ export class TerminalSession {
             limit: RECALLED,
           });
           return page.items.filter((i) => !i.truncated).map((i) => i.command);
+        },
+        suggest: async (before, asked) => {
+          if (this.pane === undefined) return { replace: 0, items: [] };
+          return completeLine(this.pane, before, asked);
         },
         searchHistory: () => this.events.onSearchHistory?.(),
         onRiskyPaste: (text) => this.events.onRiskyPaste?.(text),

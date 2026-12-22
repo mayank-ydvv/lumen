@@ -349,16 +349,12 @@ fn input_box(sh: &mut Shell) {
     );
 
     if bracketed {
-        // One command in most shells; bash runs the lines one by one.
-        let from = sh.events.len();
-        sh.send(&bytes("echo one\necho two"));
-        sh.send("\r");
-        sh.wait(from, "both lines to run", |ev| {
-            let last = ev.iter().rposition(|e| {
-                matches!(e, EventKind::CommandStart { command: Some(c), .. } if c.contains("two"))
-            });
-            last.is_some_and(|at| ended_and_prompted(&ev[at..]))
-        });
+        let ev = sh.run(&bytes("echo one\necho two"));
+        let text = command(&ev).0.unwrap_or_default();
+        // bash runs the lines one by one and only knows the first when they start; the UI
+        // puts the whole text back (`BlockModel.noteSubmitted`).
+        let whole = text.contains("two") || sh.name.starts_with("bash");
+        assert!(text.contains("one") && whole, "{text:?}");
     }
 
     // An unclosed quote: the shell asks for more, which is not a new command or prompt mark.
@@ -372,16 +368,17 @@ fn input_box(sh: &mut Shell) {
     };
     assert!(!started(&sh.events[from..]), "{:#?}", &sh.events[from..]);
 
-    // Ctrl+C there, and at an empty prompt, gives a fresh input mark.
-    for _ in 0..2 {
-        let from = sh.events.len();
-        sh.send("\x03");
-        sh.wait(from, "a prompt after Ctrl+C", |e| {
-            e.contains(&EventKind::InputStart)
-        });
-        sh.settle(Duration::from_millis(200));
-        assert!(!started(&sh.events[from..]), "{:#?}", &sh.events[from..]);
-    }
+    // Ctrl+C there gives a fresh prompt.
+    let from = sh.events.len();
+    sh.send("\x03");
+    sh.wait(from, "a prompt after Ctrl+C", |e| {
+        e.contains(&EventKind::InputStart)
+    });
+    // At an empty prompt it runs nothing (fish doesn't even draw a new prompt).
+    sh.settle(Duration::from_millis(200));
+    sh.send("\x03");
+    sh.settle(Duration::from_millis(400));
+    assert!(!started(&sh.events[from..]), "{:#?}", &sh.events[from..]);
     assert_eq!(
         command(&sh.run(&bytes("echo after"))).0.as_deref(),
         Some("echo after")

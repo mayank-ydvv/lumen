@@ -39,6 +39,7 @@ fn main() {
         "palette_rank",
         "pane_context",
         "error_help",
+        "complete_line",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .unwrap_or_else(|err| panic!("tauri build step failed: {err:#}"));

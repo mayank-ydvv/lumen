@@ -240,6 +240,15 @@ export const commands = {
 	 * Fails if the output is too long or the background job could not run.
 	 */
 	errorHelp: (pane: number, failed: FailedCommand_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ErrorHelp_Serialize | null>("error_help", { pane, failed }, options),
+	/**
+	 * Suggests what can come after `before` (the text up to the cursor); `asked` when the user
+	 * pressed Tab. Empty for panes without Lumen's hooks (SSH panes too). Reads names only and
+	 * runs nothing; nothing leaves this computer.
+	 * 
+	 * # Errors
+	 * Fails if the line is too long or the background job could not run.
+	 */
+	completeLine: (pane: number, before: string, asked: boolean, options?: InvokeOptions) => __TAURI_INVOKE<LineCompletion>("complete_line", { pane, before, asked }, options),
 };
 
 /** Events */
@@ -599,6 +608,28 @@ export type KeymapPreset =
 "vscode" | 
 /**  iTerm2's bindings. */
 "iterm";
+
+/**  Suggestions, best first. */
+export type LineCompletion = {
+	/**  UTF-16 units before the cursor that a suggestion replaces. */
+	replace: number,
+	/**  At most 50. */
+	items: LineSuggestion[],
+};
+
+/**  One thing that can be typed next. */
+export type LineSuggestion = {
+	/**  What it is called. */
+	label: string,
+	/**  The text to put in place of the replaced part, already quoted for the shell. */
+	insert: string,
+	/**  One line on what it does; may be empty. */
+	about: string,
+	/**  What it is. */
+	kind: SuggestionKind,
+	/**  Matched characters of `label`, as UTF-16 offsets. */
+	hits: number[],
+};
 
 /**  A palette entry that matched. */
 export type PaletteMatch = {
@@ -1105,6 +1136,25 @@ retry: boolean } |
 key: string; 
 /**  The last one was wrong. */
 retry: boolean };
+
+/**  What a suggestion is. */
+export type SuggestionKind = 
+/**  A program, alias, function or built-in. */
+"program" | 
+/**  A subcommand. */
+"subcommand" | 
+/**  A flag. */
+"flag" | 
+/**  A value of a flag or argument. */
+"value" | 
+/**  A file. */
+"file" | 
+/**  A folder. */
+"folder" | 
+/**  A git branch. */
+"branch" | 
+/**  A script from `package.json`. */
+"script";
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

@@ -42,6 +42,7 @@ pub fn run() -> anyhow::Result<()> {
         .manage(ipc::ssh::SshState::default())
         .manage(ipc::context::ContextState::default())
         .manage(ipc::diagnose::ProgramState::default())
+        .manage(ipc::complete::SpecState::default())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(quake::on_shortcut)

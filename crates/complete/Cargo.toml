@@ -9,7 +9,9 @@ publish.workspace = true
 [dependencies]
 nucleo-matcher.workspace = true
 regex.workspace = true
+rusqlite = { workspace = true, features = ["serialize"] }
 serde.workspace = true
+serde_json.workspace = true
 serde-saphyr.workspace = true
 
 [dev-dependencies]

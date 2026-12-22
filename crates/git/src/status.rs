@@ -210,6 +210,23 @@ mod tests {
             .unwrap()
     }
 
+    #[test]
+    fn lists_local_and_remote_branches_once() {
+        let dir = Temp::new("branches");
+        assert_eq!(crate::branches(&dir.0), Vec::<String>::new());
+        let repo = Repository::init(&dir.0).unwrap();
+        let id = commit(&repo, "a");
+        let at = repo.find_commit(id).unwrap();
+        repo.branch("topic/x", &at, false).unwrap();
+        for name in ["topic/x", "only-there"] {
+            let name = format!("refs/remotes/origin/{name}");
+            repo.reference(&name, id, true, "test").unwrap();
+        }
+        let names = crate::branches(&dir.0);
+        assert_eq!(names.len(), 3, "{names:?}");
+        assert!(names.contains(&"topic/x".into()) && names.contains(&"only-there".into()));
+    }
+
     fn read(dir: &Path) -> Option<Head> {
         StatusReader::default().read(dir, LIMIT)
     }

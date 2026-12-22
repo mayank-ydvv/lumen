@@ -4,6 +4,7 @@
  * echoes keys and answers a few commands with canned, colourful output. Never bundled
  * into release builds (imported dynamically behind the env flag).
  */
+import type { LineCompletion, SuggestionKind } from '../ipc/complete';
 import { emit } from '@tauri-apps/api/event';
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { IPC_SCHEMA } from '../ipc';
@@ -203,6 +204,61 @@ function mockRank(query: string, items: string[]) {
     })
     .sort((x, y) => x.spread - y.spread || x.index - y.index)
     .map(({ index, hits }) => ({ index, hits }));
+}
+
+type Known = [label: string, about: string, kind?: string];
+const PROGRAMS: Known[] = [
+  ['git', 'The stupid content tracker', 'program'],
+  ['grep', 'Matches patterns in input text', 'program'],
+  ['pnpm', 'Fast, disk space efficient package manager', 'program'],
+  ['ls', 'List directory contents', 'program'],
+];
+const AFTER: Record<string, Known[]> = {
+  'git ': [
+    ['add', 'Add file contents to the index', 'subcommand'],
+    ['branch', 'List, create, or delete branches', 'subcommand'],
+    ['checkout', 'Switch branches or restore working tree files', 'subcommand'],
+    ['commit', 'Record changes to the repository', 'subcommand'],
+    ['push', 'Update remote refs', 'subcommand'],
+    ['status', 'Show the working tree status', 'subcommand'],
+  ],
+  'git checkout ': [
+    ['main', '', 'branch'],
+    ['feature/login', '', 'branch'],
+    ['fix/typo in name', '', 'branch'],
+  ],
+  'git commit ': [
+    ['--all', 'Stage all modified and deleted paths', 'flag'],
+    ['--amend', 'Replace the tip of the current branch by creating a new commit', 'flag'],
+    ['--message', 'Use the given message as the commit message', 'flag'],
+  ],
+  'pnpm ': [
+    ['dev', 'vite', 'script'],
+    ['test', 'vitest run', 'script'],
+  ],
+  'ls ': [
+    ['src', '', 'folder'],
+    ['notes.txt', '', 'file'],
+  ],
+};
+
+/** `complete_line` for a handful of commands. */
+function mockCompletion(before: string, asked: boolean): LineCompletion {
+  const word = /\S*$/.exec(before)?.[0] ?? '';
+  const start = before.slice(0, before.length - word.length);
+  const known = start === '' ? PROGRAMS : (AFTER[start] ?? []);
+  if (word === '' && (start === '' || (start === 'ls ' && !asked)))
+    return { replace: 0, items: [] };
+  const items = known
+    .filter(([label]) => label.startsWith(word) && (label !== word || asked))
+    .map(([label, about, kind]) => ({
+      label,
+      about,
+      kind: kind as SuggestionKind,
+      insert: label.replaceAll(' ', '\\ ') + (kind === 'folder' ? '/' : ' '),
+      hits: Array.from(word, (_, i) => i),
+    }));
+  return { replace: word.length, items };
 }
 
 /** `history_search` over the mock history: every word must appear (case ignored). */
@@ -461,6 +517,8 @@ export function installMockCore(): void {
           return searchMockHistory(a.request as Parameters<typeof searchMockHistory>[0]);
         case 'palette_rank':
           return mockRank(a.query as string, a.items as string[]);
+        case 'complete_line':
+          return mockCompletion(a.before as string, a.asked as boolean);
         case 'error_help': {
           const failed = a.failed as { command: string | null; exit: number; output: string };
           const name = /command not found: (\S+)/.exec(failed.output)?.[1];

@@ -17,6 +17,7 @@ import { EditorSelection, EditorState, Prec, type Extension } from '@codemirror/
 import { drawSelection, EditorView, keymap, type KeyBinding } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { controlByte } from './routing';
+import { suggestions, type Suggest } from './suggestions';
 
 /** What the box does outside the editor. */
 export interface EditorHost {
@@ -30,6 +31,8 @@ export interface EditorHost {
   older(): void;
   newer(): void;
   searchHistory(): void;
+  /** What can come after the text before the cursor. */
+  suggest: Suggest;
   /** Pasted or dropped text; the host decides whether it goes in. */
   paste(text: string): void;
   /** Whether several lines can be sent as one command. */
@@ -79,6 +82,9 @@ export class BoxEditor {
     private readonly host: EditorHost,
   ) {
     this.extensions = [
+      suggestions(host.suggest, () => {
+        host.handOver('\t');
+      }),
       Prec.high(keymap.of(this.keys())),
       history(),
       keymap.of([...standardKeymap, ...historyKeymap]),
@@ -178,12 +184,6 @@ export class BoxEditor {
       { key: 'ArrowDown', run: newer },
       { key: 'Ctrl-p', run: older },
       { key: 'Ctrl-n', run: newer },
-      {
-        key: 'Tab',
-        run: run(() => {
-          host.handOver('\t');
-        }),
-      },
       {
         key: 'Ctrl-r',
         run: run(() => {

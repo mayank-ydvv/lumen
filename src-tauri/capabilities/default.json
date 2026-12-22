@@ -47,6 +47,7 @@
     "allow-block-output",
     "allow-palette-rank",
     "allow-pane-context",
-    "allow-error-help"
+    "allow-error-help",
+    "allow-complete-line"
   ]
 }

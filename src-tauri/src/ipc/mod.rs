@@ -6,6 +6,7 @@
 //! Schema 3: pane output messages are framed (see [`pty::frame`]) and carry shell events.
 //! Schema 4: the palette, pane context and the other Phase 3 commands.
 
+pub mod complete;
 pub mod context;
 pub mod diagnose;
 pub mod fonts;
@@ -114,6 +115,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             palette::palette_rank,
             context::pane_context,
             diagnose::error_help,
+            complete::complete_line,
         ])
         .events(collect_events![
             pty::PtyExited,

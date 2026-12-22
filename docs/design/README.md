@@ -64,3 +64,4 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `3-01-palette.jpg` | Command palette (⌘K / Ctrl+Shift+P, or the title-bar search button): actions that apply now with their shortcuts, shells, profiles, SSH servers and themes; past commands are typed, never run |
 | `3-02-context-bar.jpg` | Context bar under each pane: folder, git branch with changes and commits to push, Node version, exit code of the last command; fixed height, can be turned off |
 | `3-03-error-help.jpg` | Help after a failed command: the cause in plain words and a fix that is put at the prompt, never run; on a full screen the card sits above the prompt, at the right |
+| `3-04-autocomplete.jpg` | Input box with autocomplete: subcommands with one-line descriptions, the matched letters marked, and which key does what; Enter always runs what is typed |

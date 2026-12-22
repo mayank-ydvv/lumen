@@ -1,8 +1,8 @@
 //! Ranking and typo lookup over as many names as a large `PATH` holds.
-#![allow(missing_docs)]
+#![allow(missing_docs, clippy::expect_used)]
 
 use criterion::{Criterion, criterion_group, criterion_main};
-use lumen_complete::{TypoTree, rank};
+use lumen_complete::{Programs, Request, Specs, TypoTree, complete, rank};
 use std::hint::black_box;
 
 /// Names shaped like real programs: a stem, sometimes with a suffix.
@@ -34,6 +34,36 @@ fn benches(c: &mut Criterion) {
     c.bench_function("typo in 5k names", |b| {
         b.iter(|| tree.closest(black_box("pyhtona3"), 3));
     });
+
+    // Whole lines, in a folder with 1,000 files.
+    let dir = std::env::temp_dir().join("lumen-complete-bench");
+    std::fs::create_dir_all(&dir).expect("temp folder");
+    for i in 0..1_000 {
+        std::fs::write(dir.join(format!("file-{i}.txt")), "").expect("temp file");
+    }
+    let specs = Specs::open().expect("built-in data");
+    let programs = Programs {
+        names,
+        ..Programs::default()
+    };
+    for line in ["gi", "git commit --a", "gcc -f", "cat fil"] {
+        c.bench_function(&format!("complete {line:?}"), |b| {
+            b.iter(|| {
+                let request = Request {
+                    line: black_box(line),
+                    asked: false,
+                    powershell: false,
+                    cwd: Some(&dir),
+                    home: None,
+                    programs: &programs,
+                    branches: &Vec::new,
+                };
+                complete(&request, &specs)
+            });
+        });
+    }
+    c.bench_function("open command data", |b| b.iter(Specs::open));
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 criterion_group!(group, benches);

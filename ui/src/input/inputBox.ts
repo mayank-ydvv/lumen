@@ -16,6 +16,7 @@ import type { BoxEditor, EditorHost } from './editor';
 import { placeBox } from './placement';
 import { Recall } from './recall';
 import { PromptOwner } from './routing';
+import type { Suggest } from './suggestions';
 
 export interface InputBoxDeps {
   model: BlockModel<LineMarker>;
@@ -27,6 +28,8 @@ export interface InputBoxDeps {
   /** Past commands, newest first. */
   history(): Promise<string[]>;
   searchHistory(): void;
+  /** Autocomplete; answers for an older text are dropped. */
+  suggest: Suggest;
   /** Several lines that would each run: ask first. */
   onRiskyPaste(text: string): void;
 }
@@ -184,6 +187,7 @@ export class InputBox {
     if (typed === null) return;
     this.release();
     this.editor.clear();
+    this.deps.model.noteSubmitted(text);
     this.send(`${typed}\r`);
   }
 
@@ -194,7 +198,7 @@ export class InputBox {
     }
     this.term.scrollToBottom();
     // Not typing: after Ctrl+C and Ctrl+L the shell draws an empty prompt again.
-    if (byte === '\x03') this.deps.model.noteTyped(byte);
+    if (byte === '\x03') this.deps.model.noteCancelled();
     this.deps.send(byte);
   }
 
@@ -315,6 +319,7 @@ export class InputBox {
       paste: (text) => {
         this.paste(text);
       },
+      suggest: this.deps.suggest,
       multiline: () => this.multiline(),
       terminalSelection: () => this.term.getSelection(),
       scroll: (lines) => {

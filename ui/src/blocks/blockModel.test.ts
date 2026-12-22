@@ -149,4 +149,31 @@ describe('BlockModel', () => {
     feed(m, 2, 2, A, B);
     expect(m.promptsSinceEnd).toBe(2);
   });
+
+  it('names a block after all the lines the input box sent (bash reports only the first)', () => {
+    const m = new BlockModel<Mark>();
+    const run = (sent: string, reported: string | null) => {
+      feed(m, 0, 0, A);
+      feed(m, 0, 2, B);
+      m.noteSubmitted(sent);
+      feed(m, 1, 0, { kind: 'commandStart', command: reported, truncated: false });
+      feed(m, 2, 0, { kind: 'commandEnd', exit: 0 });
+      return m.blocks.at(-1)?.command;
+    };
+    expect(run('echo one\necho two', 'echo one')).toBe('echo one\necho two');
+    expect(run('ls', 'ls')).toBe('ls');
+    expect(run(' secret\nx', null)).toBeNull();
+    expect(run('echo onetwo\nx', 'echo one')).toBe('echo one');
+  });
+
+  it('keeps an empty prompt empty after Ctrl+C from the input box', () => {
+    const m = new BlockModel<Mark>();
+    feed(m, 0, 0, A);
+    feed(m, 0, 2, B);
+    m.noteCancelled();
+    expect(m.atEmptyPrompt(0, 2)).toBe(true); // fish draws no new prompt
+    feed(m, 1, 0, A);
+    feed(m, 1, 2, B);
+    expect(m.promptId).toBe(2);
+  });
 });
