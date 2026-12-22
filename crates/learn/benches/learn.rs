@@ -3,7 +3,7 @@
 
 use criterion::{Criterion, criterion_group, criterion_main};
 use lumen_complete::Specs;
-use lumen_learn::{Pages, explain, parse};
+use lumen_learn::{Pages, check, explain, parse};
 use std::hint::black_box;
 
 const LINE: &str =
@@ -16,6 +16,7 @@ fn benches(c: &mut Criterion) {
     c.bench_function("explain", |b| {
         b.iter(|| explain(black_box(LINE), false, &pages, &specs));
     });
+    c.bench_function("shield", |b| b.iter(|| check(black_box(LINE), false)));
     c.bench_function("open the pages", |b| b.iter(Pages::open));
 }
 

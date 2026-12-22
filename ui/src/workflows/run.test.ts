@@ -53,6 +53,26 @@ describe('WorkflowRun', () => {
     expect(run.snapshot()).toEqual({ step: 1, state: 'done', note: null });
   });
 
+  it('waits when the danger shield’s question was answered with no', () => {
+    const { port, ran } = pane();
+    let refuse: () => void = () => undefined;
+    const asking: RunPort = {
+      ...port,
+      run: (_, refused) => {
+        refuse = refused;
+        return true;
+      },
+    };
+    const run = new WorkflowRun('w', ['a', 'b'], asking);
+    run.start();
+    refuse();
+    expect(run.snapshot()).toEqual({ step: 0, state: 'paused', note: 'You stopped this step.' });
+    asking.run = (command, refused) => port.run(command, refused);
+    run.resume();
+    vi.runAllTimers();
+    expect(ran).toEqual(['a']);
+  });
+
   it('stops at a failure and can try that step again', () => {
     const { port, ran, end } = pane();
     const run = new WorkflowRun('w', ['a', 'b'], port);

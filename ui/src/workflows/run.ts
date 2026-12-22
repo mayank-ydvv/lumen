@@ -14,8 +14,9 @@ export interface RunPort {
   exit(): number | null;
   /** At an empty prompt, with nothing typed. */
   idle(): boolean;
-  /** Runs a command at an idle prompt; `false` when it wasn't sent. */
-  run(command: string): boolean;
+  /** Runs a command at an idle prompt; `false` when it can't be sent. `refused` is called if
+   * it isn't sent after all: the danger shield asked, and the person said no. */
+  run(command: string, refused: () => void): boolean;
 }
 
 /** Told by the pane what happens in it. */
@@ -141,8 +142,13 @@ export class WorkflowRun implements PaneWatcher {
       return;
     }
     const at = { prompt: port.prompt(), block: port.lastBlock() };
-    if (port.run(command)) this.sent = at;
-    else {
+    this.sent = at;
+    const refused = () => {
+      this.sent = null;
+      if (this.status.state === 'running') this.pause('You stopped this step.');
+    };
+    if (!port.run(command, refused)) {
+      this.sent = null;
       this.set({
         state: 'failed',
         note: 'This shell would run its lines one by one. Make each line a step.',

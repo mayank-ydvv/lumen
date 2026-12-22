@@ -11,6 +11,7 @@ import { SshPromptDialog } from './ssh/SshPromptDialog';
 import { useSshHosts } from './store/sshHosts';
 import { LinkHint } from './terminal/LinkHint';
 import { PasteDialog } from './terminal/PasteDialog';
+import { DangerDialog } from './learn/DangerDialog';
 import { PaneGrid } from './layout/PaneGrid';
 import { loadSession, onQuitRequested } from './ipc';
 import { restoreSession, saveAndQuit, startAutosave } from './session/saver';
@@ -106,6 +107,7 @@ function Workspace({ version }: { version: string }) {
       </main>
       <SettingsHost />
       <PasteDialog />
+      <DangerDialog />
       <LinkHint />
       <SearchAll />
       <HistoryPanel />

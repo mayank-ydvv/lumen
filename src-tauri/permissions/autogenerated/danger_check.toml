@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-danger-check"
+description = "Enables the danger_check command without any pre-configured scope."
+commands.allow = ["danger_check"]
+
+[[permission]]
+identifier = "deny-danger-check"
+description = "Denies the danger_check command without any pre-configured scope."
+commands.deny = ["danger_check"]

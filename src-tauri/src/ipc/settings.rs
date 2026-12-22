@@ -94,6 +94,10 @@ pub struct Settings {
     pub context_bar: bool,
     /// Type commands in Lumen's input box instead of the shell's own line editor.
     pub input_box: bool,
+    /// Warn before a dangerous command runs.
+    pub shield: bool,
+    /// Ids of the danger rules that are switched off.
+    pub shield_off: Vec<String>,
     /// Notify when a command over 10 seconds ends while Lumen is in the background.
     pub notify: bool,
     /// Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
@@ -136,6 +140,8 @@ impl Default for Settings {
             history_mb: 25,
             context_bar: true,
             input_box: true,
+            shield: true,
+            shield_off: Vec::new(),
             notify: true,
             quake_hotkey: QuakeHotkey::Off,
         }

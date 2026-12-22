@@ -8,7 +8,7 @@ export interface FindSeed {
 import { create } from 'zustand';
 
 /** Transient UI state that is never saved. */
-export type SettingsSection = 'appearance' | 'terminal' | 'profiles' | 'ssh' | 'keyboard';
+export type SettingsSection = 'appearance' | 'terminal' | 'learn' | 'profiles' | 'ssh' | 'keyboard';
 
 interface UiStore {
   settingsOpen: boolean;

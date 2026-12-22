@@ -1,0 +1,520 @@
+# Commands Lumen warns about before they run. Read by crates/learn/src/danger.rs, which also
+# runs every `warn` and `ok` example as a test. The shield explains and asks; it never forbids.
+#
+# severity     danger: can destroy a system or everything someone owns. caution: often meant,
+#              but hard to undo.
+# title        what happens, one sentence. why: what that means. instead: something safer.
+#              `code` goes in backticks.
+# shell        posix (bash, zsh, fish) or powershell. Default: posix.
+# when         every condition given must hold for one command:
+#   program      the program (after sudo, env and the like), whole name
+#   flags        one regular expression per flag that must be there; -rf counts as -r and -f
+#   without      a flag that must not be there
+#   argument     matches one argument, whole. Unquoted ~ and variables stay as written; the same
+#                text in quotes never matches
+#   unless       an argument that makes it fine
+#   redirect     matches `sign file`, whole
+#   runs         the output of this program is what the command runs
+# text         instead of `when`: matches the line as typed
+#
+# Regular expressions ignore case for powershell.
+
+- id: delete-system
+  severity: danger
+  title: This deletes the whole system
+  why: The folder and everything in it are removed at once. There is no trash to get them back from, and the computer may not start again.
+  instead: Name the exact folder you want to delete, and look at it first with `ls`.
+  when:
+    program: rm
+    flags: ['-r|-R|--recursive']
+    argument: '/+(\*|\.|\./)?|/+(bin|boot|dev|etc|home|lib|lib64|opt|proc|root|sbin|sys|usr|var|Applications|Library|System|Users|Volumes|private)(/|/\*)?'
+  warn:
+    - rm -rf /
+    - sudo rm -fr /*
+    - rm -r -f --no-preserve-root /
+    - sudo -u root /bin/rm --recursive --force /etc
+    - ls && rm -rf /usr/*
+    - bash -c "rm -rf /"
+    - rm -rf ./build /
+  ok:
+    - rm -rf ./build
+    - rm -rf /tmp/build
+    - rm /etc/hosts.bak
+    - echo "rm -rf /"
+    - rm -rf /usr/local/thing
+    - "ls / # rm -rf /"
+    - git commit -m "never rm -rf / again"
+
+- id: delete-home
+  severity: danger
+  title: This deletes your home folder
+  why: Your documents, photos, settings and keys are all in there. They are removed at once, not put in the trash.
+  instead: Name the folder inside your home folder that you want to delete.
+  when:
+    program: rm
+    flags: ['-r|-R|--recursive']
+    argument: '(~|\$HOME|\$\{HOME\}|/(Users|home)/[^/]+)(/|/\*|/\.\*)?'
+  warn:
+    - rm -rf ~
+    - rm -rf ~/
+    - rm -rf ~/*
+    - rm -rf "$HOME"
+    - rm -r ${HOME}/*
+    - rm -rf /home/sam
+    - rm -rf ~ /projects
+  ok:
+    - rm -rf ~/projects/old
+    - rm -rf "~"
+    - rm -rf '$HOME'
+    - ls ~
+
+- id: delete-variable
+  severity: danger
+  title: This may delete the whole system
+  why: If the variable is empty, all that is left of the path is `/`, and everything on the computer is deleted.
+  instead: Write `${NAME:?}` instead of `$NAME`. The shell then stops if the variable is empty.
+  when:
+    program: rm
+    flags: ['-r|-R|--recursive']
+    argument: '\$(\w+|\{\w+\})/\*?'
+    unless: '\$(HOME|\{HOME\}|PWD|\{PWD\})/\*?'
+  warn:
+    - rm -rf "$DIR"/*
+    - rm -rf $BUILD/
+  ok:
+    - rm -rf "${DIR:?}"/*
+    - rm -rf $BUILD/cache
+    - rm -rf $BUILD
+
+- id: delete-here
+  severity: caution
+  title: This deletes everything in this folder
+  why: Files and folders are removed at once, not put in the trash.
+  instead: Run `ls` first to see what would go, or name the files.
+  when:
+    program: rm
+    flags: ['-r|-R|--recursive']
+    argument: '\*|\.|\./|\./\*|\.\.|\.\./|\.\./\*|\.\*'
+  warn:
+    - rm -rf *
+    - rm -rf ./*
+    - rm -rf ..
+  ok:
+    - rm -rf *.o
+    - rm -rf node_modules
+    - rm -f *
+
+- id: find-delete
+  severity: danger
+  title: This deletes files across the whole system or your home folder
+  why: Every file that matches is removed at once. If no condition comes before `-delete`, that is every file.
+  instead: Run it without `-delete` first to see the list.
+  when:
+    program: find
+    flags: ['-delete']
+    argument: '/+|~/?|\$HOME/?'
+  warn:
+    - find / -name "*.log" -delete
+    - find ~ -delete
+  ok:
+    - find . -name "*.o" -delete
+    - find / -name x
+
+- id: open-to-everyone
+  severity: caution
+  title: This lets everyone change these files
+  why: Every user and program on the computer can then change or replace everything in the folder. Some programs, such as `ssh`, refuse to work with files like that.
+  instead: '`chmod -R u+rwX` gives only you access. Use `chmod +x file` to make one script runnable.'
+  when:
+    program: chmod
+    flags: ['-R|--recursive']
+    argument: '0?777|a\+rwx|\+rwx|ugo\+rwx|a=rwx'
+  warn:
+    - chmod -R 777 .
+    - sudo chmod -R 0777 /var/www
+    - chmod --recursive a+rwx site
+  ok:
+    - chmod 755 run.sh
+    - chmod -R 755 site
+    - chmod +x run.sh
+
+- id: system-permissions
+  severity: danger
+  title: This changes who can use the system’s own files
+  why: The system relies on these settings. Without them it can refuse to start, or `sudo` can stop working, and putting them back by hand is close to impossible.
+  instead: Change only the folder you need.
+  when:
+    program: chmod|chown|chgrp
+    flags: ['-R|--recursive']
+    argument: '/+\*?|/+(bin|boot|dev|etc|lib|lib64|opt|root|sbin|sys|usr|var|Library|System|private)(/|/\*)?'
+  warn:
+    - sudo chown -R me /
+    - sudo chown -R me:staff /usr
+    - sudo chmod -R 755 /etc/
+  ok:
+    - sudo chown -R me /usr/local/lib
+    - chown -R me ./site
+
+- id: write-disk
+  severity: danger
+  title: This overwrites a whole disk
+  why: '`dd` writes straight over the disk, including the list of its files. Everything on it is lost, and a wrong letter means the wrong disk.'
+  instead: List your disks first (`diskutil list` or `lsblk`) and check the name twice.
+  when:
+    program: dd
+    argument: 'of=/dev/(r?disk|sd|hd|vd|xvd|nvme|mmcblk)\w*'
+  warn:
+    - sudo dd if=image.iso of=/dev/sda bs=4M
+    - dd if=/dev/zero of=/dev/rdisk2
+  ok:
+    - dd if=/dev/zero of=test.img bs=1M count=10
+    - dd if=/dev/sda of=backup.img
+
+- id: format-disk
+  severity: danger
+  title: This erases a disk
+  why: A new, empty file system replaces what is on it. The files that were there are lost.
+  instead: List your disks first (`diskutil list` or `lsblk`) and check the name twice.
+  when:
+    program: mkfs(\..+)?|mke2fs|newfs(_.+)?|blkdiscard
+    argument: '/dev/.+'
+  warn:
+    - sudo mkfs.ext4 /dev/sdb1
+    - mkfs -t ext4 /dev/sdb1
+  ok:
+    - mkfs.ext4 disk.img
+    - man mkfs
+
+- id: wipe-disk
+  severity: danger
+  title: This makes a disk unreadable
+  why: It removes the marks that say which file system is on the disk, so its files can’t be opened any more.
+  instead: '`wipefs /dev/…` without `-a` only shows what is there.'
+  when:
+    program: wipefs
+    flags: ['-a|--all']
+  warn:
+    - sudo wipefs -a /dev/sda
+  ok:
+    - wipefs /dev/sda
+
+- id: erase-disk
+  severity: danger
+  title: This erases a disk
+  why: Everything on the disk is lost.
+  instead: Run `diskutil list` first and check the name twice.
+  when:
+    program: diskutil
+    argument: '(?i)(eraseDisk|eraseVolume|zeroDisk|randomDisk|secureErase|partitionDisk)'
+  warn:
+    - diskutil eraseDisk APFS New disk2
+  ok:
+    - diskutil list
+
+- id: write-device
+  severity: danger
+  title: This overwrites a whole disk
+  why: The output is written straight over the start of the disk, where the list of its files is.
+  instead: Write to a normal file.
+  when:
+    redirect: '>>?\|? /dev/(r?disk|sd|hd|vd|xvd|nvme|mmcblk)\w*'
+  warn:
+    - echo hi > /dev/sda
+    - cat x.img >/dev/disk2
+  ok:
+    - ls > /dev/null
+    - ls 2> /dev/stderr
+
+- id: overwrite-system-file
+  severity: danger
+  title: This replaces a file the system needs
+  why: '`>` empties the file before writing. Without the old content, signing in or starting the computer can fail.'
+  instead: '`>>` adds to the end instead. Make a copy of the file first.'
+  when:
+    redirect: '>\|? /etc/(passwd|shadow|group|sudoers|fstab|hosts)'
+  warn:
+    - echo "127.0.0.1 a" > /etc/hosts
+  ok:
+    - echo "127.0.0.1 a" >> /etc/hosts
+    - cat /etc/hosts > hosts
+
+- id: move-to-nothing
+  severity: danger
+  title: This throws the files away
+  why: Whatever is moved to `/dev/null` is gone, and moving a file over it can break other programs.
+  instead: Use `rm` if you want to delete them.
+  when:
+    program: mv
+    argument: '/dev/null'
+  warn:
+    - mv notes.txt /dev/null
+  ok:
+    - mv a b
+
+- id: run-download
+  severity: caution
+  title: This runs a script from the internet without showing it to you
+  why: Whoever controls that address decides what runs on your computer, with all your rights. Many installers work this way, so ask yourself whether you trust this one.
+  instead: Download it to a file first, read it, then run it.
+  when:
+    program: sh|bash|zsh|fish|dash|ksh|python3?|perl|ruby|node|eval|source|\.
+    runs: curl|wget|fetch
+  warn:
+    - curl -fsSL https://example.com/install.sh | sh
+    - curl https://example.com/x | sudo bash -s -- --yes
+    - bash <(curl -s https://example.com/x)
+    - sh -c "$(wget -qO- https://example.com/x)"
+    - eval "$(curl -s https://example.com/x)"
+  ok:
+    - curl https://example.com/x | jq .
+    - curl -o install.sh https://example.com/x
+    - cat install.sh | sh
+
+- id: fork-bomb
+  severity: danger
+  title: This freezes the computer
+  why: It starts copies of itself, which start more copies, until nothing else can run.
+  instead: There is no useful reason to run this.
+  text: ':\s*\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;?\s*:'
+  warn:
+    - ':(){ :|:& };:'
+    - ':() { : | : & }; :'
+  ok:
+    - 'a() { b | c & }; a'
+
+- id: force-push-main
+  severity: danger
+  title: This replaces the main branch for everyone
+  why: Commits that others pushed and you don’t have are removed from the server, without a warning.
+  instead: '`git push --force-with-lease` stops if someone else pushed in the meantime. Better still, push to another branch.'
+  when:
+    program: git
+    subcommand: push
+    flags: ['-f|--force']
+    argument: '(\S+:)?(refs/heads/)?(main|master|develop|production|release)'
+  warn:
+    - git push --force origin main
+    - git push -f origin HEAD:master
+  ok:
+    - git push origin main
+    - git push --force-with-lease origin main
+    - git commit -m "push --force main"
+
+- id: force-push-main-plus
+  severity: danger
+  title: This replaces the main branch for everyone
+  why: The `+` means force. Commits that others pushed and you don’t have are removed from the server.
+  instead: '`git push --force-with-lease` stops if someone else pushed in the meantime.'
+  when:
+    program: git
+    subcommand: push
+    argument: '\+(\S+:)?(refs/heads/)?(main|master|develop|production|release)'
+  warn:
+    - git push origin +main
+  ok:
+    - git push origin main
+
+- id: force-push
+  severity: caution
+  title: This replaces the branch on the server
+  why: Commits that others pushed to it and you don’t have are removed.
+  instead: '`git push --force-with-lease` does the same, but stops if someone else pushed in the meantime.'
+  when:
+    program: git
+    subcommand: push
+    flags: ['-f|--force']
+    unless: '(\S+:)?(refs/heads/)?(main|master|develop|production|release)'
+  warn:
+    - git push -f
+    - git push --force origin my-branch
+  ok:
+    - git push
+    - git push --force-with-lease
+
+- id: git-reset-hard
+  severity: caution
+  title: This throws away your uncommitted changes
+  why: Git keeps commits, but changes you haven’t committed can’t be brought back.
+  instead: '`git stash` puts them aside, so you can get them back.'
+  when:
+    program: git
+    subcommand: reset
+    flags: ['--hard']
+  warn:
+    - git reset --hard
+    - git reset --hard HEAD~2
+  ok:
+    - git reset HEAD~1
+    - git reset --soft HEAD~1
+
+- id: git-discard-all
+  severity: caution
+  title: This throws away your uncommitted changes in this folder
+  why: Changes you haven’t committed can’t be brought back.
+  instead: '`git stash` puts them aside, so you can get them back.'
+  when:
+    program: git
+    subcommand: checkout|restore
+    argument: '\.|\./|:/'
+    without: '--staged'
+  warn:
+    - git checkout .
+    - git checkout -- .
+    - git restore .
+  ok:
+    - git checkout main
+    - git restore --staged .
+    - git restore notes.txt
+
+- id: git-clean
+  severity: caution
+  title: This deletes every file git doesn’t know
+  why: New files you haven’t added yet are removed at once, and git has no copy of them.
+  instead: '`git clean -n` shows what would be deleted.'
+  when:
+    program: git
+    subcommand: clean
+    flags: ['-f|--force']
+    without: '-n|--dry-run'
+  warn:
+    - git clean -fd
+    - git clean -xdf
+  ok:
+    - git clean -n
+    - git clean -nfd
+
+- id: crontab-remove
+  severity: caution
+  title: This deletes all your scheduled jobs
+  why: It doesn’t ask, and there is no copy. `-r` is right next to `-e` (edit) on the keyboard.
+  instead: '`crontab -l > jobs.txt` saves them first.'
+  when:
+    program: crontab
+    flags: ['-r']
+    without: '-i'
+  warn:
+    - crontab -r
+  ok:
+    - crontab -e
+    - crontab -l
+
+- id: ps-delete-system
+  shell: powershell
+  severity: danger
+  title: This deletes a whole drive, Windows, or your user folder
+  why: Everything in it is removed at once and doesn’t go to the Recycle Bin.
+  instead: Add `-WhatIf` to see what would be deleted.
+  when:
+    program: Remove-Item|rm|ri|del|erase|rd|rmdir
+    flags: ['-re?c?u?r?s?e?']
+    without: '-wh?a?t?i?f?'
+    argument: '[a-z]:[\\/]?\*?|[a-z]:[\\/](Windows|Users|Program Files( \(x86\))?)([\\/]\*?)?|~([\\/]\*?)?|\$HOME([\\/]\*?)?|\$env:(USERPROFILE|SystemRoot|SystemDrive|windir)([\\/]\*?)?|/|/\*'
+  warn:
+    - Remove-Item -Recurse -Force C:\
+    - rm -r -fo C:\Windows
+    - del ~ -recurse
+    - Remove-Item $env:USERPROFILE\* -Recurse
+    - ri "C:\Program Files" -Recurse
+  ok:
+    - Remove-Item -Recurse .\build
+    - Remove-Item C:\temp\x -Recurse
+    - Remove-Item C:\ -Recurse -WhatIf
+    - Get-ChildItem C:\ -Recurse
+
+- id: ps-delete-here
+  shell: powershell
+  severity: caution
+  title: This deletes everything in this folder
+  why: Files and folders are removed at once and don’t go to the Recycle Bin.
+  instead: Add `-WhatIf` to see what would be deleted.
+  when:
+    program: Remove-Item|rm|ri|del|erase|rd|rmdir
+    flags: ['-re?c?u?r?s?e?']
+    without: '-wh?a?t?i?f?'
+    argument: '\*|\.|\.[\\/]\*?|\.\.([\\/]\*?)?'
+  warn:
+    - Remove-Item * -Recurse
+    - rm -r -fo .\*
+  ok:
+    - Remove-Item *.tmp
+
+- id: ps-format-disk
+  shell: powershell
+  severity: danger
+  title: This erases a disk
+  why: Everything on it is lost.
+  instead: Run `Get-Disk` or `Get-Volume` first and check the number twice.
+  when:
+    program: Format-Volume|Clear-Disk|Initialize-Disk|Remove-Partition|format(\.com)?
+    without: '-wh?a?t?i?f?'
+  warn:
+    - Format-Volume -DriveLetter D
+    - Clear-Disk -Number 1 -RemoveData
+  ok:
+    - Get-Volume
+    - Format-Table
+
+- id: ps-run-download
+  shell: powershell
+  severity: caution
+  title: This runs a script from the internet without showing it to you
+  why: Whoever controls that address decides what runs on your computer, with all your rights. Many installers work this way, so ask yourself whether you trust this one.
+  instead: Download it to a file first (`-OutFile`), read it, then run it.
+  when:
+    program: iex|Invoke-Expression
+    runs: iwr|irm|curl|wget|Invoke-WebRequest|Invoke-RestMethod
+  warn:
+    - irm https://example.com/install.ps1 | iex
+    - iex (iwr https://example.com/x)
+    - Invoke-Expression "$(irm https://example.com/x)"
+  ok:
+    - irm https://example.com/data.json
+    - iex $command
+
+- id: ps-force-push-main
+  shell: powershell
+  severity: danger
+  title: This replaces the main branch for everyone
+  why: Commits that others pushed and you don’t have are removed from the server, without a warning.
+  instead: '`git push --force-with-lease` stops if someone else pushed in the meantime.'
+  when:
+    program: git
+    subcommand: push
+    flags: ['-f|--force']
+    argument: '(\S+:)?(main|master|develop|production|release)'
+  warn:
+    - git push --force origin main
+  ok:
+    - git push origin main
+
+- id: ps-git-reset-hard
+  shell: powershell
+  severity: caution
+  title: This throws away your uncommitted changes
+  why: Git keeps commits, but changes you haven’t committed can’t be brought back.
+  instead: '`git stash` puts them aside, so you can get them back.'
+  when:
+    program: git
+    subcommand: reset
+    flags: ['--hard']
+  warn:
+    - git reset --hard
+  ok:
+    - git reset HEAD~1
+
+- id: ps-allow-scripts
+  shell: powershell
+  severity: caution
+  title: This lets any script run
+  why: Windows then no longer asks before running scripts, including ones from the internet.
+  instead: '`Set-ExecutionPolicy RemoteSigned -Scope CurrentUser` allows your own scripts only.'
+  when:
+    program: Set-ExecutionPolicy
+    argument: 'Unrestricted|Bypass'
+    unless: 'Process'
+  warn:
+    - Set-ExecutionPolicy Unrestricted
+    - Set-ExecutionPolicy -ExecutionPolicy Bypass
+  ok:
+    - Set-ExecutionPolicy RemoteSigned
+    - Set-ExecutionPolicy Bypass -Scope Process

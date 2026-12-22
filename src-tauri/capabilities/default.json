@@ -48,6 +48,8 @@
     "allow-palette-rank",
     "allow-pane-context",
     "allow-error-help",
+    "allow-danger-check",
+    "allow-danger-rules",
     "allow-complete-line",
     "allow-command-ended",
     "allow-workflows-get",

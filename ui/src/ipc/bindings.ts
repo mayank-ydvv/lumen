@@ -241,6 +241,21 @@ export const commands = {
 	 */
 	errorHelp: (pane: number, failed: FailedCommand_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ErrorHelp_Serialize | null>("error_help", { pane, failed }, options),
 	/**
+	 * The dangers in a command about to run, worst first. Always empty for panes without Lumen's
+	 * hooks (SSH panes too). The command is only looked at, never stored.
+	 * 
+	 * # Errors
+	 * Fails if the background job could not run.
+	 */
+	dangerCheck: (pane: number, command: string, options?: InvokeOptions) => __TAURI_INVOKE<DangerRule[]>("danger_check", { pane, command }, options),
+	/**
+	 * Everything the shield warns about, for the settings.
+	 * 
+	 * # Errors
+	 * Fails if the background job could not run.
+	 */
+	dangerRules: (options?: InvokeOptions) => __TAURI_INVOKE<DangerRule[]>("danger_rules", undefined, options),
+	/**
 	 * Suggests what can come after `before` (the text up to the cursor); `asked` when the user
 	 * pressed Tab. Empty for panes without Lumen's hooks (SSH panes too). Reads names only and
 	 * runs nothing; nothing leaves this computer.
@@ -376,6 +391,22 @@ export type CursorStyle =
 "bar" | 
 /**  Line under the cell. */
 "underline";
+
+/**  A dangerous kind of command. Texts may hold `code` in backticks. */
+export type DangerRule = {
+	/**  Stable name, kept in the settings when the rule is switched off. */
+	id: string,
+	/**  It can destroy a system or everything someone owns; otherwise it is hard to undo. */
+	severe: boolean,
+	/**  What happens. */
+	title: string,
+	/**  What that means. */
+	why: string,
+	/**  Something safer. */
+	instead: string,
+	/**  It is about `PowerShell` commands. */
+	powershell: boolean,
+};
 
 /**  An environment variable set for a profile's shell. */
 export type EnvVar = {
@@ -958,6 +989,10 @@ export type Settings_Deserialize = {
 	contextBar?: boolean,
 	/**  Type commands in Lumen's input box instead of the shell's own line editor. */
 	inputBox?: boolean,
+	/**  Warn before a dangerous command runs. */
+	shield?: boolean,
+	/**  Ids of the danger rules that are switched off. */
+	shieldOff?: string[],
 	/**  Notify when a command over 10 seconds ends while Lumen is in the background. */
 	notify?: boolean,
 	/**
@@ -1006,6 +1041,10 @@ export type Settings_Serialize = {
 	contextBar: boolean,
 	/**  Type commands in Lumen's input box instead of the shell's own line editor. */
 	inputBox: boolean,
+	/**  Warn before a dangerous command runs. */
+	shield: boolean,
+	/**  Ids of the danger rules that are switched off. */
+	shieldOff: string[],
 	/**  Notify when a command over 10 seconds ends while Lumen is in the background. */
 	notify: boolean,
 	/**

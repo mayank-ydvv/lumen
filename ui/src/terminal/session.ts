@@ -37,6 +37,9 @@ import { BlockView } from '../blocks/blockView';
 import { blockState } from '../blocks/blockModel';
 import { isTyping, typedCommand } from '../blocks/blockText';
 import type { PaneWatcher, RunPort } from '../workflows/run';
+import { askDanger, checkCommand, shieldOn } from '../learn/dangers';
+import { SendGuard } from '../learn/sendGuard';
+import { MOVES, typedLines } from '../learn/typedLine';
 
 /** Commands shorter than this end without a notification (the core checks too). */
 const LONG_SECONDS = 10;
@@ -45,6 +48,10 @@ const INTEGRATION_GRACE_MS = 2000;
 
 /** Past commands Up can reach. */
 const RECALLED = 200;
+
+/** The shell shows a key this long after it was pressed; Enter waits for it before the danger
+ * shield reads the line. */
+const ECHO_MS = 30;
 
 const DIM = '\x1b[2m';
 const RED = '\x1b[31m';
@@ -64,8 +71,8 @@ export interface SessionEvents {
   onLinkLeave?: () => void;
   /** A link was clicked (the handler checks the modifier). */
   onLinkActivate?: (link: TermLink, event: MouseEvent) => void;
-  /** Broadcast input: the PTY panes typing should go to, or `undefined` for just this one. */
-  broadcastTargets?: () => number[] | undefined;
+  /** Broadcast input: the panes typing should go to, or `undefined` for just this one. */
+  broadcastTargets?: () => TerminalSession[] | undefined;
   /** Ctrl+R in the input box. */
   onSearchHistory?: () => void;
   /** Lumen started the shell with its hooks, but no mark arrived: no blocks in this pane. */
@@ -113,6 +120,13 @@ export class TerminalSession {
   /** Lumen's own editor at the prompt; local panes only. */
   private box?: InputBox;
   private settings: Settings;
+  /** Every command Lumen sends goes through this. */
+  private readonly guard: SendGuard;
+  /** Waiting for the first Enter, to see whether the shell's hooks work. */
+  private armed = false;
+  private lastTyped = 0;
+  /** The prompt at which the cursor may have moved off the end of the line. */
+  private movedAt = -1;
   private readonly grid = new GridSize();
   private readonly scheduler: WriteScheduler;
 
@@ -126,6 +140,18 @@ export class TerminalSession {
     this.theme = theme;
     this.settings = settings;
     this.term = new Terminal(terminalOptions(theme, settings));
+    this.guard = new SendGuard({
+      enabled: () => shieldOn() && !this.isRemote && this.blocks?.model.seenMark === true,
+      check: async (command) => (this.pane === undefined ? [] : checkCommand(this.pane, command)),
+      ask: (command, dangers) =>
+        askDanger(command, dangers, this.events.broadcastTargets?.()?.length ?? 1),
+      replay: (data) => {
+        this.onKeys(data);
+      },
+    });
+    this.cleanups.push(() => {
+      this.guard.dispose();
+    });
     this.scheduler = new WriteScheduler({
       write: (data, done) => {
         this.term.write(data, () => {
@@ -275,7 +301,7 @@ export class TerminalSession {
       since: (id) => model.blocks.filter((b) => b.id > id).map(blockState),
       exit: () => model.blocks.at(-1)?.exit ?? null,
       idle: () => box.idle,
-      run: (command) => box.run(command),
+      run: (command, refused) => box.run(command, refused),
     };
   }
 
@@ -400,6 +426,7 @@ export class TerminalSession {
           this.write(data);
         },
         fillBox: (command) => this.fillBox(command),
+        guard: (command, go) => this.guard.send({ commands: () => [command], go }),
         live: () => this.pane !== undefined && !this.ended,
       },
     );
@@ -481,6 +508,8 @@ export class TerminalSession {
         send: (data) => {
           this.write(data);
         },
+        guard: (command, go, cancelled) =>
+          this.guard.send({ commands: () => [command], go, cancelled }),
         broadcasting: () => (this.events.broadcastTargets?.()?.length ?? 0) > 1,
         history: async () => {
           const page = await searchHistory({
@@ -553,25 +582,10 @@ export class TerminalSession {
         this.events.onExit?.(code);
       });
       this.connection.push(unlisten);
-      let armed = integration;
+      this.armed = integration;
       const onData = term.onData((data) => {
         bench?.markInput();
-        if (this.box?.active === true && isTyping(data)) {
-          this.box.redirect(data); // a key that beat the focus change
-          return;
-        }
-        if (isTyping(data)) {
-          this.blocks?.model.noteTyped(data);
-          this.watcher?.typed();
-        }
-        if (armed && data.includes('\r')) {
-          armed = false;
-          this.watchIntegration();
-        }
-        const targets = this.events.broadcastTargets?.();
-        const input = { kind: 'text', data } as const;
-        if (targets && targets.length > 1) void writePanes(targets, input).catch(() => undefined);
-        else void writePane(pane, input).catch(() => undefined);
+        if (!isTyping(data) || !this.guard.hold(data)) this.onKeys(data);
       });
       const onBinary = term.onBinary((data) => {
         void writePane(pane, { kind: 'bytes', data: binaryStringToBytes(data) }).catch(
@@ -594,6 +608,80 @@ export class TerminalSession {
       this.ended = true;
       this.events.onExit?.(null); // keeps the pane, marked ended (SSH panes offer Reconnect)
     }
+  }
+
+  /** Keys for the shell, or an answer of the terminal itself to a program. */
+  private onKeys(data: string): void {
+    if (this.box?.active === true && isTyping(data)) {
+      this.box.redirect(data); // a key that beat the focus change
+      return;
+    }
+    // Automation and some input methods send text and Enter as one.
+    const [, text, enter] = /^([^\p{Cc}]+)?([\r\n])$/u.exec(data) ?? [];
+    if (enter === undefined || !this.canRead) {
+      this.forward(data);
+      return;
+    }
+    if (text !== undefined) this.forward(text);
+    this.guard.send({
+      commands: () => this.readTyped(),
+      wait: Math.max(0, Math.ceil(this.lastTyped + ECHO_MS - performance.now())),
+      go: () => {
+        this.forward(enter);
+      },
+      cancelled: () => {
+        this.focus();
+      },
+    });
+  }
+
+  /** Something may be typed at the shell's own prompt. Never true while a command runs, so
+   * what a program asks for (a password) is never read. */
+  private get canRead(): boolean {
+    const model = this.blocks?.model;
+    const input = model?.prompt?.input;
+    return (
+      !this.isRemote &&
+      model?.running === undefined &&
+      input !== undefined &&
+      input !== null &&
+      !input.marker.isDisposed &&
+      !this.inAltScreen()
+    );
+  }
+
+  /** The line typed here, and those of the other panes that get the same keys. */
+  private readTyped(): string[] {
+    const targets = this.events.broadcastTargets?.() ?? [this];
+    return targets.flatMap((session) => {
+      const model = session.blocks?.model;
+      const input = model?.prompt?.input;
+      if (!session.canRead || !model || !input) return [];
+      const from = { line: input.marker.line, x: input.x };
+      // The other panes move along with this one.
+      const moved = this.movedAt === this.blocks?.model.promptId;
+      return typedLines(session.term.buffer.active, session.term.cols, from, moved);
+    });
+  }
+
+  private forward(data: string): void {
+    const { pane } = this;
+    if (pane === undefined) return;
+    if (isTyping(data)) {
+      const model = this.blocks?.model;
+      if (model && MOVES.test(data)) this.movedAt = model.promptId;
+      this.lastTyped = performance.now();
+      model?.noteTyped(data);
+      this.watcher?.typed();
+    }
+    if (this.armed && data.includes('\r')) {
+      this.armed = false;
+      this.watchIntegration();
+    }
+    const targets = this.events.broadcastTargets?.()?.flatMap((s) => s.pane ?? []);
+    const input = { kind: 'text', data } as const;
+    if (targets && targets.length > 1) void writePanes(targets, input).catch(() => undefined);
+    else void writePane(pane, input).catch(() => undefined);
   }
 
   /** Spawns with the pane's profile; if that profile or shell is gone (deleted, uninstalled),

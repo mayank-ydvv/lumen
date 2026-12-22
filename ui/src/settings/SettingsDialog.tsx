@@ -1,8 +1,18 @@
-import { Keyboard, Palette, Server, SquareTerminal, UserRound, X } from 'lucide-react';
+import {
+  GraduationCap,
+  Keyboard,
+  Palette,
+  Server,
+  SquareTerminal,
+  UserRound,
+  X,
+} from 'lucide-react';
 import { Dialog, Tabs } from 'radix-ui';
+import { focusedSession } from '../terminal/focused';
 import { useUi, type SettingsSection } from '../store/ui';
 import { AppearancePanel } from './AppearancePanel';
 import { KeyboardPanel } from './KeyboardPanel';
+import { LearnPanel } from './LearnPanel';
 import { ProfilesPanel } from './ProfilesPanel';
 import { SshPanel } from './SshPanel';
 import { TerminalPanel } from './TerminalPanel';
@@ -10,6 +20,7 @@ import { TerminalPanel } from './TerminalPanel';
 const SECTIONS = [
   { id: 'appearance', label: 'Appearance', Icon: Palette, Panel: AppearancePanel },
   { id: 'terminal', label: 'Terminal', Icon: SquareTerminal, Panel: TerminalPanel },
+  { id: 'learn', label: 'Learn', Icon: GraduationCap, Panel: LearnPanel },
   { id: 'profiles', label: 'Profiles', Icon: UserRound, Panel: ProfilesPanel },
   { id: 'ssh', label: 'SSH', Icon: Server, Panel: SshPanel },
   { id: 'keyboard', label: 'Shortcuts', Icon: Keyboard, Panel: KeyboardPanel },
@@ -38,6 +49,11 @@ export function SettingsDialog() {
         <Dialog.Content
           className="fixed top-1/2 left-1/2 z-40 flex h-[min(620px,calc(100vh-80px))] w-[min(820px,calc(100vw-48px))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-panel border border-line-strong bg-canvas text-ui shadow-2xl outline-none data-[state=open]:animate-[pop-in_180ms_var(--ease-snappy)]"
           aria-describedby={undefined}
+          onCloseAutoFocus={(e) => {
+            // What opened it (the palette) may be gone.
+            e.preventDefault();
+            focusedSession()?.focus();
+          }}
         >
           <Tabs.Root
             value={section}

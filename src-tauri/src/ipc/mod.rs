@@ -5,12 +5,14 @@
 //!
 //! Schema 3: pane output messages are framed (see [`pty::frame`]) and carry shell events.
 //! Schema 4: the palette, pane context and the other Phase 3 commands.
+//! Schema 5: learn mode.
 
 pub mod complete;
 pub mod context;
 pub mod diagnose;
 pub mod fonts;
 pub mod history;
+pub mod learn;
 pub mod lifecycle;
 pub mod links;
 pub mod notify;
@@ -27,7 +29,7 @@ use specta::Type;
 use tauri_specta::{Builder, collect_commands, collect_events};
 
 /// Version of the IPC contract. The UI refuses to run against a different version.
-pub const IPC_SCHEMA: u32 = 4;
+pub const IPC_SCHEMA: u32 = 5;
 
 /// Path of the generated TypeScript bindings, relative to `src-tauri/`.
 pub const BINDINGS_PATH: &str = "../ui/src/ipc/bindings.ts";
@@ -117,6 +119,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             palette::palette_rank,
             context::pane_context,
             diagnose::error_help,
+            learn::danger_check,
+            learn::danger_rules,
             complete::complete_line,
             notify::command_ended,
             workflows::workflows_get,

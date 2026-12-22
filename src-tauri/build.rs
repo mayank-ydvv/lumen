@@ -39,6 +39,8 @@ fn main() {
         "palette_rank",
         "pane_context",
         "error_help",
+        "danger_check",
+        "danger_rules",
         "complete_line",
         "command_ended",
         "workflows_get",

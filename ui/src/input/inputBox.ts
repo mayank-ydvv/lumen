@@ -24,6 +24,8 @@ export interface InputBoxDeps {
   live(): boolean;
   /** Sends keys to this pane's shell. */
   send(data: string): void;
+  /** Runs a command once the danger shield let it pass; `false` while it checks another. */
+  guard(command: string, go: () => void, cancelled: () => void): boolean;
   broadcasting(): boolean;
   /** Past commands, newest first. */
   history(): Promise<string[]>;
@@ -53,6 +55,8 @@ export class InputBox {
   private editor: BoxEditor | undefined;
   private loading = false;
   private wanted = false;
+  /** The shield looks at the box's text; keys go to the terminal, which holds them. */
+  private checking = false;
   private disposed = false;
   private frame = 0;
   private fallback: ReturnType<typeof setTimeout> | undefined;
@@ -147,14 +151,21 @@ export class InputBox {
     return this.atEmptyPrompt() && (!this.active || this.editor?.text === '');
   }
 
-  /** Runs a whole command at an idle prompt. Returns whether it was sent. */
-  run(command: string): boolean {
+  /** Runs a whole command at an idle prompt. Returns whether it is on its way; `refused` is
+   * called if it isn't sent after all. */
+  run(command: string, refused: () => void): boolean {
     const typed = this.idle ? typedCommand(command, this.multiline()) : null;
     if (typed === null) return false;
-    this.release();
-    this.deps.model.noteSubmitted(command);
-    this.send(`${typed}\r`);
-    return true;
+    const go = () => {
+      if (!this.idle) {
+        refused();
+        return;
+      }
+      this.release();
+      this.deps.model.noteSubmitted(command);
+      this.send(`${typed}\r`);
+    };
+    return this.deps.guard(command, go, refused);
   }
 
   /** Gives the prompt and the text to the shell's own editor, then sends `then`. */
@@ -202,10 +213,28 @@ export class InputBox {
     }
     const typed = text.trim() === '' ? '' : typedCommand(text, this.multiline());
     if (typed === null) return;
-    this.release();
-    this.editor.clear();
-    this.deps.model.noteSubmitted(text);
-    this.send(`${typed}\r`);
+    const done = () => {
+      this.checking = false;
+      return this.active && this.editor?.text === text;
+    };
+    this.checking = true;
+    this.term.focus();
+    const started = this.deps.guard(
+      text,
+      () => {
+        if (!done()) return;
+        this.release();
+        if (!this.atEmptyPrompt()) return;
+        this.editor?.clear();
+        this.deps.model.noteSubmitted(text);
+        this.send(`${typed}\r`);
+      },
+      () => {
+        if (done()) this.focus();
+        else this.term.focus();
+      },
+    );
+    if (!started) this.checking = false;
   }
 
   private control(byte: string): void {
@@ -249,7 +278,9 @@ export class InputBox {
   private readonly onTerminalFocus = (): void => {
     // After the click that caused it, so the terminal's own selection still works.
     setTimeout(() => {
-      if (this.active && document.activeElement === this.term.textarea) this.focus();
+      if (this.active && !this.checking && document.activeElement === this.term.textarea) {
+        this.focus();
+      }
     });
   };
 

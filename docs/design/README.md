@@ -68,3 +68,4 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `3-05-workflow-preview.jpg` | Running a workflow: fill in the blanks and see the exact commands; values are coloured, unquoted ones are highlighted with a warning |
 | `3-06-workflow-run.jpg` | A workflow's progress over its pane; it stopped at a failed step, which can be tried again |
 | `3-07-autocomplete-native.jpg` | Autocomplete in the real macOS app, opening upwards near the bottom of the window |
+| `4-01-danger-shield.jpg` | The danger shield: what the command would do, why that matters and something safer; Cancel has the focus, and each warning can be turned off in Settings → Learn |

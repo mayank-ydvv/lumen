@@ -504,6 +504,32 @@ async function connectMock(pane: Pane, id: number, h: MockHost): Promise<void> {
   );
 }
 
+/** Two rules of `data/danger-rules.yaml`, matched roughly. */
+const mockDangers = [
+  {
+    match: /\brm -rf (~|\/)(\s|$)/,
+    rule: {
+      id: 'delete-home',
+      severe: true,
+      title: 'This deletes your home folder',
+      why: 'Your documents, photos, settings and keys are all in there. They are removed at once, not put in the trash.',
+      instead: 'Name the folder inside your home folder that you want to delete.',
+      powershell: false,
+    },
+  },
+  {
+    match: /\bgit reset --hard\b/,
+    rule: {
+      id: 'git-reset-hard',
+      severe: false,
+      title: 'This throws away your uncommitted changes',
+      why: 'Git keeps commits, but changes you haven’t committed can’t be brought back.',
+      instead: '`git stash` puts them aside, so you can get them back.',
+      powershell: false,
+    },
+  },
+];
+
 export function installMockCore(): void {
   /** A tiny line editor standing in for the shell: echoes, backspace, Enter runs. */
   const type = (id: number, raw: unknown) => {
@@ -594,6 +620,10 @@ export function installMockCore(): void {
           return mockFill(a.workflow as WorkflowDoc, a.values as Record<string, string>);
         case 'complete_line':
           return mockCompletion(a.before as string, a.asked as boolean);
+        case 'danger_check':
+          return mockDangers.filter((d) => d.match.test(a.command as string)).map((d) => d.rule);
+        case 'danger_rules':
+          return mockDangers.map((d) => d.rule);
         case 'error_help': {
           const failed = a.failed as { command: string | null; exit: number; output: string };
           const name = /command not found: (\S+)/.exec(failed.output)?.[1];

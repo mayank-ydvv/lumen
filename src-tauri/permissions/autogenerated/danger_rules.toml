@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-danger-rules"
+description = "Enables the danger_rules command without any pre-configured scope."
+commands.allow = ["danger_rules"]
+
+[[permission]]
+identifier = "deny-danger-rules"
+description = "Denies the danger_rules command without any pre-configured scope."
+commands.deny = ["danger_rules"]

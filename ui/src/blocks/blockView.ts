@@ -62,6 +62,8 @@ export interface BlockViewDeps {
   write(data: string): void;
   /** Puts a command in the input box; `false` when the shell has the prompt. */
   fillBox(command: string): boolean;
+  /** Runs a command once the danger shield let it pass; `false` while it checks another. */
+  guard(command: string, go: () => void): boolean;
   /** The pane's program is running (it can be typed into). */
   live(): boolean;
 }
@@ -193,10 +195,13 @@ export class BlockView {
   rerun(id: number): boolean {
     const block = this.block(id);
     const typed = block && this.typed(block);
-    if (typed === null || typed === undefined || !this.atEmptyPrompt()) return false;
-    this.deps.write(`${typed}\r`);
-    this.model.noteTyped(`${typed}\r`);
-    return true;
+    const command = block?.command;
+    if (typed === null || typed === undefined || !command || !this.atEmptyPrompt()) return false;
+    return this.deps.guard(command, () => {
+      if (!this.atEmptyPrompt()) return; // something was typed meanwhile
+      this.deps.write(`${typed}\r`);
+      this.model.noteTyped(`${typed}\r`);
+    });
   }
 
   /** Puts a command at the empty prompt without running it. Returns whether it did. */

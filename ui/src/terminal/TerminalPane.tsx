@@ -87,8 +87,8 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
           const tab = useTabs.getState().tabs.find((t) => contains(t.root, paneId));
           if (!tab?.broadcast) return undefined;
           return leaves(tab.root).flatMap((id) => {
-            const pty = openSessions.get(id)?.ptyPane;
-            return pty === undefined ? [] : [pty];
+            const session = openSessions.get(id);
+            return session?.ptyPane === undefined ? [] : [session];
           });
         },
         onLinkActivate: (link, event) => {

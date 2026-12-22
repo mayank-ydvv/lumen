@@ -1,19 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-/** Commands the mock shell ran, oldest first. */
-const ran = (page: Page) =>
-  page.evaluate(() => (window as unknown as { lumenMockRan: string[] }).lumenMockRan);
-
-const box = (page: Page) => page.getByTestId('input-box').locator('.cm-content');
-
-async function palette(page: Page, query: string, title: string): Promise<void> {
-  // Both shortcuts, so the tests run on every system.
-  const mac = await page.evaluate(() => navigator.userAgent.includes('Mac'));
-  await page.keyboard.press(mac ? 'Meta+K' : 'Control+Shift+P');
-  await page.getByLabel('Search commands').fill(query);
-  await expect(page.getByRole('option', { name: title }).first()).toBeVisible();
-  await page.getByRole('option', { name: title }).first().click();
-}
+import { expect, test } from '@playwright/test';
+import { box, palette, ran } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');

@@ -2769,6 +2769,7 @@ dependencies = [
  "lumen-blocks",
  "lumen-complete",
  "lumen-git",
+ "lumen-learn",
  "lumen-pty",
  "lumen-shell-integration",
  "lumen-ssh",
