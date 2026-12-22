@@ -13,7 +13,9 @@ use russh::keys::agent::client::AgentClient;
 use russh::keys::{PrivateKeyWithHashAlg, PublicKeyOrCertificate, load_secret_key};
 use russh::{ChannelMsg, Disconnect};
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel};
+use tokio::sync::watch;
 use tokio::task::AbortHandle;
+use tokio::time::Instant;
 
 use crate::known::{KnownHosts, Verdict, fingerprint, openssh_line, verdict};
 use crate::prompt::{Answer, Ask, Question, ask};
@@ -280,6 +282,8 @@ struct HostCheck {
     port: u16,
     known: Arc<dyn KnownHosts>,
     ask: Ask,
+    /// True while the user is reading the question.
+    asking: Arc<watch::Sender<bool>>,
 }
 
 impl client::Handler for HostCheck {
@@ -304,7 +308,10 @@ impl client::Handler for HostCheck {
                     algorithm: key.algorithm().to_string(),
                     fingerprint: fingerprint(&key),
                 };
-                if ask(&self.ask, question).await == Some(Answer::Yes) {
+                self.asking.send_replace(true);
+                let answer = ask(&self.ask, question).await;
+                self.asking.send_replace(false);
+                if answer == Some(Answer::Yes) {
                     self.known
                         .remember(&self.host, self.port, &openssh_line(&key));
                     Ok(true)
@@ -312,6 +319,26 @@ impl client::Handler for HostCheck {
                     Err(SshError::HostKeyRejected)
                 }
             }
+        }
+    }
+}
+
+/// Waits for `work`, at most `limit` without a question open: checking a fingerprint takes a
+/// person longer than connecting may take. The clock starts again after an answer.
+async fn in_time<T>(
+    work: impl Future<Output = T>,
+    asking: &watch::Sender<bool>,
+    limit: Duration,
+) -> Option<T> {
+    let mut asking = asking.subscribe();
+    let mut work = std::pin::pin!(work);
+    let mut deadline = Instant::now() + limit;
+    loop {
+        let open = *asking.borrow_and_update();
+        tokio::select! {
+            done = &mut work => return Some(done),
+            () = tokio::time::sleep_until(deadline), if !open => return None,
+            _ = asking.changed() => deadline = Instant::now() + limit,
         }
     }
 }
@@ -329,17 +356,19 @@ async fn session(
         keepalive_interval: Some(Duration::from_secs(30)),
         ..client::Config::default()
     });
+    let asking = Arc::new(watch::Sender::new(false));
     let handler = HostCheck {
         host: target.host.clone(),
         port: target.port,
         known: Arc::clone(&deps.known),
         ask: Arc::clone(&deps.ask),
+        asking: Arc::clone(&asking),
     };
     let address = (target.host.as_str(), target.port);
-    let mut handle =
-        tokio::time::timeout(CONNECT_TIMEOUT, client::connect(config, address, handler))
-            .await
-            .map_err(|_| SshError::Timeout(format!("{}:{}", target.host, target.port)))??;
+    let connect = client::connect(config, address, handler);
+    let mut handle = in_time(connect, &asking, CONNECT_TIMEOUT)
+        .await
+        .ok_or_else(|| SshError::Timeout(format!("{}:{}", target.host, target.port)))??;
 
     authenticate(&mut handle, target, deps).await?;
     let channel = handle.channel_open_session().await?;
@@ -544,8 +573,70 @@ async fn password_login(
 
 #[cfg(test)]
 mod tests {
-    use super::expand_home;
-    use std::path::Path;
+    use super::*;
+    use tokio::sync::oneshot;
+
+    /// Remembers nothing, so every host is new.
+    struct Nobody;
+    impl KnownHosts for Nobody {
+        fn get(&self, _: &str, _: u16) -> Option<String> {
+            None
+        }
+        fn remember(&self, _: &str, _: u16, _: &str) {}
+    }
+
+    const SHORT: Duration = Duration::from_millis(60);
+
+    #[tokio::test]
+    async fn reading_a_question_does_not_use_up_the_time_to_connect() {
+        let asking = watch::Sender::new(false);
+        let slow_reader = async {
+            asking.send_replace(true);
+            tokio::time::sleep(SHORT * 5).await;
+            asking.send_replace(false);
+            "connected"
+        };
+        assert_eq!(
+            in_time(slow_reader, &asking, SHORT).await,
+            Some("connected")
+        );
+
+        let silent_server = std::future::pending::<()>();
+        assert_eq!(in_time(silent_server, &asking, SHORT).await, None);
+
+        let silent_after_the_answer = async {
+            asking.send_replace(true);
+            tokio::time::sleep(SHORT).await;
+            asking.send_replace(false);
+            std::future::pending::<()>().await;
+        };
+        assert_eq!(in_time(silent_after_the_answer, &asking, SHORT).await, None);
+    }
+
+    #[tokio::test]
+    async fn the_host_key_question_counts_as_a_question() {
+        use client::Handler as _;
+        let asking = Arc::new(watch::Sender::new(false));
+        let seen = Arc::clone(&asking);
+        let mut check = HostCheck {
+            host: "h".to_owned(),
+            port: 22,
+            known: Arc::new(Nobody),
+            ask: Arc::new(move |_| {
+                assert!(*seen.borrow());
+                let (tx, rx) = oneshot::channel();
+                tx.send(Answer::Yes).unwrap();
+                rx
+            }),
+            asking: Arc::clone(&asking),
+        };
+        let key =
+            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJdD7y3aLq454yWBdwLWbieU1ebz9/cu7/QEXn9OIeZJ"
+                .parse::<russh::keys::PublicKey>()
+                .unwrap();
+        assert!(check.check_server_key(&key.into()).await.unwrap());
+        assert!(!*asking.borrow());
+    }
 
     #[test]
     fn a_leading_tilde_means_the_home_folder() {

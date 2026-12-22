@@ -1,6 +1,6 @@
 //! A throwaway SSH server on 127.0.0.1 for trying Lumen's SSH panes by hand, without a real
-//! server, Remote Login or your `~/.ssh`. User `alice`, password `hunter2`. It echoes what
-//! you type and ends the session (exit status 0) on `exit`. A new host key is made on every
+//! server, Remote Login or your `~/.ssh`. User `alice`, password `hunter2` or any key.
+//! It echoes what you type and ends the session (exit status 0) on `exit`. A new host key is made on every
 //! start, so restarting it is also how to see Lumen's "host key CHANGED" stop.
 //!
 //! `cargo run -p lumen-ssh --example echo_server -- 2222`
@@ -14,7 +14,7 @@
 use std::sync::Arc;
 
 use russh::keys::{Algorithm, HashAlg, PrivateKey};
-use russh::server::{self, Auth, Msg, Session};
+use russh::server::{self, Auth, Msg, Session, VerifiedPublicKey};
 use russh::{Channel, ChannelId};
 
 const PROMPT: &[u8] = b"\x1b[32malice@echo\x1b[0m:~$ ";
@@ -29,6 +29,18 @@ impl server::Handler for Echo {
 
     async fn auth_password(&mut self, user: &str, password: &str) -> Result<Auth, Self::Error> {
         Ok(if user == "alice" && password == "hunter2" {
+            Auth::Accept
+        } else {
+            Auth::reject()
+        })
+    }
+
+    async fn auth_publickey(
+        &mut self,
+        user: &str,
+        _key: VerifiedPublicKey<'_>,
+    ) -> Result<Auth, Self::Error> {
+        Ok(if user == "alice" {
             Auth::Accept
         } else {
             Auth::reject()
@@ -104,7 +116,7 @@ async fn main() {
         .map_or(2222, |p| p.parse().expect("port number"));
     let key = PrivateKey::random(&mut rand::rng(), Algorithm::Ed25519).unwrap();
     println!(
-        "listening on 127.0.0.1:{port} (user alice, password hunter2)\nhost key {}",
+        "listening on 127.0.0.1:{port} (user alice, password hunter2 or any key)\nhost key {}",
         key.public_key().fingerprint(HashAlg::Sha256)
     );
     let mut config = server::Config::default();
