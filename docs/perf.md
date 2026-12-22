@@ -124,3 +124,19 @@ Where a typical warm start goes (ms from `main()`):
 About 270 ms is spent before any UI code runs, so nothing in the UI can reach 300 ms. Attaching WebGL after the first
 prompt was planned and dropped: it saves 7 ms, and the DOM and WebGL renderers can disagree on cell width, which would
 resize the terminal under the first prompt. What is left to try, with the trade-off, is in `docs/QUESTIONS.md` 11.
+
+## 2026-12-22: Phase 3, end of phase (same Mac, release build)
+
+| What | Measured | Budget |
+|---|---|---|
+| Launch → first prompt, 9 runs each, builds alternating | before Phase 3: median 371 ms (365–465); after: 383 ms (337–464) | 300 ms ❌, as before |
+| Key → painted in the input box (Chrome, 60 Hz, mock core), median / p95 | 11 / 20 ms; with suggestions 12 / 20 ms; deleting 19 / 21 ms | 10 ms, see below |
+| The same for a bare `<input>` | 7 / 19 ms | |
+| Autocomplete in the core, per key | 0.03–0.7 ms (`cat fil` in a 1,000-file folder is the slowest) | 5 ms ✅ |
+| `cat` of 100 MB, box and history on, window hidden | 3.6 s | no freeze (frames not recorded) |
+| App, compressed (`tar.gz`) | 5.5 → 8.4 MB | 20 MB installer ✅ |
+| App binary | 11.9 → 20.1 MB, of which command data 5.0 MB | |
+
+The two startup ranges overlap, so a real difference would be small. Key times include waiting for the next frame (up to
+16.7 ms at 60 Hz), so not even an empty text field meets 10 ms at p95. The box adds about 4 ms at the median and nothing at p95.
+Not measured: key times in WebKit, the engine the macOS app uses.

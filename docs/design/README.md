@@ -67,3 +67,4 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `3-04-autocomplete.jpg` | Input box with autocomplete: subcommands with one-line descriptions, the matched letters marked, and which key does what; Enter always runs what is typed |
 | `3-05-workflow-preview.jpg` | Running a workflow: fill in the blanks and see the exact commands; values are coloured, unquoted ones are highlighted with a warning |
 | `3-06-workflow-run.jpg` | A workflow's progress over its pane; it stopped at a failed step, which can be tried again |
+| `3-07-autocomplete-native.jpg` | Autocomplete in the real macOS app, opening upwards near the bottom of the window |

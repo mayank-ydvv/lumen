@@ -163,7 +163,7 @@ bytes to every installed shell. "mock ✅" below means checked in that browser o
 
 | # | Step | Expected | macOS | Linux | Windows |
 |---|---|---|---|---|---|
-| 1 | ⌘K (Ctrl+Shift+P) and type `split`, `theme`, `git` | Actions with their shortcuts, themes, and past commands; choosing a past command types it, never runs it | mock ✅ | | |
+| 1 | ⌘K (Ctrl+Shift+P) and type `split`, `theme`, `git` | Actions with their shortcuts, themes, and past commands; choosing a past command types it, never runs it | ✅ opens and finds; rest mock | | |
 | 2 | `cd` into a git repository, change a file, activate a venv | The bar under the pane shows folder, branch, number of changes, venv, Node version (Node projects) | ✅ | | |
 | 3 | Run `pyhton --version` | A card suggests `python3`; its button puts the fix in the box and doesn't run it | ✅ card; click: mock | | |
 | 4 | Type in the input box: click in the middle of the text, Shift+Enter, ⌘Z, Up/Down, Ctrl+C, Ctrl+D on an empty box | Mouse cursor, several lines, undo, history, a cleared line, the shell exits | ✅ except Ctrl+C and mouse | | |
@@ -172,12 +172,12 @@ bytes to every installed shell. "mock ✅" below means checked in that browser o
 | 7 | With text in the box, resize the window and split the pane | The box stays on the prompt's line and the text is kept | | | |
 | 8 | Ctrl+Cmd+E (Ctrl+Alt+E) with text in the box | The text moves to the shell's own line editor | mock ✅ | | |
 | 9 | Your own prompt: right-side prompt, two lines, p10k / starship transient prompt | The box starts where your prompt ends. If it can't tell, the shell keeps the prompt | ✅ right prompt | | |
-| 10 | Type `git ch`, `ls ` + Tab, `git checkout ` in a repository, `npm run ` in a Node project | Subcommands with descriptions, files, branches, scripts. Tab inserts; Enter runs only what is typed | mock ✅ | | |
+| 10 | Type `git ch`, `ls ` + Tab, `git checkout ` in a repository, `npm run ` in a Node project | Subcommands with descriptions, files, branches, scripts. Tab inserts; Enter runs only what is typed | ✅ subcommands, branches; rest mock | | |
 | 11 | Tab where nothing is known (a program with its own completion) | The line moves to the shell and its completion runs | mock ✅ | | |
 | 12 | Save a block as a workflow (hover → list icon), add `{{name}}`, run it | The preview shows the final commands; values are quoted | mock ✅ | | |
-| 13 | A workflow whose second step is `false`; one where you type while step 1 runs | Stops at step 2 with "Try again"; waits with "Continue" | mock ✅ (failure) | | |
-| 14 | Copy a workflow as YAML, import it again (paste, and from a file) | Opens in the preview; runs only on Run | mock ✅ (paste) | | |
-| 15 | Run `sleep 12` and switch to another app | macOS asks for permission the first time; then "sleep finished — After 12s" | | | |
+| 13 | A workflow whose second step is `false`; one where you type while step 1 runs | Stops at step 2 with "Try again"; waits with "Continue" | ✅ failure; typing: tests | | |
+| 14 | Copy a workflow as YAML, import it again (paste, and from a file) | Opens in the preview; runs only on Run | ✅ (paste) | | |
+| 15 | Run `sleep 12` and switch to another app | macOS asks for permission the first time; then "sleep finished — After 12s" | ✅ delivered (seen in the system log; a Focus mode kept it quiet) | | |
 | 16 | An SSH pane | No input box, autocomplete, error help, workflows or notifications; the terminal works as before | | | |
-| 17 | `cat` a 100 MB file with the box on | No freeze; the box is back at the prompt afterwards | | | |
+| 17 | `cat` a 100 MB file with the box on | No freeze; the box is back at the prompt afterwards | ✅ 3.6 s, window hidden | | |
 | 18 | PowerShell and Windows PowerShell 5.1 | Steps 3, 4, 10 and 12; paths complete with `\`, names with spaces are escaped with `` ` `` | | | |
