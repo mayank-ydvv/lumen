@@ -1,7 +1,9 @@
 //! Asks your own Claude Code one tiny question the way the Agent panel does, to see whether your
 //! sign-in works there. It counts towards your usage. Everything Claude wants to do is refused.
 //!
-//! cargo run -q -p lumen-claude-bridge --example `one_question`
+//! ```sh
+//! cargo run -q -p lumen-claude-bridge --example one_question
+//! ```
 
 use lumen_claude_bridge::event::{Account, Outcome};
 use lumen_claude_bridge::markdown::Block;
