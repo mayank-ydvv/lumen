@@ -95,7 +95,7 @@ function Workspace({ version }: { version: string }) {
   return (
     <div className="flex h-full flex-col bg-chrome">
       <TitleBar />
-      <div className="mx-1.5 mb-1.5 flex min-h-0 flex-1 gap-1.5">
+      <div className="relative mx-1.5 mb-1.5 flex min-h-0 flex-1 gap-1.5">
         <main
           aria-label={`Lumen v${version}`}
           className="relative min-w-0 flex-1 overflow-hidden rounded-panel border border-line bg-canvas"
@@ -112,6 +112,7 @@ function Workspace({ version }: { version: string }) {
           ))}
         </main>
         <LearnDrawer />
+        <AgentHost />
       </div>
       <SettingsHost />
       <PasteDialog />
@@ -194,6 +195,20 @@ function SettingsHost() {
   return wanted ? (
     <Suspense fallback={null}>
       <SettingsDialog />
+    </Suspense>
+  ) : null;
+}
+
+const AgentPanel = lazy(() =>
+  import('./claude/AgentPanel').then((m) => ({ default: m.AgentPanel })),
+);
+
+/** Sessions live in the core and the panel's store, so they go on while it is hidden. */
+function AgentHost() {
+  const open = useUi((s) => s.agentOpen);
+  return open ? (
+    <Suspense fallback={null}>
+      <AgentPanel />
     </Suspense>
   ) : null;
 }

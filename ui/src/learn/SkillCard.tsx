@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import type { Skill } from '../ipc/learn';
 import { useSettings } from '../store/settings';
+import { useUi } from '../store/ui';
 import { WINDOW_KIND } from '../windowKind';
 
 const SKILLS: readonly { value: Skill; label: string; hint: string }[] = [
@@ -18,7 +19,9 @@ const SKILLS: readonly { value: Skill; label: string; hint: string }[] = [
 export function SkillCard() {
   const chosen = useSettings((s) => s.settings.skill);
   const update = useSettings((s) => s.update);
-  if (chosen !== null || WINDOW_KIND !== 'main') return null;
+  // It would cover the Agent panel's buttons.
+  const covers = useUi((s) => s.agentOpen);
+  if (chosen !== null || covers || WINDOW_KIND !== 'main') return null;
   return (
     <div
       role="region"

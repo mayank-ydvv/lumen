@@ -97,6 +97,9 @@ export function runAction(action: Action): void {
       if (session?.failed) askWhyItFailed(session.pane, session.failed);
       break;
     }
+    case 'agentPanel':
+      useUi.getState().setAgentOpen(!useUi.getState().agentOpen);
+      break;
     case 'lessons':
       useLessons.getState().toggle();
       break;
@@ -161,6 +164,7 @@ export function isAvailable(action: Action): boolean {
     case 'newTab':
     case 'openSettings':
     case 'sshServers':
+    case 'agentPanel':
     case 'lessons':
     case 'history':
     case 'workflows':

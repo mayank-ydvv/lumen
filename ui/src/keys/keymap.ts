@@ -22,6 +22,7 @@ export type Action =
   | { type: 'editInShell' }
   | { type: 'explainCommand' }
   | { type: 'buildCommand' }
+  | { type: 'agentPanel' }
   | { type: 'lessons' }
   | { type: 'askAi' }
   | { type: 'askAiFailure' }
@@ -88,6 +89,11 @@ export const ACTIONS = {
     label: 'Ask AI why the last command failed',
     group: 'Terminal',
     action: { type: 'askAiFailure' },
+  },
+  agentPanel: {
+    label: 'Agent panel (runs Claude Code)',
+    group: 'Terminal',
+    action: { type: 'agentPanel' },
   },
   lessons: { label: 'Lessons', group: 'Terminal', action: { type: 'lessons' } },
   buildCommand: {

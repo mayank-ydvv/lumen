@@ -78,3 +78,4 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `4-08-ai-preview.jpg` | Asking AI for a command: the exact text, who gets it, and what was removed, before anything is sent |
 | `4-09-ai-answer.jpg` | The answer names its model; Lumen's own offline explanation stands beside it. It goes to the prompt, it doesn't run |
 | `4-10-ai-settings.jpg` | AI help, off until switched on here. The key goes to the keychain and can't be read back |
+| `phase-5-agent-*.png` | The Agent panel: trust question, chat, a command that is asked for, reviewing a change by part (narrow and wide), going back to an undo point |

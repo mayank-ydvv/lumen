@@ -32,6 +32,10 @@
   --color-accent-soft: color-mix(in oklab, var(--t-accent) 20%, transparent);
   --color-accent-glow: color-mix(in oklab, var(--t-accent) 55%, transparent);
   --color-danger: #f0717d;
+  --color-ok: #6fcf97;
+  /* Changed lines; the signs + and - say the same without colour. */
+  --color-added: color-mix(in oklab, #3fb96f 17%, transparent);
+  --color-removed: color-mix(in oklab, #f0717d 17%, transparent);
   /* Modes that change what your typing does (broadcast input). */
   --color-warn: #f2b25c;
   --color-warn-soft: color-mix(in oklab, #f2b25c 14%, transparent);

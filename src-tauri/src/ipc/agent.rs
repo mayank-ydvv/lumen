@@ -280,6 +280,7 @@ pub async fn agent_check(
 }
 
 /// Starts a session in a pane's folder and gives its id. Its events come as [`AgentUpdate`].
+/// `folder` is the one the person saw; the pane's own must still be the same.
 ///
 /// # Errors
 /// Fails while AI is off, without a supported Claude Code, and while there is something to
@@ -292,6 +293,7 @@ pub async fn agent_start(
     manager: State<'_, PtyManager>,
     store: State<'_, Arc<Store>>,
     pane: PaneId,
+    folder: String,
     trust: AgentTrust,
     mode: Mode,
     model: Option<String>,
@@ -309,6 +311,12 @@ pub async fn agent_start(
             return Err(bad("agent_start", "That isn’t a model or conversation."));
         }
         let place = place(env)?;
+        if place.folder.display().to_string() != folder {
+            return Err(bad(
+                "agent_moved",
+                "The terminal is in another folder now. Look at it again.",
+            ));
+        }
         let found = place.found.filter(|f| f.supported).ok_or_else(|| {
             bad(
                 "agent_missing",

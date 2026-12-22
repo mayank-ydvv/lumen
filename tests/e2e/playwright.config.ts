@@ -13,6 +13,7 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: `http://localhost:${String(PORT)}`,
+    actionTimeout: 5000,
     viewport: { width: 1200, height: 800 },
     // CI downloads Chromium; elsewhere the installed Chrome is used.
     ...(ci ? {} : { channel: 'chrome' }),

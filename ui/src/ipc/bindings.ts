@@ -342,12 +342,13 @@ export const commands = {
 	agentCheck: (pane: number, options?: InvokeOptions) => __TAURI_INVOKE<AgentCheck_Serialize>("agent_check", { pane }, options),
 	/**
 	 * Starts a session in a pane's folder and gives its id. Its events come as [`AgentUpdate`].
+	 * `folder` is the one the person saw; the pane's own must still be the same.
 	 * 
 	 * # Errors
 	 * Fails while AI is off, without a supported Claude Code, and while there is something to
 	 * decide about the project (`agent_trust`).
 	 */
-	agentStart: (pane: number, trust: AgentTrust, mode: Mode, model: string | null, resume: AgentResume | null, options?: InvokeOptions) => __TAURI_INVOKE<number>("agent_start", { pane, trust, mode, model, resume }, options),
+	agentStart: (pane: number, folder: string, trust: AgentTrust, mode: Mode, model: string | null, resume: AgentResume | null, options?: InvokeOptions) => __TAURI_INVOKE<number>("agent_start", { pane, folder, trust, mode, model, resume }, options),
 	/**
 	 * Sends a message.
 	 * 

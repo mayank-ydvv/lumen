@@ -13,6 +13,7 @@ import type { BuilderChosen, BuilderForm, CommandExplanation } from '../ipc/lear
 import type { AiAnswer, AiPreview, AiQuestion } from '../ipc/ai';
 import type { LessonList, LessonStep } from '../ipc/lessons';
 import type { ShellEvent } from '../ipc/pty';
+import { mockAgent } from './mockAgent';
 
 const PROMPT = '\x1b[38;2;245;196;81m❯\x1b[0m \x1b[36m~/projects/lumen\x1b[0m \x1b[2mmain\x1b[0m ';
 
@@ -803,6 +804,10 @@ export function installMockCore(): void {
   mockIPC(
     (cmd, args) => {
       const a = (args ?? {}) as Record<string, unknown>;
+      if (cmd.startsWith('agent_')) {
+        const settings = store.get('settings') as Partial<Settings> | null;
+        return mockAgent(cmd, a, settings?.ai === true);
+      }
       switch (cmd) {
         case 'app_version':
           return { version: '0.1.0-mock', ipcSchema: IPC_SCHEMA };

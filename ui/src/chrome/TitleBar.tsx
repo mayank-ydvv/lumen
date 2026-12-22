@@ -1,4 +1,4 @@
-import { Search, Settings2 } from 'lucide-react';
+import { Bot, Search, Settings2 } from 'lucide-react';
 import { OS } from '../platform';
 import { useUi } from '../store/ui';
 import { WINDOW_KIND } from '../windowKind';
@@ -35,6 +35,7 @@ export function TitleBar() {
       >
         <Search size={15} aria-hidden />
       </button>
+      <AgentButton />
       <button
         type="button"
         aria-label="Settings"
@@ -51,5 +52,31 @@ export function TitleBar() {
       </button>
       {OS === 'windows' && WINDOW_KIND === 'main' && <WindowControls />}
     </header>
+  );
+}
+
+/** Opens the Agent panel; a dot says that a session waits for an answer. */
+function AgentButton() {
+  const open = useUi((s) => s.agentOpen);
+  const waiting = useUi((s) => s.agentWaiting);
+  return (
+    <button
+      type="button"
+      aria-label={waiting ? 'Agent panel, waiting for you' : 'Agent panel'}
+      aria-pressed={open}
+      title={waiting ? 'The agent is waiting for your answer' : 'Agent panel (runs Claude Code)'}
+      onMouseDown={(e) => {
+        e.preventDefault();
+      }}
+      onClick={() => {
+        useUi.getState().setAgentOpen(!open);
+      }}
+      className={`relative mr-1 grid size-7 place-items-center rounded-control transition-colors duration-150 hover:bg-hover hover:text-fg ${open ? 'bg-hover text-fg' : 'text-fg-faint'}`}
+    >
+      <Bot size={15} aria-hidden />
+      {waiting && (
+        <span aria-hidden className="absolute top-1 right-1 size-1.5 rounded-full bg-accent" />
+      )}
+    </button>
   );
 }

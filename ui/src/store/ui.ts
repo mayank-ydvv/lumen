@@ -31,6 +31,12 @@ interface UiStore {
   /** The search-all-tabs panel. */
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
+  /** The Agent panel. Its code is loaded when it is first opened. */
+  agentOpen: boolean;
+  setAgentOpen: (open: boolean) => void;
+  /** A session in the Agent panel waits for an answer. */
+  agentWaiting: boolean;
+  setAgentWaiting: (waiting: boolean) => void;
   /** The command history panel. */
   historyOpen: boolean;
   setHistoryOpen: (open: boolean) => void;
@@ -76,6 +82,14 @@ export const useUi = create<UiStore>()((set) => ({
   paletteOpen: false,
   setPaletteOpen: (paletteOpen) => {
     set({ paletteOpen });
+  },
+  agentOpen: false,
+  setAgentOpen: (agentOpen) => {
+    set({ agentOpen });
+  },
+  agentWaiting: false,
+  setAgentWaiting: (agentWaiting) => {
+    set({ agentWaiting });
   },
   historyOpen: false,
   setHistoryOpen: (historyOpen) => {
