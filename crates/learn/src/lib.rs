@@ -1,14 +1,9 @@
-//! Learn engine: command parsing, explanations, danger rules, and lessons.
-//!
-//! Part of the Lumen core. See `CLAUDE.md` (section 6) for where this crate fits.
+//! Learn engine: command parsing, explanations, danger rules, and lessons. All of it works
+//! offline.
 
-/// Name of this crate as published in `Cargo.toml`, used in logs and diagnostics.
-pub const CRATE_NAME: &str = env!("CARGO_PKG_NAME");
+mod explain;
+mod parse;
+mod tokens;
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn crate_name_matches_package() {
-        assert_eq!(super::CRATE_NAME, "lumen-learn");
-    }
-}
+pub use explain::{Example, Explanation, Kind, Pages, Segment, explain};
+pub use parse::{Command, Mark, MarkKind, Redirect, Script, Word, parse};

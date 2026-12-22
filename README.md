@@ -99,6 +99,13 @@ no download. To rebuild it from the pinned Fig specs (macOS or Linux; they run o
 node data/build-specs.mjs
 ```
 
+`crates/learn/explain.db` (what about 7,600 commands do, with examples) works the same way. It comes from the
+[tldr pages](https://github.com/tldr-pages/tldr) (CC BY 4.0, see `NOTICE`):
+
+```bash
+node data/build-explain.mjs
+```
+
 Results and how they were measured: [`docs/perf.md`](docs/perf.md). Manual test steps per OS:
 [`docs/manual-tests.md`](docs/manual-tests.md).
 

@@ -6,5 +6,22 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[dependencies]
+lumen-complete = { path = "../complete" }
+regex.workspace = true
+rusqlite = { workspace = true, features = ["serialize"] }
+serde.workspace = true
+serde-saphyr.workspace = true
+thiserror.workspace = true
+tree-sitter.workspace = true
+tree-sitter-bash.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "learn"
+harness = false
+
 [lints]
 workspace = true

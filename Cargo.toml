@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["src-tauri", "crates/*"]
-exclude = ["crates/shell-integration/fuzz"]
+exclude = ["crates/shell-integration/fuzz", "crates/learn/fuzz"]
 
 [workspace.package]
 version = "0.1.0"
@@ -37,6 +37,8 @@ keyring-core = "=1.1.0"
 vte = { version = "=0.15.0", default-features = false, features = ["std"] }
 tokio = { version = "=1.54.2", features = ["time"] }
 url = "=2.5.9"
+tree-sitter = "=0.27.3"
+tree-sitter-bash = "=0.25.1"
 
 [workspace.lints.rust]
 missing_docs = "deny"

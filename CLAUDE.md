@@ -13,11 +13,12 @@ Prerequisites: Rust stable (rustup, see `rust-toolchain.toml`), Node 20+, pnpm. 
 | Debug build, no installer | `pnpm tauri build --debug --no-bundle` |
 | Rust format / lint / test | `cargo fmt --all` · `cargo clippy --workspace --all-targets -- -D warnings` · `cargo test --workspace` |
 | UI lint / test | `pnpm lint` · `pnpm test` |
-| Benchmarks | `node scripts/make-bench-file.mjs 100` · `cargo run --release -p lumen-pty --example cat_bench -- <file>` · `cargo bench -p lumen-pty` · `VITE_LUMEN_BENCH=1 pnpm tauri build --no-bundle` (frame-time overlay) · `cargo bench -p lumen-shell-integration` (marker parser) · `cargo bench -p lumen-storage` (history search, 100k) · `cargo bench -p lumen-complete` (autocomplete, typos) · `cargo run --release -p lumen-blocks --example cat_history -- <file>` (throughput with history on) |
+| Benchmarks | `node scripts/make-bench-file.mjs 100` · `cargo run --release -p lumen-pty --example cat_bench -- <file>` · `cargo bench -p lumen-pty` · `VITE_LUMEN_BENCH=1 pnpm tauri build --no-bundle` (frame-time overlay) · `cargo bench -p lumen-shell-integration` (marker parser) · `cargo bench -p lumen-storage` (history search, 100k) · `cargo bench -p lumen-complete` (autocomplete, typos) · `cargo bench -p lumen-learn` (explaining a command) · `cargo run --release -p lumen-blocks --example cat_history -- <file>` (throughput with history on) |
 | UI in a browser, no Rust core | `VITE_LUMEN_MOCK_CORE=1 pnpm --filter @lumen/ui exec vite --port 1421` (design work; see `docs/design/`) |
 | Real-shell hook tests | `cargo test -p lumen-shell-integration --test shells` (skips shells that aren't installed) |
 | End-to-end tests (mock core) | `pnpm e2e` (reuses a mock server already on 1421) |
 | Rebuild the autocomplete data | `node data/build-specs.mjs` (downloads pinned specs; writes `crates/complete/specs.db`) |
+| Rebuild the explanation data | `node data/build-explain.mjs` (downloads pinned tldr pages; writes `crates/learn/explain.db`) |
 | Regenerate IPC TS bindings | `cargo test -p lumen --lib export_bindings` (writes `ui/src/ipc/bindings.ts`) |
 
 Full build plan (all phases): `docs/PLAN.md`.

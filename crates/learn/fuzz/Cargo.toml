@@ -1,0 +1,23 @@
+# cargo-fuzz target for the command-line reader (nightly only; run by the scheduled CI job):
+#   cd crates/learn/fuzz && cargo +nightly fuzz run command -- -max_total_time=300
+[package]
+name = "lumen-learn-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "=0.4.13"
+lumen-learn = { path = ".." }
+
+[[bin]]
+name = "command"
+path = "fuzz_targets/command.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

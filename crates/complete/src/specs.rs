@@ -24,6 +24,7 @@ pub enum NodeKind {
 /// A program, subcommand, flag or value.
 #[derive(Debug, Clone)]
 pub struct Node {
+    /// What it is.
     pub kind: NodeKind,
     /// Its spellings, such as `-m` and `--message`.
     pub names: Vec<String>,
@@ -35,6 +36,8 @@ pub struct Node {
 }
 
 impl Node {
+    /// `name` is one of its spellings.
+    #[must_use]
     pub fn is_named(&self, name: &str) -> bool {
         self.names.iter().any(|n| n == name)
     }
@@ -42,9 +45,13 @@ impl Node {
     fn needs_value(&self) -> bool {
         self.args & 1 != 0 && self.args & 8 == 0
     }
+    /// Its value, or the command's arguments, can be files.
+    #[must_use]
     pub fn takes_files(&self) -> bool {
         self.args & 2 != 0
     }
+    /// Its value, or the command's arguments, can be folders.
+    #[must_use]
     pub fn takes_folders(&self) -> bool {
         self.args & 4 != 0
     }
@@ -81,6 +88,22 @@ pub struct Place {
     pub command: String,
 }
 
+/// What one word after the program is.
+#[derive(Debug, Clone)]
+pub enum Role {
+    /// A subcommand.
+    Subcommand(Node),
+    /// A flag, or several in one word (`-xzf`), and where a value written in the same word
+    /// starts (`--name=value`, `-n5`), as a byte offset.
+    Flags(Vec<Node>, Option<usize>),
+    /// The value of the flag before it.
+    Value(Node),
+    /// Plain text for the command.
+    Argument,
+    /// Looks like a flag, but isn't in the data.
+    Unknown,
+}
+
 impl Specs {
     /// Opens the built-in database and lists its programs.
     ///
@@ -106,6 +129,7 @@ impl Specs {
     }
 
     /// The program called `name`.
+    #[must_use]
     pub fn program(&self, name: &str) -> Option<&Node> {
         self.commands.get(name)
     }
@@ -188,6 +212,103 @@ impl Specs {
         Some(place)
     }
 
+    /// What each word after the program is; without data for the program, every flag is
+    /// [`Role::Unknown`]. O(words × choices at each level).
+    #[must_use]
+    pub fn roles(&self, words: &[&str]) -> Vec<Role> {
+        let Some((program, rest)) = words.split_first() else {
+            return Vec::new();
+        };
+        let node = self.program(program);
+        let mut children = node.map(|n| self.children(n)).unwrap_or_default();
+        let mut inherited: Vec<Node> = Vec::new();
+        let mut waiting: Option<Node> = None;
+        let (mut flags_over, mut given) = (false, false);
+        rest.iter()
+            .enumerate()
+            .map(|(i, &word)| {
+                if let Some(flag) = waiting.take() {
+                    return Role::Value(flag);
+                }
+                if word == "--" && !flags_over {
+                    flags_over = true;
+                    return Role::Flags(Vec::new(), None);
+                }
+                // `tar xzf`: the first word is flags without a dash.
+                let bare = *program == "tar" && i == 0;
+                if !flags_over && ((word.starts_with('-') && word.len() > 1) || bare) {
+                    let (found, value) = self.flags(&mut children, &inherited, word);
+                    if let (Some(last), None) = (found.last(), value) {
+                        waiting = wants_value(last).then(|| last.clone());
+                    }
+                    if !found.is_empty() {
+                        return Role::Flags(found, value);
+                    }
+                    if !bare {
+                        return Role::Unknown;
+                    }
+                }
+                let sub = children
+                    .iter()
+                    .find(|c| !given && c.kind == NodeKind::Command && c.is_named(word))
+                    .cloned();
+                let Some(sub) = sub else {
+                    given = true;
+                    return Role::Argument;
+                };
+                let kept = children
+                    .iter()
+                    .filter(|c| c.kind == NodeKind::Option && c.is_persistent());
+                inherited.extend(kept.cloned());
+                children = self.children(&sub);
+                Role::Subcommand(sub)
+            })
+            .collect()
+    }
+
+    /// The flags in `word`, and where a value in the same word starts. Empty unless all of
+    /// them are known. A flag with flags of its own adds them to `children`.
+    fn flags(
+        &self,
+        children: &mut Children,
+        inherited: &[Node],
+        word: &str,
+    ) -> (Vec<Node>, Option<usize>) {
+        let mut find = |name: &str| {
+            let found = flag(children, inherited, name).cloned()?;
+            if found.kind == NodeKind::Command {
+                let own = self.children(&found);
+                *children = Arc::new(children.iter().chain(own.iter()).cloned().collect());
+            }
+            Some(found)
+        };
+        if let Some(whole) = find(word) {
+            return (vec![whole], None);
+        }
+        if let Some((name, _)) = word.split_once('=')
+            && let Some(node) = find(name)
+        {
+            return (vec![node], Some(name.len() + 1));
+        }
+        if word.starts_with("--") {
+            return (Vec::new(), None);
+        }
+        // Several one-letter flags; the first that needs a value takes the rest of the word.
+        let mut found = Vec::new();
+        for (at, c) in word.char_indices().filter(|(at, c)| (*at, *c) != (0, '-')) {
+            let Some(node) = find(&format!("-{c}")).or_else(|| find(&c.to_string())) else {
+                return (Vec::new(), None);
+            };
+            let end = at + c.len_utf8();
+            let takes_rest = wants_value(&node) && end < word.len();
+            found.push(node);
+            if takes_rest {
+                return (found, Some(end));
+            }
+        }
+        (found, None)
+    }
+
     /// The value of `--name=`, typed as one word.
     pub fn flag_value(&self, words: &[String], name: &str) -> Option<Place> {
         let mut place = self.place(words)?;
@@ -204,11 +325,16 @@ impl Specs {
     }
 }
 
+/// Whether the next word is this flag's value.
+fn wants_value(flag: &Node) -> bool {
+    flag.kind == NodeKind::Option && flag.needs_value()
+}
+
 fn flag<'a>(children: &'a [Node], inherited: &'a [Node], name: &str) -> Option<&'a Node> {
-    children
-        .iter()
-        .chain(inherited)
-        .find(|c| c.kind == NodeKind::Option && c.is_named(name))
+    children.iter().chain(inherited).find(|c| {
+        // `tar -x` is listed as a subcommand, with the flags it takes.
+        c.is_named(name) && (c.kind == NodeKind::Option || name.starts_with('-'))
+    })
 }
 
 fn read(db: &Connection, first: i64, count: i64) -> Result<Vec<Node>> {
@@ -263,6 +389,47 @@ mod tests {
         assert!(!has(&place("git commit --"), "--amend"));
         assert!(place("cd").folders && !place("cd").files);
         assert!(Specs::open().unwrap().place(&["nosuch".into()]).is_none());
+    }
+
+    #[test]
+    fn names_the_role_of_every_word() {
+        let specs = Specs::open().unwrap();
+        let show = |line: &str| {
+            let words: Vec<_> = line.split(' ').collect();
+            let name = |n: &Node| n.names.join("/");
+            specs
+                .roles(&words)
+                .iter()
+                .map(|r| match r {
+                    Role::Subcommand(n) => format!("sub {}", name(n)),
+                    Role::Flags(f, at) => {
+                        let f: Vec<_> = f.iter().map(name).collect();
+                        at.map_or_else(|| f.join("+"), |at| format!("{} at {at}", f.join("+")))
+                    }
+                    Role::Value(n) => format!("value of {}", name(n)),
+                    Role::Argument => "arg".to_owned(),
+                    Role::Unknown => "?".to_owned(),
+                })
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        assert_eq!(
+            show("git commit -qm msg file"),
+            "sub commit, -q/--quiet+-m/--message, value of -m/--message, arg"
+        );
+        assert_eq!(
+            show("git commit --message=x"),
+            "sub commit, -m/--message at 10"
+        );
+        assert_eq!(show("git commit -mx"), "sub commit, -m/--message at 2");
+        assert_eq!(show("git commit --nope push"), "sub commit, ?, arg");
+        assert_eq!(show("rm -- -f"), ", arg");
+        assert_eq!(show("nosuch -f x"), "?, arg");
+        assert_eq!(
+            show("tar xzf a.tgz b"),
+            "x/-x/--extract/--get+z/-z/--gzip/--gunzip/--ungzip+f/-f/--file, value of f/-f/--file, arg"
+        );
+        assert_eq!(show("tar -x -f a"), show("tar x -f a"));
     }
 
     #[test]
