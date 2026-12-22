@@ -94,6 +94,8 @@ pub struct Settings {
     pub context_bar: bool,
     /// Type commands in Lumen's input box instead of the shell's own line editor.
     pub input_box: bool,
+    /// How much Lumen explains; `None` until the person chose (then as `Intermediate`).
+    pub skill: Option<Skill>,
     /// Warn before a dangerous command runs.
     pub shield: bool,
     /// Ids of the danger rules that are switched off.
@@ -103,6 +105,18 @@ pub struct Settings {
     /// Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
     /// key from every other app.
     pub quake_hotkey: QuakeHotkey,
+}
+
+/// How much Lumen explains. The danger shield doesn't depend on it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Skill {
+    /// Hints while typing, and on hover.
+    Beginner,
+    /// On hover.
+    Intermediate,
+    /// Only when asked.
+    Pro,
 }
 
 /// Hotkeys offered for the drop-down terminal.
@@ -140,6 +154,7 @@ impl Default for Settings {
             history_mb: 25,
             context_bar: true,
             input_box: true,
+            skill: None,
             shield: true,
             shield_off: Vec::new(),
             notify: true,

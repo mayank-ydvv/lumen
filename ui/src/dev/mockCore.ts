@@ -9,6 +9,7 @@ import type { LineCompletion, SuggestionKind } from '../ipc/complete';
 import { emit } from '@tauri-apps/api/event';
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { IPC_SCHEMA } from '../ipc';
+import type { CommandExplanation } from '../ipc/learn';
 import type { ShellEvent } from '../ipc/pty';
 
 const PROMPT = '\x1b[38;2;245;196;81m❯\x1b[0m \x1b[36m~/projects/lumen\x1b[0m \x1b[2mmain\x1b[0m ';
@@ -504,6 +505,47 @@ async function connectMock(pane: Pane, id: number, h: MockHost): Promise<void> {
   );
 }
 
+const ABOUT: Record<string, string> = {
+  git: 'Distributed version control system. Some subcommands such as `commit`, `add` and `push` have their own usage documentation.',
+  commit: 'Commit files to the repository.',
+  '-a': 'Stage all modified and deleted paths.',
+  '-m': 'Use the given message as the commit message.',
+  ls: 'List directory contents.',
+  '-la':
+    '`-l`: List files in the long format\n`-a`: Include directory entries whose names begin with a dot',
+};
+
+/** `command_explain` for a few words, one part per word. */
+function mockExplain(command: string): CommandExplanation {
+  const words = [...command.matchAll(/"[^"]*"?|\S+/g)];
+  return {
+    parts: words.map((m, i) => {
+      const about = ABOUT[m[0]];
+      const flag = m[0].startsWith('-');
+      return {
+        start: m.index,
+        end: m.index + m[0].length,
+        kind: i === 0 ? 'program' : flag ? 'flag' : about ? 'subcommand' : 'argument',
+        title: m[0] === '-m' ? '-m, --message' : m[0],
+        about:
+          about ?? (flag ? 'Lumen doesn’t know this option of `git`.' : 'The text given to it.'),
+        known: about !== undefined || !flag,
+      };
+    }),
+    page: 'git commit',
+    examples: [
+      {
+        about: 'Commit staged files to the repository with a message',
+        command: 'git commit -m "{{message}}"',
+      },
+      {
+        about: 'Commit staged files with a message read from a file',
+        command: 'git commit -F {{path/to/commit_message_file}}',
+      },
+    ],
+  };
+}
+
 /** Two rules of `data/danger-rules.yaml`, matched roughly. */
 const mockDangers = [
   {
@@ -620,6 +662,8 @@ export function installMockCore(): void {
           return mockFill(a.workflow as WorkflowDoc, a.values as Record<string, string>);
         case 'complete_line':
           return mockCompletion(a.before as string, a.asked as boolean);
+        case 'command_explain':
+          return mockExplain(a.command as string);
         case 'danger_check':
           return mockDangers.filter((d) => d.match.test(a.command as string)).map((d) => d.rule);
         case 'danger_rules':

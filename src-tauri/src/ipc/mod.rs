@@ -119,6 +119,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             palette::palette_rank,
             context::pane_context,
             diagnose::error_help,
+            learn::command_explain,
             learn::danger_check,
             learn::danger_rules,
             complete::complete_line,

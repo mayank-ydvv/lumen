@@ -12,7 +12,7 @@ import { OS } from '../platform';
 import { fontStack } from '../terminal/config';
 import { needsPasteWarning, sanitizePaste } from '../terminal/paste';
 import type { Theme } from '../themes/types';
-import type { BoxEditor, EditorHost } from './editor';
+import type { BoxEditor, EditorHost, HoverPart } from './editor';
 import { placeBox } from './placement';
 import { Recall } from './recall';
 import { PromptOwner } from './routing';
@@ -32,6 +32,10 @@ export interface InputBoxDeps {
   searchHistory(): void;
   /** Autocomplete; answers for an older text are dropped. */
   suggest: Suggest;
+  /** Explains the part of a command at an offset. */
+  explain(text: string, at: number): Promise<HoverPart | null>;
+  /** The text or the cursor in the box changed; empty text when the box is gone. */
+  onCursor(text: string, at: number): void;
   /** The person typed in the box. */
   onTyping(): void;
   /** Several lines that would each run: ask first. */
@@ -88,6 +92,11 @@ export class InputBox {
     );
     term.textarea?.addEventListener('focus', this.onTerminalFocus);
     this.applyColours();
+  }
+
+  /** What is typed in the box; empty when it doesn't have the prompt. */
+  get text(): string {
+    return this.active ? (this.editor?.text ?? '') : '';
   }
 
   /** The box has the prompt: text must go here, not to the shell. */
@@ -368,6 +377,10 @@ export class InputBox {
         this.paste(text);
       },
       suggest: this.deps.suggest,
+      explain: (text, at) => this.deps.explain(text, at),
+      cursor: (text, at) => {
+        this.deps.onCursor(text, at);
+      },
       multiline: () => this.multiline(),
       terminalSelection: () => this.term.getSelection(),
       scroll: (lines) => {
@@ -397,6 +410,7 @@ export class InputBox {
       term.options.cursorInactiveStyle = 'outline';
       if (focused) term.focus();
       el.style.display = 'none';
+      this.deps.onCursor('', 0);
     }
   }
 

@@ -13,6 +13,7 @@ import { useUi } from '../store/ui';
 import { useWorkflows } from '../store/workflows';
 import { hasLinkModifier, openLink } from './linkActions';
 import { RunCard } from '../workflows/RunCard';
+import { forgetCursor, hoverPart, noteCursor, useExplain } from '../learn/explain';
 import { openSessions, pendingRestores } from './registry';
 import { TerminalSession } from './session';
 import { sshHostId } from '../ssh/hosts';
@@ -95,6 +96,10 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
           const s = openSessions.get(paneId);
           if (s && hasLinkModifier(event)) openLink(s, link);
         },
+        explain: hoverPart,
+        onCursor: (pane, text, at) => {
+          noteCursor(paneId, pane, text, at);
+        },
         onSearchHistory: () => {
           useUi.getState().setHistoryOpen(true);
         },
@@ -122,6 +127,7 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
     return () => {
       cancelled = true;
       openSessions.delete(paneId);
+      forgetCursor(paneId);
       useWorkflows.getState().closeRun(paneId);
       session.current?.dispose();
       session.current = undefined;
@@ -156,7 +162,18 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
           className="relative box-border h-full w-full overflow-hidden pt-2 pr-1 pb-1 pl-3"
           data-testid="terminal"
         />
-        {blocks && <BlockChrome view={blocks} />}
+        {blocks && (
+          <BlockChrome
+            view={blocks}
+            onExplain={
+              ptyPane === undefined || remote
+                ? undefined
+                : (command) => {
+                    useExplain.setState({ open: { pane: ptyPane, command } });
+                  }
+            }
+          />
+        )}
         {blocks && ptyPane !== undefined && !remote && (
           <ErrorCard view={blocks} pane={ptyPane} onClose={() => session.current?.focus()} />
         )}

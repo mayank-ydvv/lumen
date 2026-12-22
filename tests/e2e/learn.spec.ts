@@ -78,3 +78,63 @@ test('re-running and workflows ask too, and a rule can be switched off', async (
   await page.keyboard.press('Enter');
   await expect.poll(() => ran(page)).toHaveLength(3);
 });
+
+test('every part of a command is explained, on hover, in the card and in the context bar', async ({
+  page,
+}) => {
+  // Asked once, without taking the keyboard.
+  const level = page.getByRole('region', { name: /know the terminal/ });
+  await expect(level).toBeVisible();
+  await page.screenshot({ path: 'results/skill.png', animations: 'disabled' });
+  await level.getByRole('button', { name: /new to this/ }).click();
+  await expect(level).toHaveCount(0);
+  await expect(box(page)).toBeFocused();
+
+  // Beginner: the part at the cursor.
+  await page.keyboard.type('git commit -m "first try"');
+  const hint = page.getByTestId('part-hint');
+  await expect(hint).toContainText('The text given to it.');
+  for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowLeft');
+  await expect(hint).toContainText('-m, --message Use the given message');
+
+  // The pointer.
+  const area = await box(page).locator('.cm-line').boundingBox();
+  if (!area) throw new Error('no line');
+  await page.mouse.move(area.x + 50, area.y + 10);
+  await expect(page.locator('.lumen-part')).toContainText('Commit files to the repository.');
+  await page.screenshot({ path: 'results/hover.png', animations: 'disabled' });
+  await page.mouse.move(600, 500);
+
+  // The card, for what is typed; an example is typed, not run.
+  await palette(page, 'explain', 'Explain this command');
+  const card = page.getByRole('dialog', { name: 'What this command does' });
+  await expect(card.getByLabel('Parts').getByRole('listitem')).toHaveCount(4);
+  await card.getByLabel('Parts').getByText('-m, --message').hover();
+  await expect(card.locator('mark')).toHaveText('-m');
+  await page.screenshot({ path: 'results/explain.png', animations: 'disabled' });
+  await card.getByRole('button', { name: /message read from a file/ }).click();
+  await expect(card).toHaveCount(0);
+  await expect(box(page)).toHaveText('git commit -F path/to/commit_message_file');
+  await expect(box(page)).toBeFocused();
+  expect(await ran(page)).toEqual([]);
+
+  // A command that ran.
+  await page.keyboard.press('Enter');
+  await expect.poll(() => ran(page)).toHaveLength(1);
+  await page.locator('.xterm-screen').hover({ position: { x: 200, y: 50 } });
+  await page.getByRole('button', { name: 'Explain', exact: true }).click();
+  await expect(card).toContainText('path/to/commit_message_file');
+  await page.keyboard.press('Escape');
+  await expect(box(page)).toBeFocused();
+
+  // Pro: nothing on hover.
+  await palette(page, 'settings', 'Open settings');
+  await page.getByRole('tab', { name: 'Learn' }).click();
+  await page.getByRole('radio', { name: 'Pro' }).click();
+  await page.keyboard.press('Escape');
+  await expect(hint).toHaveCount(0);
+  await page.keyboard.type('git commit');
+  await box(page).locator('.cm-line').hover();
+  await page.waitForTimeout(600);
+  await expect(page.locator('.lumen-part')).toHaveCount(0);
+});

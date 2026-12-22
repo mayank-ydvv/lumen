@@ -31,6 +31,7 @@ import { bench } from './frameStats';
 import { debounce, GridSize } from './resize';
 import { nextFrame, WriteScheduler } from './writeScheduler';
 import { InputBox } from '../input/inputBox';
+import type { HoverPart } from '../input/editor';
 import { completeLine } from '../ipc/complete';
 import { searchHistory } from '../ipc/history';
 import { BlockView } from '../blocks/blockView';
@@ -73,6 +74,10 @@ export interface SessionEvents {
   onLinkActivate?: (link: TermLink, event: MouseEvent) => void;
   /** Broadcast input: the panes typing should go to, or `undefined` for just this one. */
   broadcastTargets?: () => TerminalSession[] | undefined;
+  /** Explains the part of a command at an offset, for the pointer in the input box. */
+  explain?: (pane: number, text: string, at: number) => Promise<HoverPart | null>;
+  /** The text or the cursor in the input box changed. */
+  onCursor?: (pane: number, text: string, at: number) => void;
   /** Ctrl+R in the input box. */
   onSearchHistory?: () => void;
   /** Lumen started the shell with its hooks, but no mark arrived: no blocks in this pane. */
@@ -525,6 +530,11 @@ export class TerminalSession {
           if (this.pane === undefined) return { replace: 0, items: [] };
           return completeLine(this.pane, before, asked);
         },
+        explain: async (text, at) =>
+          this.pane === undefined ? null : (this.events.explain?.(this.pane, text, at) ?? null),
+        onCursor: (text, at) => {
+          if (this.pane !== undefined) this.events.onCursor?.(this.pane, text, at);
+        },
         searchHistory: () => this.events.onSearchHistory?.(),
         onTyping: () => this.watcher?.typed(),
         onRiskyPaste: (text) => this.events.onRiskyPaste?.(text),
@@ -648,6 +658,12 @@ export class TerminalSession {
       !input.marker.isDisposed &&
       !this.inAltScreen()
     );
+  }
+
+  /** The command being typed, in the box or at the shell's own prompt; may be empty. */
+  get typedCommand(): string {
+    if (this.box?.active === true) return this.box.text;
+    return this.canRead ? (this.readTyped()[0] ?? '') : '';
   }
 
   /** The line typed here, and those of the other panes that get the same keys. */

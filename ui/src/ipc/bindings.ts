@@ -241,6 +241,14 @@ export const commands = {
 	 */
 	errorHelp: (pane: number, failed: FailedCommand_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ErrorHelp_Serialize | null>("error_help", { pane, failed }, options),
 	/**
+	 * Explains every part of a command, or `null` for panes without Lumen's hooks (SSH panes
+	 * too).
+	 * 
+	 * # Errors
+	 * Fails if the background job could not run.
+	 */
+	commandExplain: (pane: number, command: string, options?: InvokeOptions) => __TAURI_INVOKE<CommandExplanation_Serialize | null>("command_explain", { pane, command }, options),
+	/**
 	 * The dangers in a command about to run, worst first. Always empty for panes without Lumen's
 	 * hooks (SSH panes too). The command is only looked at, never stored.
 	 * 
@@ -364,6 +372,37 @@ export type AppVersion = {
 	version: string,
 	/**  The IPC contract version the core speaks. */
 	ipcSchema: number,
+};
+
+/**  A common use of a command, from the tldr pages. */
+export type CommandExample = {
+	/**  What it does. */
+	about: string,
+	/**  The command, with `{{…}}` around the parts to fill in. */
+	command: string,
+};
+
+/**  An explained command line. */
+export type CommandExplanation = CommandExplanation_Serialize | CommandExplanation_Deserialize;
+
+/**  An explained command line. */
+export type CommandExplanation_Deserialize = {
+	/**  Its parts, in order. */
+	parts: ExplainedPart[],
+	/**  The command the examples are for. */
+	page?: string | null,
+	/**  Common uses of it. */
+	examples: CommandExample[],
+};
+
+/**  An explained command line. */
+export type CommandExplanation_Serialize = {
+	/**  Its parts, in order. */
+	parts: ExplainedPart[],
+	/**  The command the examples are for. */
+	page: string | null,
+	/**  Common uses of it. */
+	examples: CommandExample[],
 };
 
 /**  A run of a final command; all of them together are the command. */
@@ -519,6 +558,22 @@ export type ExitStatus =
 "succeeded" | 
 /**  A known non-zero exit status. */
 "failed";
+
+/**  One explained part of a command. */
+export type ExplainedPart = {
+	/**  Where it starts, in UTF-16 units. Parts can lie inside each other. */
+	start: number,
+	/**  Where it ends. */
+	end: number,
+	/**  What it is. */
+	kind: PartKind,
+	/**  What it is called, such as `-m, --message`. */
+	title: string,
+	/**  What it does. May hold `code` in backticks and line breaks. */
+	about: string,
+	/**  `false` when Lumen has no data on it; `about` says so. */
+	known: boolean,
+};
 
 /**  A command that failed. */
 export type FailedCommand = FailedCommand_Serialize | FailedCommand_Deserialize;
@@ -753,6 +808,21 @@ export type PaneContext_Serialize = {
 	/**  Node.js version, in a Node project. */
 	node: string | null,
 };
+
+/**  What a part of a command is. */
+export type PartKind = 
+/**  The program that runs. */
+"program" | 
+/**  A subcommand, such as `commit`. */
+"subcommand" | 
+/**  One or more flags. */
+"flag" | 
+/**  The value of a flag. */
+"value" | 
+/**  Something the command works on. */
+"argument" | 
+/**  A sign, variable, keyword or note of the shell itself. */
+"shell";
 
 /**  An existing local path found in terminal output. */
 export type PathInfo = {
@@ -989,6 +1059,8 @@ export type Settings_Deserialize = {
 	contextBar?: boolean,
 	/**  Type commands in Lumen's input box instead of the shell's own line editor. */
 	inputBox?: boolean,
+	/**  How much Lumen explains; `None` until the person chose (then as `Intermediate`). */
+	skill?: Skill | null,
 	/**  Warn before a dangerous command runs. */
 	shield?: boolean,
 	/**  Ids of the danger rules that are switched off. */
@@ -1041,6 +1113,8 @@ export type Settings_Serialize = {
 	contextBar: boolean,
 	/**  Type commands in Lumen's input box instead of the shell's own line editor. */
 	inputBox: boolean,
+	/**  How much Lumen explains; `None` until the person chose (then as `Intermediate`). */
+	skill: Skill | null,
 	/**  Warn before a dangerous command runs. */
 	shield: boolean,
 	/**  Ids of the danger rules that are switched off. */
@@ -1082,6 +1156,15 @@ export type ShellInfo = {
 	/**  Program path, shown as a hint. */
 	program: string,
 };
+
+/**  How much Lumen explains. The danger shield doesn't depend on it. */
+export type Skill = 
+/**  Hints while typing, and on hover. */
+"beginner" | 
+/**  On hover. */
+"intermediate" | 
+/**  Only when asked. */
+"pro";
 
 /**  Request of [`pty_spawn`]. */
 export type SpawnRequest = SpawnRequest_Serialize | SpawnRequest_Deserialize;

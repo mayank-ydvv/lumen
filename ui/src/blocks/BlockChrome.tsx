@@ -1,20 +1,28 @@
-import { Check, ClipboardList, Copy, ListPlus, Play, Share2 } from 'lucide-react';
+import { Check, CircleHelp, ClipboardList, Copy, ListPlus, Play, Share2 } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { BlockChrome as Chrome, BlockView } from './blockView';
 import { formatDuration } from './blockText';
 import { newWorkflow, useWorkflows } from '../store/workflows';
 
 /** The hover toolbar and the running command's sticky header, over one terminal pane. */
-export function BlockChrome({ view }: { view: BlockView }) {
+export function BlockChrome({
+  view,
+  onExplain,
+}: {
+  view: BlockView;
+  /** Explains a command; missing where Lumen doesn't know the commands (SSH). */
+  onExplain?: ((command: string) => void) | undefined;
+}) {
   const chrome = useSyncExternalStore(view.subscribe, view.snapshot);
   return (
     <>
-      {chrome.sticky && <StickyHeader view={view} sticky={chrome.sticky} />}
+      {chrome.sticky && <StickyHeader view={view} sticky={chrome.sticky} onExplain={onExplain} />}
       {chrome.hover && (
         <Toolbar
           key={chrome.hover.id}
           view={view}
           hover={chrome.hover}
+          onExplain={onExplain}
           // Below the sticky header when both are showing.
           minTop={chrome.sticky ? STICKY_HEIGHT : 0}
         />
@@ -32,8 +40,10 @@ function Toolbar({
   view,
   hover,
   minTop,
+  onExplain,
 }: {
   view: BlockView;
+  onExplain?: ((command: string) => void) | undefined;
   hover: NonNullable<Chrome['hover']>;
   minTop: number;
 }) {
@@ -74,6 +84,18 @@ function Toolbar({
       className="absolute right-5 z-10 flex items-center gap-0.5 rounded-control border border-line-strong bg-raised/95 p-0.5 font-ui text-[11px] shadow-lg backdrop-blur-sm animate-[pop-in_120ms_var(--ease-snappy)]"
     >
       <Status hover={hover} />
+      {onExplain && (
+        <IconButton
+          label="Explain"
+          disabled={!hover.hasCommand || hover.truncated}
+          onClick={() => {
+            const command = block()?.command;
+            if (command) onExplain(command);
+          }}
+        >
+          <CircleHelp size={13} aria-hidden />
+        </IconButton>
+      )}
       <IconButton
         label="Copy command"
         disabled={!hover.hasCommand}
@@ -171,8 +193,10 @@ function IconButton(props: {
 function StickyHeader({
   view,
   sticky,
+  onExplain,
 }: {
   view: BlockView;
+  onExplain?: ((command: string) => void) | undefined;
   sticky: NonNullable<Chrome['sticky']>;
 }) {
   const [now, setNow] = useState(() => Date.now());
@@ -184,26 +208,41 @@ function StickyHeader({
       clearInterval(timer);
     };
   }, []);
+  const { command } = sticky;
   return (
-    <button
-      type="button"
+    <div
       onMouseDown={(e) => {
         e.preventDefault();
       }}
-      onClick={() => {
-        view.scrollTo(sticky.id);
-      }}
-      title="Scroll to where this command started"
       style={{ height: STICKY_HEIGHT }}
-      className="absolute inset-x-0 top-0 z-10 flex items-center gap-2 border-b border-line bg-raised/90 pr-3 pl-3 text-left font-ui text-ui shadow-md backdrop-blur-sm"
+      className="absolute inset-x-0 top-0 z-10 flex items-center gap-2 border-b border-line bg-raised/90 pr-3 font-ui text-ui shadow-md backdrop-blur-sm"
     >
-      <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-accent" aria-hidden />
-      <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-fg">
-        {sticky.command ?? 'Running command'}
-      </span>
+      <button
+        type="button"
+        onClick={() => {
+          view.scrollTo(sticky.id);
+        }}
+        title="Scroll to where this command started"
+        className="flex h-full min-w-0 flex-1 items-center gap-2 pl-3 text-left focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+      >
+        <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-accent" aria-hidden />
+        <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-fg">
+          {command ?? 'Running command'}
+        </span>
+      </button>
+      {onExplain && command !== null && (
+        <IconButton
+          label="Explain"
+          onClick={() => {
+            onExplain(command);
+          }}
+        >
+          <CircleHelp size={13} aria-hidden />
+        </IconButton>
+      )}
       <span className="shrink-0 text-[11px] text-fg-faint tabular-nums">
         {formatDuration(Math.max(0, now - sticky.startedAt))}
       </span>
-    </button>
+    </div>
   );
 }

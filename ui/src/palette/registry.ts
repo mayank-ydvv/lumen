@@ -13,6 +13,7 @@ import {
 } from '../keys/keymap';
 import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
+import { useExplain, type Explained } from '../learn/explain';
 import { focusedSession } from '../terminal/focused';
 import { useUi } from '../store/ui';
 import { newWorkflow, useWorkflows } from '../store/workflows';
@@ -22,6 +23,15 @@ import type { Os } from '../platform';
 function lastCommand(): string | null {
   const block = focusedSession()?.blocks?.model.blocks.at(-1);
   return block === undefined || block.truncated ? null : block.command;
+}
+
+/** What is typed in the focused pane, else its last command. Not in SSH panes. */
+function commandToExplain(): Explained | null {
+  const session = focusedSession();
+  const pane = session?.ptyPane;
+  if (!session || pane === undefined || session.isRemote) return null;
+  const command = session.typedCommand || lastCommand();
+  return command === null ? null : { pane, command };
 }
 
 /** Runs an action. Actions that don't apply right now (no tab, one pane) do nothing. */
@@ -72,6 +82,11 @@ export function runAction(action: Action): void {
     case 'saveWorkflow': {
       const command = lastCommand();
       if (command !== null) useWorkflows.getState().show(newWorkflow(command));
+      break;
+    }
+    case 'explainCommand': {
+      const what = commandToExplain();
+      if (what) useExplain.setState({ open: what });
       break;
     }
     case 'editInShell':
@@ -131,6 +146,8 @@ export function isAvailable(action: Action): boolean {
       return true;
     case 'saveWorkflow':
       return lastCommand() !== null;
+    case 'explainCommand':
+      return commandToExplain() !== null;
     case 'editInShell':
       return focusedSession()?.boxActive === true;
   }

@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react';
-import { dangerRules, type DangerRule } from '../ipc/learn';
+import { dangerRules, type DangerRule, type Skill } from '../ipc/learn';
 import { OS } from '../platform';
 import { useSettings } from '../store/settings';
-import { Row, Section, Switch } from './controls';
+import { Row, Section, Segmented, Switch } from './controls';
+
+const LEVELS: readonly { value: Skill; label: string }[] = [
+  { value: 'beginner', label: 'Beginner' },
+  { value: 'intermediate', label: 'Intermediate' },
+  { value: 'pro', label: 'Pro' },
+];
 
 export function LearnPanel() {
-  const { shield, shieldOff } = useSettings((s) => s.settings);
+  const { shield, shieldOff, skill } = useSettings((s) => s.settings);
   const update = useSettings((s) => s.update);
   const [rules, setRules] = useState<DangerRule[]>([]);
 
@@ -25,6 +31,21 @@ export function LearnPanel() {
 
   return (
     <>
+      <Section title="Hints">
+        <Row
+          label="How much to explain"
+          hint="Beginner shows hints while you type. Intermediate explains the part of a command you point at. Pro shows nothing until you ask. “Explain this command” always works."
+        >
+          <Segmented
+            label="How much to explain"
+            value={skill ?? 'intermediate'}
+            options={LEVELS}
+            onChange={(v) => {
+              update({ skill: v });
+            }}
+          />
+        </Row>
+      </Section>
       <Section title="Danger shield">
         <Row
           label="Warn before dangerous commands"

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-command-explain"
+description = "Enables the command_explain command without any pre-configured scope."
+commands.allow = ["command_explain"]
+
+[[permission]]
+identifier = "deny-command-explain"
+description = "Denies the command_explain command without any pre-configured scope."
+commands.deny = ["command_explain"]

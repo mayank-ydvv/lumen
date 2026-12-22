@@ -39,6 +39,7 @@ fn main() {
         "palette_rank",
         "pane_context",
         "error_help",
+        "command_explain",
         "danger_check",
         "danger_rules",
         "complete_line",

@@ -14,8 +14,22 @@ use tauri::State;
 const MAX_LINE: usize = 16 * 1024;
 
 /// What Lumen knows about commands, opened at the first use.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct SpecState(Arc<OnceLock<Option<Specs>>>);
+
+impl SpecState {
+    /// The data; `None` if it is damaged. Slow the first time.
+    #[must_use]
+    pub fn get(&self) -> Option<&Specs> {
+        self.0
+            .get_or_init(|| {
+                Specs::open()
+                    .inspect_err(|err| eprintln!("lumen: no command data: {err}"))
+                    .ok()
+            })
+            .as_ref()
+    }
+}
 
 /// What a suggestion is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
@@ -101,14 +115,9 @@ pub async fn complete_line(
         return Ok(LineCompletion::default());
     };
     let cache = Arc::clone(&programs.0);
-    let specs = Arc::clone(&specs.0);
+    let specs = specs.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let specs = specs.get_or_init(|| {
-            Specs::open()
-                .inspect_err(|err| eprintln!("lumen: no command data: {err}"))
-                .ok()
-        });
-        let Some(specs) = specs else {
+        let Some(specs) = specs.get() else {
             return LineCompletion::default();
         };
         let programs = cache.get(env.path.as_deref().unwrap_or_default(), &env.names);

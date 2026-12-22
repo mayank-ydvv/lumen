@@ -12,6 +12,8 @@ import { useSshHosts } from './store/sshHosts';
 import { LinkHint } from './terminal/LinkHint';
 import { PasteDialog } from './terminal/PasteDialog';
 import { DangerDialog } from './learn/DangerDialog';
+import { ExplainCard } from './learn/ExplainCard';
+import { SkillCard } from './learn/SkillCard';
 import { PaneGrid } from './layout/PaneGrid';
 import { loadSession, onQuitRequested } from './ipc';
 import { restoreSession, saveAndQuit, startAutosave } from './session/saver';
@@ -108,6 +110,8 @@ function Workspace({ version }: { version: string }) {
       <SettingsHost />
       <PasteDialog />
       <DangerDialog />
+      <ExplainCard />
+      <SkillCard />
       <LinkHint />
       <SearchAll />
       <HistoryPanel />

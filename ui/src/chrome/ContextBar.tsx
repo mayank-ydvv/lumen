@@ -4,6 +4,8 @@ import type { BlockView } from '../blocks/blockView';
 import { shortFolder } from '../history/rows';
 import { paneContext, type PaneContext } from '../ipc/context';
 import { sshHostId } from '../ssh/hosts';
+import { useCursorPart } from '../learn/explain';
+import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
 import { hostName } from '../store/sshHosts';
 import { openSessions } from '../terminal/registry';
@@ -55,6 +57,7 @@ function Status({ paneId, view, remote }: { paneId: string; view: BlockView; rem
         </Part>
       )}
       <span className="ml-auto" />
+      {!remote && !status.running && <Hint paneId={paneId} />}
       {status.running ? (
         <span className="text-accent">running</span>
       ) : (
@@ -68,6 +71,25 @@ function Status({ paneId, view, remote }: { paneId: string; view: BlockView; rem
         )
       )}
     </>
+  );
+}
+
+/** For beginners: what the part of the command at the cursor does. */
+function Hint({ paneId }: { paneId: string }) {
+  const beginner = useSettings((s) => s.settings.skill === 'beginner');
+  const part = useCursorPart((s) => s.parts[paneId]);
+  if (!beginner) return null;
+  const about = part?.about.replaceAll('`', '').replaceAll('\n', ' · ');
+  return (
+    <span data-testid="part-hint" title={about} className="min-w-0 flex-[0_1_auto] truncate">
+      {part ? (
+        <>
+          <span className="font-mono text-accent">{part.title}</span> {about}
+        </>
+      ) : (
+        <span className="text-fg-faint">Type a command to see what each part does</span>
+      )}
+    </span>
   );
 }
 

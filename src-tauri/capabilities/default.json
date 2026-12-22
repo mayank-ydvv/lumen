@@ -48,6 +48,7 @@
     "allow-palette-rank",
     "allow-pane-context",
     "allow-error-help",
+    "allow-command-explain",
     "allow-danger-check",
     "allow-danger-rules",
     "allow-complete-line",

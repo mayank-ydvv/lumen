@@ -55,7 +55,8 @@ describe('paletteItems', () => {
     const { tabs, activeId } = useTabs.getState();
     const pane = tabs.find((t) => t.id === activeId)?.focusedPaneId ?? '';
     const blocks = { model: { blocks: [{ command: 'ls', truncated: false }] } };
-    openSessions.set(pane, { boxActive: true, blocks } as unknown as TerminalSession);
+    const session = { boxActive: true, ptyPane: 1, typedCommand: '', blocks };
+    openSessions.set(pane, session as unknown as TerminalSession);
     const keys = new Set(paletteItems(sources()).map((i) => i.key));
     expect(ACTION_IDS.filter((id) => id !== 'palette' && !keys.has(`action:${id}`))).toEqual([]);
   });

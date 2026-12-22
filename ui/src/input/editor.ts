@@ -14,7 +14,7 @@ import {
 import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language';
 import { shell } from '@codemirror/legacy-modes/mode/shell';
 import { EditorSelection, EditorState, Prec, type Extension } from '@codemirror/state';
-import { drawSelection, EditorView, keymap, type KeyBinding } from '@codemirror/view';
+import { drawSelection, EditorView, hoverTooltip, keymap, type KeyBinding } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import { controlByte } from './routing';
 import { suggestions, type Suggest } from './suggestions';
@@ -33,6 +33,10 @@ export interface EditorHost {
   searchHistory(): void;
   /** What can come after the text before the cursor. */
   suggest: Suggest;
+  /** Explains the part of the text at the pointer; `null` for none. */
+  explain(text: string, at: number): Promise<HoverPart | null>;
+  /** The text or the cursor changed. */
+  cursor(text: string, at: number): void;
   /** Pasted or dropped text; the host decides whether it goes in. */
   paste(text: string): void;
   /** Whether several lines can be sent as one command. */
@@ -42,6 +46,13 @@ export interface EditorHost {
   scroll(lines: number): void;
   /** The text or the size changed; `typed` when the person edited it. */
   changed(typed: boolean): void;
+}
+
+/** An explanation and the text it belongs to. */
+export interface HoverPart {
+  start: number;
+  end: number;
+  dom: HTMLElement;
 }
 
 const STYLE = HighlightStyle.define([
@@ -95,7 +106,19 @@ export class BoxEditor {
         copy: (e, view) => this.copyFromTerminal(e, view),
         wheel: (e, view) => this.wheel(e, view),
       }),
+      hoverTooltip(
+        async (view, pos, side) => {
+          const { doc } = view.state;
+          const part = await host.explain(doc.toString(), side < 0 ? pos - 1 : pos);
+          if (!part || view.state.doc !== doc) return null;
+          return { pos: part.start, end: part.end, create: () => ({ dom: part.dom }) };
+        },
+        { hoverTime: 250, hideOnChange: true },
+      ),
       EditorView.updateListener.of((u) => {
+        if (u.docChanged || u.selectionSet) {
+          host.cursor(this.text, u.state.selection.main.head);
+        }
         if (u.docChanged || u.geometryChanged) {
           host.changed(
             u.transactions.some((t) => t.isUserEvent('input') || t.isUserEvent('delete')),

@@ -20,6 +20,7 @@ export type Action =
   | { type: 'saveWorkflow' }
   | { type: 'palette' }
   | { type: 'editInShell' }
+  | { type: 'explainCommand' }
   | { type: 'toggleInputBox' }
   | { type: 'sshServers' };
 
@@ -77,6 +78,11 @@ export const ACTIONS = {
     label: 'Save the last command as a workflow',
     group: 'Terminal',
     action: { type: 'saveWorkflow' },
+  },
+  explainCommand: {
+    label: 'Explain this command',
+    group: 'Terminal',
+    action: { type: 'explainCommand' },
   },
   editInShell: {
     label: 'Edit in the shell',
@@ -208,6 +214,7 @@ function lumenBindings(os: Os): Bindings {
     toggleBroadcast: [mac ? 'Alt+Cmd+I' : 'Ctrl+Shift+B'],
     // Ctrl+K stays with the shell (it deletes to the end of the line).
     palette: [mac ? 'Cmd+K' : 'Ctrl+Shift+P'],
+    explainCommand: [mac ? 'Shift+Cmd+E' : 'Ctrl+Shift+X'],
     editInShell: [mac ? 'Ctrl+Cmd+E' : 'Ctrl+Alt+E'],
     openSettings: [mac ? 'Cmd+,' : 'Ctrl+,'],
   };
