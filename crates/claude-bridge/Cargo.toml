@@ -1,6 +1,6 @@
 [package]
 name = "lumen-claude-bridge"
-description = "Claude Code bridge: runs Claude Code sessions and turns their stream into typed events."
+description = "Agent bridge: runs the user's own Claude Code and turns its stream into typed events."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,3 +8,13 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+pulldown-cmark.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+specta.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+nix.workspace = true
