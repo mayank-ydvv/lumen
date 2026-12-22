@@ -232,6 +232,14 @@ export const commands = {
 	 * Fails if the background job could not run.
 	 */
 	paneContext: (pane: number, options?: InvokeOptions) => __TAURI_INVOKE<PaneContext_Serialize>("pane_context", { pane }, options),
+	/**
+	 * Explains a failed command, or `null` when Lumen has nothing useful to say, and always
+	 * for panes without Lumen's hooks (SSH panes too). Nothing leaves this computer.
+	 * 
+	 * # Errors
+	 * Fails if the output is too long or the background job could not run.
+	 */
+	errorHelp: (pane: number, failed: FailedCommand_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ErrorHelp_Serialize | null>("error_help", { pane, failed }, options),
 };
 
 /** Events */
@@ -303,6 +311,48 @@ export type EnvVar = {
 	value: string,
 };
 
+/**  A command that may help. */
+export type ErrorFix = ErrorFix_Serialize | ErrorFix_Deserialize;
+
+/**  A command that may help. */
+export type ErrorFix_Deserialize = {
+	/**  What it does; `null` for "did you mean this command". */
+	label?: string | null,
+	/**  The command line. */
+	command: string,
+};
+
+/**  A command that may help. */
+export type ErrorFix_Serialize = {
+	/**  What it does; `null` for "did you mean this command". */
+	label: string | null,
+	/**  The command line. */
+	command: string,
+};
+
+/**  Why it failed, for a person. */
+export type ErrorHelp = ErrorHelp_Serialize | ErrorHelp_Deserialize;
+
+/**  Why it failed, for a person. */
+export type ErrorHelp_Deserialize = {
+	/**  What went wrong. */
+	title: string,
+	/**  Why, and what to do. */
+	help: string,
+	/**  Commands to offer. They are inserted at the prompt, never run. */
+	fixes: ErrorFix_Deserialize[],
+};
+
+/**  Why it failed, for a person. */
+export type ErrorHelp_Serialize = {
+	/**  What went wrong. */
+	title: string,
+	/**  Why, and what to do. */
+	help: string,
+	/**  Commands to offer. They are inserted at the prompt, never run. */
+	fixes: ErrorFix_Serialize[],
+};
+
 /**  The kinds of shell-integration event. */
 export type EventKind = EventKind_Serialize | EventKind_Deserialize;
 
@@ -364,6 +414,29 @@ export type ExitStatus =
 "succeeded" | 
 /**  A known non-zero exit status. */
 "failed";
+
+/**  A command that failed. */
+export type FailedCommand = FailedCommand_Serialize | FailedCommand_Deserialize;
+
+/**  A command that failed. */
+export type FailedCommand_Deserialize = {
+	/**  The command line; `null` when it isn't known, or not all of it. */
+	command?: string | null,
+	/**  Exit status. */
+	exit: number,
+	/**  The end of its output. */
+	output: string,
+};
+
+/**  A command that failed. */
+export type FailedCommand_Serialize = {
+	/**  The command line; `null` when it isn't known, or not all of it. */
+	command: string | null,
+	/**  Exit status. */
+	exit: number,
+	/**  The end of its output. */
+	output: string,
+};
 
 /**  Differences from the last commit and the upstream branch. */
 export type GitChanges = {

@@ -7,6 +7,7 @@
 //! Schema 4: the palette, pane context and the other Phase 3 commands.
 
 pub mod context;
+pub mod diagnose;
 pub mod fonts;
 pub mod history;
 pub mod lifecycle;
@@ -112,6 +113,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             history::block_output,
             palette::palette_rank,
             context::pane_context,
+            diagnose::error_help,
         ])
         .events(collect_events![
             pty::PtyExited,

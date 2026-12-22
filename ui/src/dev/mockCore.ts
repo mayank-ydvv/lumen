@@ -447,6 +447,20 @@ export function installMockCore(): void {
           return searchMockHistory(a.request as Parameters<typeof searchMockHistory>[0]);
         case 'palette_rank':
           return mockRank(a.query as string, a.items as string[]);
+        case 'error_help': {
+          const failed = a.failed as { command: string | null; exit: number; output: string };
+          const name = /command not found: (\S+)/.exec(failed.output)?.[1];
+          if (name === undefined || failed.command === null) return null;
+          const known = { pyhton: 'python3', gti: 'git' }[name];
+          return {
+            title: `“${name}” isn’t a command on this computer`,
+            help: 'The name may be misspelled, or the program isn’t installed.',
+            fixes:
+              known === undefined
+                ? []
+                : [{ label: null, command: failed.command.replace(name, known) }],
+          };
+        }
         case 'pane_context':
           return panes.get(a.pane as number)?.prompt === undefined
             ? {

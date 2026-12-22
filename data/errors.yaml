@@ -1,0 +1,195 @@
+# Plain-language help for failed commands. Read by crates/complete/src/diagnose.rs, which
+# also runs every `examples` entry as a test. The first matching rule wins.
+#
+# output    regular expressions tried on the end of the output (any may match; ignoring case,
+#           ^ and $ match at line ends). Named groups can be used as {slots} below.
+# exits     only these exit codes (default: any failure).
+# title     what went wrong, one sentence. help: why, and what to do.
+# suggest   `program` or `file`: look for a similar name for the {name} group.
+# fixes     commands offered for insertion, never run. {command} is the failed command and
+#           {program} its first word. Text from the output is used in a command only when it
+#           is a number or a word of the failed command, so output can't write commands.
+#           os: limits a fix to macos, linux or windows.
+
+- id: command-not-found
+  output:
+    - 'command not found: (?<name>\S+)$'
+    - ': (?<name>[^\s:]+): command not found$'
+    - '^(?<name>[^\s:]+): command not found$'
+    - 'unknown command: ?''?(?<name>[^\s'']+)''?$'
+    - 'the term ''(?<name>[^'']+)'' is not recognized'
+    - '''(?<name>[^'']+)'' is not recognized as an internal or external command'
+    - '^command ''(?<name>[^'']+)'' not found'
+    - 'sh: (?:\d+: )?(?<name>[^\s:]+): not found$'
+  title: “{name}” isn’t a command on this computer
+  help: The name may be misspelled, or the program isn’t installed.
+  suggest: program
+  examples:
+    - { command: pyhton app.py, exit: 127, output: 'zsh: command not found: pyhton', title: '“pyhton” isn’t a command on this computer' }
+    - { command: pyhton app.py, exit: 127, output: 'bash: pyhton: command not found' }
+    - { command: pyhton app.py, exit: 127, output: 'fish: Unknown command: pyhton' }
+    - { command: gti, exit: 1, output: "gti: The term 'gti' is not recognized as a name of a cmdlet, function, script file, or executable program." }
+
+- id: not-executable
+  exits: [126]
+  output:
+    - 'permission denied: (?<file>.+)$'
+    - ': (?<file>[^:]+): permission denied$'
+    - '''?(?<file>[^\s'']+)''? exists but is not an executable file'
+  title: “{file}” isn’t marked as runnable
+  help: Files need permission to run. Only allow it for scripts you trust.
+  fixes:
+    - label: Allow it and run it
+      command: chmod +x {program} && {command}
+  examples:
+    - { command: ./build.sh --all, exit: 126, output: 'zsh: permission denied: ./build.sh', title: '“./build.sh” isn’t marked as runnable', fix: chmod +x ./build.sh && ./build.sh --all }
+    - { command: ./build.sh, exit: 126, output: 'bash: ./build.sh: Permission denied', fix: chmod +x ./build.sh && ./build.sh }
+
+- id: port-in-use
+  output:
+    - 'EADDRINUSE.*?:(?<port>\d{2,5})\b'
+    - 'address already in use.*?:(?<port>\d{2,5})\b'
+    - ':(?<port>\d{2,5})\b.{0,40}address already in use'
+    - 'port (?<port>\d{2,5})\b.{0,30}(?:already )?(?:in use|allocated)'
+  title: Port {port} is already in use
+  help: Another program is listening on it, often an earlier copy of the same server. Stop that one, or choose another port.
+  fixes:
+    - label: See what is using it
+      command: lsof -nP -iTCP:{port} -sTCP:LISTEN
+      os: [macos, linux]
+    - label: See what is using it
+      command: Get-NetTCPConnection -LocalPort {port} -State Listen
+      os: [windows]
+  examples:
+    - { command: npm start, exit: 1, output: 'Error: listen EADDRINUSE: address already in use :::3000', title: Port 3000 is already in use }
+    - { command: docker compose up, exit: 1, output: 'Bind for 0.0.0.0:5432 failed: port 5432 is already allocated', title: Port 5432 is already in use }
+    - { command: ./server, exit: 1, output: 'listen tcp :8080: bind: address already in use', title: Port 8080 is already in use }
+
+- id: address-in-use
+  output: ['address already in use']
+  title: The port is already in use
+  help: Another program is listening on it, often an earlier copy of the same server. Stop that one, or choose another port.
+  examples:
+    - { command: python3 server.py, exit: 1, output: 'OSError: [Errno 48] Address already in use' }
+
+- id: not-a-git-repository
+  output: ['fatal: not a git repository']
+  title: This folder isn’t in a Git repository
+  help: Move into your project’s folder first, or start a new repository here.
+  fixes:
+    - label: Start a repository here
+      command: git init
+  examples:
+    - { command: git status, exit: 128, output: 'fatal: not a git repository (or any of the parent directories): .git', fix: git init }
+
+- id: no-upstream
+  output: ['the current branch \S+ has no upstream branch']
+  title: This branch isn’t on the server yet
+  help: The first push has to say where the branch should go.
+  fixes:
+    - label: Push and remember where
+      command: git push -u origin HEAD
+  examples:
+    - { command: git push, exit: 128, output: 'fatal: The current branch topic has no upstream branch.', fix: git push -u origin HEAD }
+
+- id: missing-npm-script
+  output: ['missing script: "?(?<name>[^\s"]+)']
+  title: This project has no “{name}” script
+  help: Scripts are listed in package.json.
+  fixes:
+    - label: List the scripts
+      command: npm run
+  examples:
+    - { command: npm run dvv, exit: 1, output: 'npm error Missing script: "dvv"', title: This project has no “dvv” script, fix: npm run }
+
+- id: missing-node-package
+  output: ['cannot find (?:module|package) ''(?<name>[^''./][^'']*)''']
+  title: The package “{name}” isn’t installed here
+  help: The project’s packages may not be installed yet. If they are, add this one to the project after checking its exact name.
+  fixes:
+    - label: Install the project’s packages
+      command: npm install
+  examples:
+    - { command: node app.js, exit: 1, output: "Error: Cannot find module 'express'", title: The package “express” isn’t installed here, fix: npm install }
+
+- id: missing-python-module
+  output: ['no module named ''?(?<name>[\w.]+)']
+  title: Python can’t find “{name}”
+  help: Install it with pip in this project’s environment, after checking the package’s exact name. It can differ from the module’s.
+  examples:
+    - { command: python3 app.py, exit: 1, output: "ModuleNotFoundError: No module named 'flask'", title: Python can’t find “flask” }
+
+- id: managed-python
+  output: ['error: externally-managed-environment']
+  title: This Python is managed by your system
+  help: Install packages into an environment for the project instead, so the system’s own tools keep working.
+  fixes:
+    - label: Create an environment
+      command: python3 -m venv .venv
+  examples:
+    - { command: pip3 install flask, exit: 1, output: 'error: externally-managed-environment', fix: python3 -m venv .venv }
+
+- id: disk-full
+  output: ['no space left on device']
+  title: The disk is full
+  help: Free some space, then try again.
+  fixes:
+    - label: See free space
+      command: df -h
+      os: [macos, linux]
+  examples:
+    - { command: cp a b, exit: 1, output: 'cp: b: No space left on device' }
+
+- id: unknown-host
+  output:
+    - 'could not resolve host(?:name)?:? (?<name>[^\s;]+)'
+    - 'getaddrinfo ENOTFOUND (?<name>\S+)'
+  title: Can’t find the server “{name}”
+  help: Check the address for typos, and that you’re online.
+  examples:
+    - { command: curl https://exmaple.invalid, exit: 6, output: 'curl: (6) Could not resolve host: exmaple.invalid', title: Can’t find the server “exmaple.invalid” }
+
+- id: connection-refused
+  output: ['connection refused', 'ECONNREFUSED']
+  title: Nothing answered at that address
+  help: The server may not be running, or it uses another port.
+  examples:
+    - { command: 'curl localhost:9', exit: 7, output: 'curl: (7) Failed to connect to localhost port 9: Connection refused' }
+
+- id: no-such-file
+  output:
+    - 'no such file or directory: (?<name>.+)$'
+    - '(?:cannot access|cannot open|cannot stat|can''t open file) ''?(?<name>[^'':]+)''?'
+    - 'the directory ''(?<name>[^'']+)'' does not exist'
+    - 'cannot find path ''(?<name>[^'']+)'''
+    - '(?:^|: )(?<name>[^:]+): no such file or directory'
+  title: There is no “{name}” here
+  help: Check the spelling and the folder you are in.
+  suggest: file
+  examples:
+    - { command: cd projcts, exit: 1, output: 'cd: no such file or directory: projcts', title: There is no “projcts” here }
+    - { command: cat nots.txt, exit: 1, output: 'cat: nots.txt: No such file or directory', title: There is no “nots.txt” here }
+    - { command: ls nots.txt, exit: 2, output: "ls: cannot access 'nots.txt': No such file or directory", title: There is no “nots.txt” here }
+
+- id: permission-denied
+  output:
+    - '(?:EACCES|EPERM): .*?''(?<name>[^'']+)'''
+    - '(?:^|: )(?<name>[^:]+): (?:permission denied|operation not permitted)$'
+    - 'permission denied: (?<name>.+)$'
+  title: You don’t have permission to use “{name}”
+  help: It belongs to another user or is protected. Check that you meant this file before using an administrator account.
+  fixes:
+    - label: See who owns it
+      command: ls -ld {name}
+      os: [macos, linux]
+  examples:
+    - { command: cat /etc/sudoers, exit: 1, output: 'cat: /etc/sudoers: Permission denied', title: You don’t have permission to use “/etc/sudoers” }
+    - { command: rm /etc/hosts, exit: 1, output: "rm: /etc/hosts: Operation not permitted" }
+
+- id: killed
+  exits: [137]
+  output: ['']
+  title: The command was stopped by the system
+  help: This usually means the computer ran low on memory.
+  examples:
+    - { command: ./train, exit: 137, output: '' }

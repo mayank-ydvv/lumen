@@ -46,6 +46,7 @@
     "allow-history-search",
     "allow-block-output",
     "allow-palette-rank",
-    "allow-pane-context"
+    "allow-pane-context",
+    "allow-error-help"
   ]
 }

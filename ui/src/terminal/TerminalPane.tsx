@@ -1,6 +1,7 @@
 import { RotateCw, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ContextBar } from '../chrome/ContextBar';
+import { ErrorCard } from '../blocks/ErrorCard';
 import { BlockChrome } from '../blocks/BlockChrome';
 import type { BlockView } from '../blocks/blockView';
 import '@xterm/xterm/css/xterm.css';
@@ -30,11 +31,13 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
   const container = useRef<HTMLDivElement>(null);
   const session = useRef<TerminalSession | undefined>(undefined);
   const [blocks, setBlocks] = useState<BlockView>();
+  const [ptyPane, setPtyPane] = useState<number>();
   const [noHooks, setNoHooks] = useState(false);
   const base = useSettings((s) => s.theme);
   const baseSettings = useSettings((s) => s.settings);
   const profiles = useProfiles((s) => s.profiles);
   const profile = useTabs((s) => s.panes[paneId]?.profile);
+  const remote = sshHostId(profile) !== undefined;
   const { theme, settings } = useMemo(
     () => paneLook(profile, { theme: base, settings: baseSettings }, profiles),
     [profile, base, baseSettings, profiles],
@@ -105,6 +108,7 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
       pendingRestores.delete(paneId);
       session.current = s;
       setBlocks(s.blocks);
+      setPtyPane(s.ptyPane);
       openSessions.set(paneId, s);
       const latest = currentLook(launchProfile); // settings may have changed while it opened
       s.setLook(latest.theme, latest.settings);
@@ -137,6 +141,7 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
           data-testid="terminal"
         />
         {blocks && <BlockChrome view={blocks} />}
+        {blocks && ptyPane !== undefined && !remote && <ErrorCard view={blocks} pane={ptyPane} />}
         {noHooks && (
           <NoHooksHint
             onDismiss={() => {

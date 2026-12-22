@@ -8,6 +8,16 @@ publish.workspace = true
 
 [dependencies]
 nucleo-matcher.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde-saphyr.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "complete"
+harness = false
 
 [lints]
 workspace = true

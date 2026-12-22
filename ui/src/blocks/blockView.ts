@@ -39,6 +39,8 @@ export interface BlockChrome {
   } | null;
   /** The running command, when its first line has scrolled out of view. */
   sticky: { id: number; command: string | null; startedAt: number } | null;
+  /** The prompt being shown, when its lines are in view: where help for it can go. */
+  prompt: { top: number; bottom: number } | null;
 }
 
 /** What the context bar shows. */
@@ -66,7 +68,7 @@ export class BlockView {
   private readonly badges: HTMLDivElement[] = [];
   private readonly subscriptions: IDisposable[] = [];
   private readonly listeners = new Set<() => void>();
-  private chrome: BlockChrome = { hover: null, sticky: null };
+  private chrome: BlockChrome = { hover: null, sticky: null, prompt: null };
   private chromeKey = '';
   private paneStatus: PaneStatus = {
     cwd: null,
@@ -187,6 +189,16 @@ export class BlockView {
     return true;
   }
 
+  /** Puts a command at the empty prompt without running it. Returns whether it did. */
+  insert(command: string): boolean {
+    const typed = typedCommand(command, this.term.modes.bracketedPasteMode);
+    if (typed === null || !this.atEmptyPrompt()) return false;
+    this.deps.write(typed);
+    this.model.noteTyped();
+    this.term.focus();
+    return true;
+  }
+
   private typed(block: Block<LineMarker>): string | null {
     if (block.command === null || block.truncated) return null;
     return typedCommand(block.command, this.term.modes.bracketedPasteMode);
@@ -199,6 +211,15 @@ export class BlockView {
       buf.type === 'normal' &&
       this.model.atEmptyPrompt(buf.baseY + buf.cursorY, buf.cursorX)
     );
+  }
+
+  /** Height of the pane, for placing things in it. */
+  height(): number {
+    return this.pointerArea.clientHeight;
+  }
+
+  focus(): void {
+    this.term.focus();
   }
 
   /** Scrolls so the block's first line is at the top. */
@@ -233,7 +254,7 @@ export class BlockView {
     const screen = term.element?.querySelector<HTMLElement>('.xterm-screen');
     if (!screen || buf.type === 'alternate' || this.model.blocks.length === 0) {
       this.place([], 0, 0, buf.viewportY);
-      this.setChrome({ hover: null, sticky: null });
+      this.setChrome({ hover: null, sticky: null, prompt: null });
       return;
     }
     const cursorLine = buf.baseY + buf.cursorY;
@@ -269,7 +290,16 @@ export class BlockView {
       running && first?.id === running.id && first.top < buf.viewportY
         ? { id: running.id, command: running.command, startedAt: running.startedAt }
         : null;
-    this.setChrome({ hover, sticky });
+    const top = this.model.prompt?.start ?? this.model.prompt?.input?.marker;
+    const shown =
+      top !== undefined && !top.isDisposed && cursorLine < buf.viewportY + term.rows && !running;
+    const prompt = shown
+      ? {
+          top: Math.round(y0 + Math.max(0, top.line - buf.viewportY) * rowHeight),
+          bottom: Math.round(y0 + (cursorLine - buf.viewportY + 1) * rowHeight),
+        }
+      : null;
+    this.setChrome({ hover, sticky, prompt });
   }
 
   /** Positions one bar per visible block, and a badge on each failed one; spare elements
