@@ -44,6 +44,8 @@ fn main() {
         "command_explain",
         "danger_check",
         "danger_rules",
+        "lessons_list",
+        "lesson_start",
         "complete_line",
         "command_ended",
         "workflows_get",

@@ -1,0 +1,60 @@
+id: navigation
+title: Finding your way around
+about: See where you are, look around, and move between folders.
+minutes: 5
+shells: [posix, fish, powershell]
+setup:
+  - { folder: photos/2024 }
+  - { folder: photos/2025 }
+  - { folder: music }
+  - { file: notes.txt, text: "Buy bread.\n" }
+  - { file: photos/2024/beach.txt, text: "Imagine a beach here.\n" }
+steps:
+  - title: Where am I?
+    text: >-
+      A terminal is always in a folder, the same kind you see in your file manager. Commands work on that
+      folder unless you say otherwise.
+    task: Ask the terminal which folder you are in.
+    hint: "`pwd` is short for “print working directory”."
+    solution: pwd
+    check: { output: [practice] }
+    after: That is the path to your practice folder. Every folder on the way to it is separated by a slash.
+  - title: What is here?
+    text: A folder can hold files and other folders. The terminal shows them only when you ask.
+    task: List what is in this folder.
+    hint: "`ls` is short for “list”."
+    solution: ls
+    check: { output: [music, notes, photos] }
+    after: Two folders and a file. Nothing you do here touches your own files.
+  - title: Go into a folder
+    text: "`cd` means “change directory”. Put the name of the folder after it, with a space between."
+    task: "Go into the `photos` folder."
+    hint: "`cd`, a space, then `photos`. Press Tab after a few letters and Lumen finishes the name."
+    solution: cd photos
+    check: { folder: photos }
+    after: "It printed nothing, and that is normal: many commands stay silent when all went well. The bar at the bottom shows your new folder."
+  - title: Look around again
+    text: Commands work on the folder you are in now, so the same command gives a different answer.
+    task: "List what is in `photos`."
+    hint: The same command as before.
+    solution: ls
+    check: { output: ["2024", "2025"] }
+  - title: One level deeper
+    text: "Paths can go as deep as you like: `cd` works the same at every level."
+    task: "Go into the `2024` folder."
+    hint: "`cd`, a space, then the name."
+    solution: cd 2024
+    check: { folder: photos/2024 }
+  - title: Back up
+    text: "Two dots, `..`, always mean “the folder above this one”."
+    task: "Go back up to `photos`."
+    hint: "`cd`, a space, then two dots."
+    solution: cd ..
+    check: { folder: photos }
+  - title: Two moves in one
+    text: "Join steps with a slash. `../music` means “go up, then into `music`”."
+    task: "Go from `photos` to `music` with one command."
+    hint: "`cd ../music`"
+    solution: cd ../music
+    check: { folder: music }
+    after: "You can now get to any folder on your computer. `cd` on its own takes you to your home folder."

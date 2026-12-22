@@ -152,6 +152,7 @@ function PaletteDialog() {
                 ui.searchOpen ||
                 ui.historyOpen ||
                 ui.findPane ||
+                document.activeElement?.closest('aside') || // the lessons drawer
                 useWorkflows.getState().view
               )
             )

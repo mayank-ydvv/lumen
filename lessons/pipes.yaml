@@ -1,0 +1,70 @@
+id: pipes
+title: Pipes and redirects
+about: Save what a command prints, and join small commands into bigger ones.
+minutes: 7
+shells: [posix, fish]
+setup:
+  - { file: fruits.txt, text: "pear\napple\ncherry\napple\nbanana\npear\n" }
+  - file: server.log
+    text: |
+      INFO started
+      INFO user anna logged in
+      ERROR disk is full
+      INFO user ben logged in
+      ERROR disk is full
+      INFO user anna logged out
+      ERROR no connection
+      INFO stopped
+steps:
+  - title: Save output to a file
+    text: "`>` sends what a command prints into a file instead of the screen. `echo` just prints what you give it."
+    task: "Put the word `hello` into a new file called `greeting.txt`."
+    hint: "`echo hello > greeting.txt`"
+    solution: echo hello > greeting.txt
+    check: { text: { file: greeting.txt, has: hello } }
+    after: "Careful: `>` replaces a file that is already there, without asking."
+  - title: Add to a file
+    text: "`>>` adds to the end instead of replacing."
+    task: "Add the word `again` to `greeting.txt`."
+    hint: The same as before, with two arrows.
+    solution: echo again >> greeting.txt
+    check: { text: { file: greeting.txt, has: '(?s)hello.*again' } }
+  - title: Count lines
+    text: "`wc` counts words. With `-l` it counts lines."
+    task: "Count the lines in `server.log`."
+    hint: "`wc -l server.log`"
+    solution: wc -l server.log
+    check: { output: ['\b8\b'] }
+  - title: Find lines
+    text: "`grep` shows only the lines that hold a word. First the word, then the file."
+    task: "Show the lines with `ERROR` in `server.log`."
+    hint: "`grep ERROR server.log`"
+    solution: grep ERROR server.log
+    check: { output: [ERROR disk, ERROR no], without: [INFO] }
+  - title: Your first pipe
+    text: >-
+      `|` is a pipe. It hands what the first command prints to the second command, without a file in between.
+    task: Count how many errors there are, with one line.
+    hint: "Find the lines as before, then `| wc -l`."
+    solution: grep ERROR server.log | wc -l
+    check: { output: ['\A\s*3\s*\z'] }
+    after: Two small commands together answered a question neither of them could.
+  - title: Sort and tidy
+    text: "`sort` puts lines in order. `uniq` drops a line that is the same as the one before it."
+    task: "Show the fruits in `fruits.txt` in order, each one once."
+    hint: "Sort the file first, then pipe it to `uniq`."
+    solution: sort fruits.txt | uniq
+    check: { output: ['\A\s*apple\s+banana\s+cherry\s+pear\s*\z'] }
+  - title: Pipe into a file
+    text: A pipe and a redirect work together. The redirect goes last.
+    task: "Save the tidy list in `clean.txt`."
+    hint: "Press the up arrow to get the last command back, then add `> clean.txt`."
+    solution: sort fruits.txt | uniq > clean.txt
+    check: { text: { file: clean.txt, has: '\A\s*apple\s+banana\s+cherry\s+pear\s*\z' } }
+  - title: Catch the errors
+    text: "Error messages travel on their own channel, number 2. `2>` sends only those to a file."
+    task: "List a file that doesn't exist, `nosuch`, and save the message in `errors.txt`."
+    hint: "`ls nosuch 2> errors.txt`"
+    solution: ls nosuch 2> errors.txt
+    check: { fails: true, text: { file: errors.txt, has: nosuch } }
+    after: "The command failed on purpose, and the screen stayed clean: the message is in `errors.txt`."

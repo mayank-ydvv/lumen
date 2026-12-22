@@ -1,0 +1,75 @@
+id: git
+title: Git basics
+about: Save versions of your work, try an idea on a branch, and bring it back.
+minutes: 8
+shells: [posix, fish, powershell]
+setup:
+  - { file: story.txt, text: "Once upon a time there was a terminal.\n" }
+steps:
+  - title: Start a repository
+    text: >-
+      Git remembers versions of a folder. A folder it watches is called a repository. This lesson uses its own
+      Git settings, so your name, email and settings stay as they are.
+    task: Turn this folder into a repository.
+    hint: "`git init`"
+    solution: git init
+    check: { folders: [.git] }
+    after: "Git keeps everything in a hidden folder called `.git`."
+  - title: Ask what is going on
+    text: "`git status` is the command to type whenever you are unsure."
+    task: Ask Git for the status.
+    hint: "`git status`"
+    solution: git status
+    check: { output: ['story\.txt'] }
+    after: "`story.txt` is “untracked”: Git sees it but doesn't save it yet."
+  - title: Choose what to save
+    text: "Saving takes two steps. `git add` picks the files that go into the next version."
+    task: "Add `story.txt`."
+    hint: "`git add story.txt`"
+    solution: git add story.txt
+    check: { files: [.git/index] }
+  - title: Save a version
+    text: "A saved version is a commit. `-m` gives it a message, so you know later what changed."
+    task: Commit it with a message of your own.
+    hint: "`git commit -m \"Start the story\"`. The message needs quotes, because it has spaces."
+    solution: git commit -m "Start the story"
+    check: { text: { file: .git/logs/HEAD, has: 'commit \(initial\)' } }
+  - title: See the history
+    text: "`git log` lists the commits, newest first. `--oneline` keeps it short."
+    task: Show the history.
+    hint: "`git log --oneline`. If the list fills the screen, press `q` to leave it."
+    solution: git log --oneline
+    check: { output: ['[0-9a-f]{7}'] }
+    after: The letters and digits in front are the name of the commit.
+  - title: Make a branch
+    text: A branch is a place to try something. Your main version stays as it is until you decide.
+    task: "Make a branch called `idea` and switch to it."
+    hint: "`git switch -c idea`. The `-c` means “create”."
+    solution: git switch -c idea
+    check: { text: { file: .git/HEAD, has: refs/heads/idea } }
+  - title: Change something
+    text: "`git mv` renames a file and tells Git about it in one go."
+    task: "Rename `story.txt` to `tale.txt` with Git."
+    hint: "`git mv story.txt tale.txt`"
+    solution: git mv story.txt tale.txt
+    check: { files: [tale.txt], missing: [story.txt] }
+  - title: Commit on the branch
+    text: The same as before, but now it is saved on your branch only.
+    task: Commit the new name with a message.
+    hint: "`git commit -m \"Rename the story\"`"
+    solution: git commit -m "Rename the story"
+    check: { text: { file: .git/logs/refs/heads/idea, has: 'commit: ' } }
+  - title: Go back
+    text: Switching branches changes the files in the folder to that version.
+    task: "Switch back to `main`."
+    hint: "`git switch main`"
+    solution: git switch main
+    check: { text: { file: .git/HEAD, has: refs/heads/main }, files: [story.txt], missing: [tale.txt] }
+    after: "`story.txt` has its old name again. Your idea is safe on its branch."
+  - title: Bring it together
+    text: "`git merge` brings the commits of another branch into the one you are on."
+    task: "Merge `idea` into `main`."
+    hint: "`git merge idea`"
+    solution: git merge idea
+    check: { text: { file: .git/logs/refs/heads/main, has: merge idea }, files: [tale.txt] }
+    after: "That is the whole circle: branch, commit, merge. Everything else in Git builds on it."

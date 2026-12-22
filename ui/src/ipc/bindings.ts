@@ -280,6 +280,21 @@ export const commands = {
 	 */
 	dangerRules: (options?: InvokeOptions) => __TAURI_INVOKE<DangerRule[]>("danger_rules", undefined, options),
 	/**
+	 * The lessons, with progress.
+	 * 
+	 * # Errors
+	 * Fails if the background job could not run, or on a database error.
+	 */
+	lessonsList: (options?: InvokeOptions) => __TAURI_INVOKE<LessonList_Serialize>("lessons_list", undefined, options),
+	/**
+	 * Starts a lesson from its first step, in a new practice folder. Folders of earlier runs
+	 * that no pane uses are deleted.
+	 * 
+	 * # Errors
+	 * Fails for an unknown lesson, one that can't run here, or if the folder can't be made.
+	 */
+	lessonStart: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<LessonRun>("lesson_start", { id }, options),
+	/**
 	 * Suggests what can come after `before` (the text up to the cursor); `asked` when the user
 	 * pressed Tab. Empty for panes without Lumen's hooks (SSH panes too). Reads names only and
 	 * runs nothing; nothing leaves this computer.
@@ -340,6 +355,7 @@ export const commands = {
 
 /** Events */
 export const events = {
+	lessonProgress: makeEvent<LessonProgress_Serialize, LessonProgress_Deserialize>("lesson-progress"),
 	ptyExited: makeEvent<PtyExited_Serialize, PtyExited_Deserialize>("pty-exited"),
 	quitRequested: makeEvent<QuitRequested, QuitRequested>("quit-requested"),
 	sshPrompt: makeEvent<SshPrompt, SshPrompt>("ssh-prompt"),
@@ -862,6 +878,119 @@ export type KeymapPreset =
 /**  iTerm2's bindings. */
 "iterm";
 
+/**  A lesson in the list. */
+export type LessonInfo = LessonInfo_Serialize | LessonInfo_Deserialize;
+
+/**  A lesson in the list. */
+export type LessonInfo_Deserialize = {
+	/**  Its id. */
+	id: string,
+	/**  Its name. */
+	title: string,
+	/**  One line on what it teaches. */
+	about: string,
+	/**  About how long it takes. */
+	minutes: number,
+	/**  How many steps it has. */
+	steps: number,
+	/**  The most steps ever done in one go. */
+	done: number,
+	/**  Why it can't be started here. */
+	problem?: string | null,
+};
+
+/**  A lesson in the list. */
+export type LessonInfo_Serialize = {
+	/**  Its id. */
+	id: string,
+	/**  Its name. */
+	title: string,
+	/**  One line on what it teaches. */
+	about: string,
+	/**  About how long it takes. */
+	minutes: number,
+	/**  How many steps it has. */
+	steps: number,
+	/**  The most steps ever done in one go. */
+	done: number,
+	/**  Why it can't be started here. */
+	problem: string | null,
+};
+
+/**  The lessons and what was learned so far. */
+export type LessonList = LessonList_Serialize | LessonList_Deserialize;
+
+/**  The lessons and what was learned so far. */
+export type LessonList_Deserialize = {
+	/**  In the order to take them. */
+	lessons: LessonInfo_Deserialize[],
+	/**  Points for every step done. */
+	xp: number,
+	/**  Days in a row with practice. */
+	streak: number,
+};
+
+/**  The lessons and what was learned so far. */
+export type LessonList_Serialize = {
+	/**  In the order to take them. */
+	lessons: LessonInfo_Serialize[],
+	/**  Points for every step done. */
+	xp: number,
+	/**  Days in a row with practice. */
+	streak: number,
+};
+
+/**  Emitted when a command in a lesson's pane was checked. */
+export type LessonProgress = LessonProgress_Serialize | LessonProgress_Deserialize;
+
+/**  Emitted when a command in a lesson's pane was checked. */
+export type LessonProgress_Deserialize = {
+	/**  The run. */
+	run: string,
+	/**  How many steps are done. */
+	step: number,
+	/**  Why the current step isn't done yet; `null` when a step was just finished. */
+	miss?: string | null,
+};
+
+/**  Emitted when a command in a lesson's pane was checked. */
+export type LessonProgress_Serialize = {
+	/**  The run. */
+	run: string,
+	/**  How many steps are done. */
+	step: number,
+	/**  Why the current step isn't done yet; `null` when a step was just finished. */
+	miss: string | null,
+};
+
+/**  A lesson that was just started. */
+export type LessonRun = {
+	/**  Names its practice folder; its pane has the profile `lesson:<run>`. */
+	run: string,
+	/**  The lesson's id. */
+	lesson: string,
+	/**  The lesson's name. */
+	title: string,
+	/**  What to do, in order. */
+	steps: LessonStep[],
+};
+
+/**  One thing to do. The texts may hold `code` in backticks. */
+export type LessonStep = {
+	/**  A few words. */
+	title: string,
+	/**  What there is to learn. */
+	text: string,
+	/**  What to do. */
+	task: string,
+	/**  Shown when asked for. */
+	hint: string,
+	/**  A command that does it. */
+	solution: string,
+	/**  Shown once it is done; may be empty. */
+	after: string,
+};
+
 /**  Suggestions, best first. */
 export type LineCompletion = {
 	/**  UTF-16 units before the cursor that a suggestion replaces. */
@@ -1279,7 +1408,10 @@ export type SpawnRequest_Deserialize = {
 	rows: number,
 	/**  Id of the `Channel` that receives raw output bytes (`channel.toJSON()`). */
 	output: string,
-	/**  A saved profile id or a detected shell id (`shells_list`); `None` = the default. */
+	/**
+	 *  A saved profile id, a detected shell id (`shells_list`) or `lesson:<run>`; `None` =
+	 *  the default.
+	 */
 	profile?: string | null,
 	/**  Folder to start in (a restored pane's); ignored if it no longer exists. */
 	cwd?: string | null,
@@ -1293,7 +1425,10 @@ export type SpawnRequest_Serialize = {
 	rows: number,
 	/**  Id of the `Channel` that receives raw output bytes (`channel.toJSON()`). */
 	output: string,
-	/**  A saved profile id or a detected shell id (`shells_list`); `None` = the default. */
+	/**
+	 *  A saved profile id, a detected shell id (`shells_list`) or `lesson:<run>`; `None` =
+	 *  the default.
+	 */
 	profile: string | null,
 	/**  Folder to start in (a restored pane's); ignored if it no longer exists. */
 	cwd: string | null,

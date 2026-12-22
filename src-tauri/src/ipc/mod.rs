@@ -13,6 +13,7 @@ pub mod diagnose;
 pub mod fonts;
 pub mod history;
 pub mod learn;
+pub mod lessons;
 pub mod lifecycle;
 pub mod links;
 pub mod notify;
@@ -124,6 +125,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             learn::command_explain,
             learn::danger_check,
             learn::danger_rules,
+            lessons::lessons_list,
+            lessons::lesson_start,
             complete::complete_line,
             notify::command_ended,
             workflows::workflows_get,
@@ -136,7 +139,8 @@ pub fn builder() -> Builder<tauri::Wry> {
         .events(collect_events![
             pty::PtyExited,
             lifecycle::QuitRequested,
-            ssh::SshPrompt
+            ssh::SshPrompt,
+            lessons::LessonProgress
         ])
         // Sent inside framed channel messages, which specta can't see: exported by hand.
         .typ::<lumen_pty::ShellEvent>()

@@ -58,6 +58,14 @@ const MIGRATIONS: &[&str] = &[
          id    INTEGER PRIMARY KEY AUTOINCREMENT,
          value TEXT NOT NULL CHECK (json_valid(value))
      );",
+    // v4: lessons.
+    "CREATE TABLE lesson_progress (
+         lesson TEXT PRIMARY KEY,
+         steps  INTEGER NOT NULL
+     );
+     CREATE TABLE practice_days (
+         day TEXT PRIMARY KEY
+     );",
 ];
 
 /// Newest schema version this build can read and write.

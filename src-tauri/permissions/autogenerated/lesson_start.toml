@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-lesson-start"
+description = "Enables the lesson_start command without any pre-configured scope."
+commands.allow = ["lesson_start"]
+
+[[permission]]
+identifier = "deny-lesson-start"
+description = "Denies the lesson_start command without any pre-configured scope."
+commands.deny = ["lesson_start"]

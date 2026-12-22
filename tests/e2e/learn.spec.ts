@@ -169,3 +169,48 @@ test('the builder makes a command from a form and only inserts it', async ({ pag
   await page.keyboard.press('Escape');
   await expect(box(page)).toBeFocused();
 });
+
+test('a lesson from start to finish, beside the terminal', async ({ page }) => {
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await palette(page, 'lessons', 'Lessons');
+  const drawer = page.getByRole('complementary', { name: 'Lessons' });
+  await expect(drawer.getByRole('button', { name: /^Permissions/ })).toBeDisabled();
+  await expect(drawer.getByRole('button', { name: /Finding your way/ })).toBeFocused();
+  await page.screenshot({ path: 'results/lessons.png', animations: 'disabled' });
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('tab')).toHaveCount(2);
+  // One box per tab; hidden tabs are hidden from the accessibility tree too.
+  const input = page.getByRole('textbox', { name: 'Command input' });
+  await expect(input).toBeFocused();
+
+  // A wrong try, then the right one.
+  await page.keyboard.type('echo hi\n');
+  await expect(drawer.getByText('Not yet.')).toBeVisible();
+  await drawer.getByRole('button', { name: 'Hint' }).click();
+  await expect(drawer).toContainText('print working directory');
+  await page.screenshot({ path: 'results/lesson.png', animations: 'disabled' });
+  await drawer.getByRole('button', { name: 'Type it for me' }).click();
+  await expect(input).toHaveText('pwd');
+  await expect(input).toBeFocused();
+  expect(await ran(page)).toEqual(['echo hi']);
+  await page.keyboard.press('Enter');
+  await expect(drawer.getByRole('region', { name: 'Step 2' })).toBeVisible();
+  await expect(drawer.getByText('Not yet.')).toHaveCount(0);
+  for (const command of ['ls', 'cd photos']) {
+    await expect(input).toHaveText('');
+    await page.keyboard.type(`${command}\n`);
+  }
+  await expect(drawer).toContainText('You finished this lesson');
+  await drawer.getByRole('button', { name: 'More lessons' }).click();
+  await expect(drawer).toContainText('30 XP');
+
+  // Starting over takes a new tab and closes the old one.
+  await drawer.getByRole('button', { name: /Finding your way/ }).click();
+  await expect(page.getByRole('tab')).toHaveCount(3);
+  await drawer.getByRole('button', { name: 'Start over' }).click();
+  await expect(drawer.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+  await expect(page.getByRole('tab')).toHaveCount(3);
+  await drawer.getByRole('button', { name: 'Close lessons' }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(input).toBeFocused();
+});

@@ -5,6 +5,7 @@
 //! the schema itself is versioned with `PRAGMA user_version`.
 
 mod history;
+mod lessons;
 mod migrations;
 mod workflows;
 

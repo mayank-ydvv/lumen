@@ -22,6 +22,7 @@ export type Action =
   | { type: 'editInShell' }
   | { type: 'explainCommand' }
   | { type: 'buildCommand' }
+  | { type: 'lessons' }
   | { type: 'toggleInputBox' }
   | { type: 'sshServers' };
 
@@ -80,6 +81,7 @@ export const ACTIONS = {
     group: 'Terminal',
     action: { type: 'saveWorkflow' },
   },
+  lessons: { label: 'Lessons', group: 'Terminal', action: { type: 'lessons' } },
   buildCommand: {
     label: 'Command builder…',
     group: 'Terminal',

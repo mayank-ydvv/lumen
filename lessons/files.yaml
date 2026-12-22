@@ -1,0 +1,62 @@
+id: files
+title: Working with files
+about: Make, copy, rename, read and delete files and folders.
+minutes: 6
+shells: [posix, fish]
+setup:
+  - { file: letter.txt, text: "Dear reader,\nyou can read files without opening an app.\n" }
+  - { file: draft.txt, text: "The final version is almost done.\n" }
+  - { file: old/junk.txt, text: "Nobody needs this.\n" }
+  - { file: .secret, text: "You found me.\n" }
+steps:
+  - title: Make a folder
+    text: "`mkdir` is short for “make directory”."
+    task: "Make a folder called `projects`."
+    hint: "`mkdir`, a space, then the name."
+    solution: mkdir projects
+    check: { folders: [projects] }
+  - title: Make an empty file
+    text: "`touch` makes an empty file. You can put it straight into another folder by writing the path."
+    task: "Make an empty file `ideas.txt` inside `projects`."
+    hint: "The path is `projects/ideas.txt`."
+    solution: touch projects/ideas.txt
+    check: { files: [projects/ideas.txt] }
+  - title: Copy a file
+    text: "`cp` copies. First comes what to copy, then where to."
+    task: "Copy `letter.txt` into `projects`."
+    hint: "`cp letter.txt projects`"
+    solution: cp letter.txt projects
+    check: { files: [letter.txt, projects/letter.txt] }
+    after: "There are two now: the original stayed where it was."
+  - title: Rename a file
+    text: "`mv` moves a file. Moving it to a new name in the same folder is how you rename it."
+    task: "Rename `draft.txt` to `final.txt`."
+    hint: "`mv`, the old name, then the new name."
+    solution: mv draft.txt final.txt
+    check: { files: [final.txt], missing: [draft.txt] }
+  - title: Read a file
+    text: "`cat` prints what is in a file."
+    task: "Print `final.txt`."
+    hint: "`cat`, then the name of the file."
+    solution: cat final.txt
+    check: { output: [almost done] }
+    after: "For long files, `less` shows one page at a time. Press `q` to leave it."
+  - title: Delete a file
+    text: "`rm` removes a file at once. It does not go to the trash, so read the line again before you press Enter."
+    task: "Delete the `letter.txt` that is in this folder, not the copy in `projects`."
+    hint: "`rm letter.txt`"
+    solution: rm letter.txt
+    check: { files: [projects/letter.txt], missing: [letter.txt] }
+  - title: Delete a folder
+    text: "`rm` refuses folders unless you add `-r`, for “recursive”: the folder and everything in it."
+    task: "Delete the `old` folder."
+    hint: "`rm -r old`"
+    solution: rm -r old
+    check: { missing: [old] }
+    after: Lumen warns you when a command like this points at something important, such as your home folder.
+  - title: Hidden files
+    text: "Files whose name starts with a dot are hidden. Many programs keep their settings in them."
+    task: List this folder with its hidden files.
+    hint: "Add `-a`, for “all”, to `ls`."
+    solution: ls -a
+    check: { output: ['\.secret'] }

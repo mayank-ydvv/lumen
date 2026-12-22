@@ -44,6 +44,7 @@ pub fn run() -> anyhow::Result<()> {
         .manage(ipc::diagnose::ProgramState::default())
         .manage(ipc::complete::SpecState::default())
         .manage(ipc::learn::PageState::default())
+        .manage(ipc::lessons::LessonState::default())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(quake::on_shortcut)

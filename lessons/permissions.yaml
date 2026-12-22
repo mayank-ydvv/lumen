@@ -1,0 +1,54 @@
+id: permissions
+title: Permissions
+about: Read who may do what with a file, and change it.
+minutes: 6
+shells: [posix, fish]
+windows: false
+setup:
+  - { file: hello.sh, text: "#!/bin/sh\necho \"It runs!\"\n" }
+  - { file: diary.txt, text: "Dear diary, keep this to yourself.\n" }
+steps:
+  - title: See the permissions
+    text: >-
+      Every file says who may read it (`r`), write to it (`w`) and run it (`x`). `ls -l` shows this in front of
+      each name.
+    task: List this folder with its details.
+    hint: "`ls` with `-l`, for “long”."
+    solution: ls -l
+    check: { output: ['rw\S*.*diary\.txt', 'rw\S*.*hello\.sh'] }
+    after: "`-rw-r--r--` has three groups after the first dash: you, your group, and everybody else."
+  - title: Try to run it
+    text: "`hello.sh` is a small program. `./` in front means “the one in this folder”."
+    task: "Run `hello.sh`. It is supposed to fail."
+    hint: "`./hello.sh`"
+    solution: ./hello.sh
+    check: { fails: true, output: ['(?i)denied|not an? executable'] }
+    after: You may read it but not run it, so the shell refuses.
+  - title: Allow running it
+    text: "`chmod` changes permissions. `+x` adds the right to run."
+    task: "Make `hello.sh` runnable."
+    hint: "`chmod +x hello.sh`"
+    solution: chmod +x hello.sh
+    check: { mode: { file: hello.sh, all: "100" } }
+  - title: Run it
+    text: Now the shell will let you.
+    task: "Run `hello.sh` again."
+    hint: "`./hello.sh`"
+    solution: ./hello.sh
+    check: { output: ["It runs!"] }
+    after: Only do this with programs you trust. A script can do anything you can.
+  - title: Keep it private
+    text: >-
+      `u` is you, `g` your group and `o` others. `go-rwx` takes everything away from the group and others.
+      `600` means the same for a plain file.
+    task: "Make `diary.txt` readable for you only."
+    hint: "`chmod go-rwx diary.txt`, or `chmod 600 diary.txt`."
+    solution: chmod 600 diary.txt
+    check: { mode: { file: diary.txt, all: "400", none: "077" } }
+  - title: Check your work
+    text: Look before you trust it.
+    task: "Show the permissions of `diary.txt`."
+    hint: "`ls -l`, then the name of the file."
+    solution: ls -l diary.txt
+    check: { output: ['-rw-------|-r--------'] }
+    after: "You will see `chmod 777` in advice on the web. It lets everybody change your file, and is almost never the right answer."

@@ -73,3 +73,5 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `4-03-hover.jpg` | Pointing at a part of the command in the input box explains it; for beginners the context bar also explains the part at the cursor |
 | `4-04-explain.jpg` | “Explain this command” (⇧⌘E / Ctrl+Shift+X, or the ? on a command block): every part in plain words, and common uses that are put at the prompt, never run |
 | `4-05-command-builder.jpg` | The command builder: options as a form, the command below it live with every value quoted. Its only action is Insert |
+| `4-06-lessons.jpg` | Lessons in a drawer beside the terminal, with points and days in a row. One that can't run here says why |
+| `4-07-lesson-step.jpg` | One step at a time: what there is to learn, what to do, a hint on request, and what the last try didn't do yet |

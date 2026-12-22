@@ -17,6 +17,11 @@ fn shells() -> &'static [DetectedShell] {
     SHELLS.get_or_init(detect_shells)
 }
 
+/// The ids of the installed shells.
+pub(crate) fn shell_ids() -> impl Iterator<Item = &'static str> {
+    shells().iter().map(|s| s.id.as_str())
+}
+
 /// An installed shell, as the picker shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 pub struct ShellInfo {

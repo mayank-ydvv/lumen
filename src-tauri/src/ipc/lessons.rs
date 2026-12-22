@@ -1,0 +1,514 @@
+//! Lessons: a pane in a practice folder, whose commands are checked against the current step
+//! as they end.
+//!
+//! A lesson's pane has the profile `lesson:<run>`, where the run names a practice folder that
+//! [`lesson_start`] made. After a restart the pane is just a shell in that folder.
+
+// Tauri builds command arguments by value from the request, so they cannot be borrowed.
+#![allow(clippy::needless_pass_by_value)]
+
+use super::IpcError;
+use super::pty::ChannelSink;
+use super::settings::stored_settings;
+use lumen_blocks::text::plain_text;
+use lumen_blocks::{Finished, Tracker};
+use lumen_learn::{Lesson, Miss, Outcome, Practice, Shell, lesson, lesson_of, lessons, prune};
+use lumen_pty::{Output, OutputSink, PaneId, PaneObserver, PtyManager, SpawnOptions};
+use lumen_shell_integration::ShellKind;
+use lumen_storage::Store;
+use serde::Serialize;
+use specta::Type;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, sync_channel};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Manager, State};
+use tauri_specta::Event;
+
+/// Points for each step, the first time it is done.
+const XP: u32 = 10;
+/// Finished commands waiting to be checked; beyond this, new ones are dropped.
+const QUEUE: usize = 64;
+/// How long after a command the shell may take to report its new folder.
+const FOLDER_WAIT: Duration = Duration::from_millis(400);
+
+/// A lesson in the list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct LessonInfo {
+    /// Its id.
+    pub id: String,
+    /// Its name.
+    pub title: String,
+    /// One line on what it teaches.
+    pub about: String,
+    /// About how long it takes.
+    pub minutes: u32,
+    /// How many steps it has.
+    pub steps: u32,
+    /// The most steps ever done in one go.
+    pub done: u32,
+    /// Why it can't be started here.
+    pub problem: Option<String>,
+}
+
+/// The lessons and what was learned so far.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LessonList {
+    /// In the order to take them.
+    pub lessons: Vec<LessonInfo>,
+    /// Points for every step done.
+    pub xp: u32,
+    /// Days in a row with practice.
+    pub streak: u32,
+}
+
+/// One thing to do. The texts may hold `code` in backticks.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct LessonStep {
+    /// A few words.
+    pub title: String,
+    /// What there is to learn.
+    pub text: String,
+    /// What to do.
+    pub task: String,
+    /// Shown when asked for.
+    pub hint: String,
+    /// A command that does it.
+    pub solution: String,
+    /// Shown once it is done; may be empty.
+    pub after: String,
+}
+
+/// A lesson that was just started.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct LessonRun {
+    /// Names its practice folder; its pane has the profile `lesson:<run>`.
+    pub run: String,
+    /// The lesson's id.
+    pub lesson: String,
+    /// The lesson's name.
+    pub title: String,
+    /// What to do, in order.
+    pub steps: Vec<LessonStep>,
+}
+
+/// Emitted when a command in a lesson's pane was checked.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type, Event)]
+pub struct LessonProgress {
+    /// The run.
+    pub run: String,
+    /// How many steps are done.
+    pub step: u32,
+    /// Why the current step isn't done yet; `null` when a step was just finished.
+    pub miss: Option<String>,
+}
+
+/// A started lesson.
+struct Run {
+    lesson: &'static Lesson,
+    practice: Practice,
+    step: usize,
+    /// Its pane was opened, so the folder may go once the pane has.
+    opened: bool,
+}
+
+#[derive(Default)]
+struct Live {
+    runs: HashMap<String, Run>,
+    /// Panes in practice folders, also those of earlier starts of Lumen.
+    panes: HashMap<PaneId, String>,
+}
+
+impl Live {
+    fn uses(&self, run: &str) -> bool {
+        self.panes.values().any(|r| r == run) || self.runs.get(run).is_some_and(|r| !r.opened)
+    }
+}
+
+/// The lessons going on.
+#[derive(Clone, Default)]
+pub struct LessonState(Arc<Mutex<Live>>);
+
+impl LessonState {
+    fn live(&self) -> MutexGuard<'_, Live> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Checks a finished command against the current step of its run. `None` for a run that
+    /// is over or from before a restart.
+    fn check(&self, run: &str, outcome: &Outcome<'_>) -> Option<Checked> {
+        let mut live = self.live();
+        let run = live.runs.get_mut(run)?;
+        let step = run.lesson.steps.get(run.step)?;
+        let miss = step.check.test(&run.practice.path(), outcome).err();
+        if miss.is_none() {
+            run.step += 1;
+        }
+        Some(Checked {
+            lesson: &run.lesson.id,
+            step: u32::try_from(run.step).unwrap_or(u32::MAX),
+            miss,
+        })
+    }
+}
+
+struct Checked {
+    lesson: &'static str,
+    step: u32,
+    miss: Option<Miss>,
+}
+
+fn failed(message: impl Into<String>) -> IpcError {
+    IpcError {
+        code: "lesson".to_owned(),
+        message: message.into(),
+    }
+}
+
+fn root(app: &AppHandle) -> Result<PathBuf, IpcError> {
+    let data = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| failed(e.to_string()))?;
+    Ok(data.join("lessons"))
+}
+
+fn shell_of(program: &Path) -> Option<Shell> {
+    Some(match ShellKind::of(program)? {
+        ShellKind::Bash | ShellKind::Zsh => Shell::Posix,
+        ShellKind::Fish => Shell::Fish,
+        ShellKind::Pwsh => Shell::Powershell,
+    })
+}
+
+/// The shell a lesson runs in: the user's own if it can, else the first one that can. An
+/// error says what is missing.
+fn launch_options(
+    store: &Store,
+    lesson: &Lesson,
+    size: (u16, u16),
+) -> Result<SpawnOptions, IpcError> {
+    if !stored_settings(store).shell_integration {
+        return Err(failed(
+            "Lessons need shell integration. Turn it on in Settings → Terminal.",
+        ));
+    }
+    if cfg!(windows) && !lesson.windows {
+        return Err(failed(
+            "Windows has no permissions of this kind. Take this one on macOS or Linux.",
+        ));
+    }
+    let fits = |opts: &SpawnOptions| {
+        shell_of(&opts.command.program).is_some_and(|s| lesson.shells.contains(&s))
+    };
+    let own = super::shells::resolve_launch(store, None, None, size.0, size.1).ok();
+    if let Some(opts) = own.filter(fits) {
+        return Ok(opts);
+    }
+    super::shells::shell_ids()
+        .filter_map(|id| super::shells::resolve_launch(store, Some(id), None, size.0, size.1).ok())
+        .find(fits)
+        .ok_or_else(|| {
+            failed(if cfg!(windows) {
+                "This lesson needs bash. Install Git for Windows to get it."
+            } else {
+                "This lesson needs bash, zsh or fish."
+            })
+        })
+}
+
+/// The lessons, with progress.
+///
+/// # Errors
+/// Fails if the background job could not run, or on a database error.
+#[tauri::command]
+pub async fn lessons_list(store: State<'_, Arc<Store>>) -> Result<LessonList, IpcError> {
+    let store = Arc::clone(&store);
+    super::learn::blocking(move || {
+        let done: HashMap<_, _> = store.lesson_steps()?.into_iter().collect();
+        let infos: Vec<_> = lessons()
+            .iter()
+            .map(|l| {
+                let steps = u32::try_from(l.steps.len()).unwrap_or(u32::MAX);
+                LessonInfo {
+                    id: l.id.clone(),
+                    title: l.title.clone(),
+                    about: l.about.clone(),
+                    minutes: l.minutes,
+                    steps,
+                    // A lesson may get shorter in an update.
+                    done: done.get(&l.id).copied().unwrap_or(0).min(steps),
+                    problem: launch_options(&store, l, (80, 24)).err().map(|e| e.message),
+                }
+            })
+            .collect();
+        Ok(LessonList {
+            xp: infos.iter().map(|l| l.done * XP).sum(),
+            streak: store.practice_streak()?,
+            lessons: infos,
+        })
+    })
+    .await?
+}
+
+/// Starts a lesson from its first step, in a new practice folder. Folders of earlier runs
+/// that no pane uses are deleted.
+///
+/// # Errors
+/// Fails for an unknown lesson, one that can't run here, or if the folder can't be made.
+#[tauri::command]
+pub async fn lesson_start(
+    app: AppHandle,
+    store: State<'_, Arc<Store>>,
+    state: State<'_, LessonState>,
+    id: String,
+) -> Result<LessonRun, IpcError> {
+    let (store, state, root) = (Arc::clone(&store), state.inner().clone(), root(&app)?);
+    super::learn::blocking(move || {
+        let lesson = lesson(&id).ok_or_else(|| failed("There is no such lesson."))?;
+        launch_options(&store, lesson, (80, 24))?;
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default();
+        let number = u64::try_from(now.as_millis()).unwrap_or(u64::MAX);
+
+        let mut live = state.live();
+        let unused: Vec<_> = live
+            .runs
+            .keys()
+            .filter(|r| !live.uses(r))
+            .cloned()
+            .collect();
+        for run in unused {
+            live.runs.remove(&run);
+        }
+        prune(&root, |run| live.uses(run));
+        let practice = Practice::create(&root, lesson, number)
+            .map_err(|e| failed(format!("The practice folder could not be made: {e}")))?;
+        let run = practice.run.clone();
+        live.runs.insert(
+            run.clone(),
+            Run {
+                lesson,
+                practice,
+                step: 0,
+                opened: false,
+            },
+        );
+        Ok(LessonRun {
+            run,
+            lesson: lesson.id.clone(),
+            title: lesson.title.clone(),
+            steps: lesson
+                .steps
+                .iter()
+                .map(|s| LessonStep {
+                    title: s.title.clone(),
+                    text: s.text.clone(),
+                    task: s.task.clone(),
+                    hint: s.hint.clone(),
+                    solution: s.solution.clone(),
+                    after: s.after.clone(),
+                })
+                .collect(),
+        })
+    })
+    .await?
+}
+
+/// How to start the pane of `run`: the lesson's shell in its practice folder (`cwd`, a
+/// restored pane's folder, if that is inside it). `None` when the folder is gone, which is
+/// normal for a pane from an earlier start of Lumen.
+pub(crate) fn launch(
+    app: &AppHandle,
+    store: &Store,
+    run: &str,
+    cwd: Option<&str>,
+    size: (u16, u16),
+) -> Option<SpawnOptions> {
+    let practice = Practice::find(&root(app).ok()?, run)?;
+    let mut opts = launch_options(store, lesson(lesson_of(run)?)?, size).ok()?;
+    let start = practice.path();
+    let inside = cwd
+        .map(PathBuf::from)
+        .filter(|dir| dir.is_dir() && is_inside(dir, &start));
+    opts.cwd = Some(inside.unwrap_or(start));
+    opts.env.extend(practice.env());
+    Some(opts)
+}
+
+fn is_inside(dir: &Path, folder: &Path) -> bool {
+    matches!((dir.canonicalize(), folder.canonicalize()), (Ok(a), Ok(b)) if a.starts_with(&b))
+}
+
+/// Passes a lesson pane's output on, and its finished commands to the checker thread.
+pub(crate) struct LessonSink {
+    pane: PaneId,
+    inner: ChannelSink,
+    tracker: Mutex<Option<Tracker>>,
+    state: LessonState,
+}
+
+impl LessonSink {
+    /// Starts the checker thread of a pane in `run`'s folder. It ends with the pane.
+    pub(crate) fn new(app: &AppHandle, pane: PaneId, run: &str, inner: ChannelSink) -> Self {
+        let state = app.state::<LessonState>().inner().clone();
+        {
+            let mut live = state.live();
+            live.panes.insert(pane, run.to_owned());
+            if let Some(run) = live.runs.get_mut(run) {
+                run.opened = true;
+            }
+        }
+        let (done, commands) = sync_channel(QUEUE);
+        let checker = {
+            let (app, state, run) = (app.clone(), state.clone(), run.to_owned());
+            move || check_commands(&app, &state, pane, &run, &commands)
+        };
+        let started = std::thread::Builder::new()
+            .name("lesson".into())
+            .spawn(checker);
+        if let Err(err) = started {
+            eprintln!("lumen: lesson not checked: {err}");
+        }
+        Self {
+            pane,
+            inner,
+            tracker: Mutex::new(Some(Tracker::new(done))),
+            state,
+        }
+    }
+
+    fn tracker(&self) -> MutexGuard<'_, Option<Tracker>> {
+        self.tracker.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl OutputSink for LessonSink {
+    fn on_output(&self, out: Output) {
+        if let Some(tracker) = self.tracker().as_mut() {
+            tracker.output(&out);
+        }
+        self.inner.on_output(out);
+    }
+
+    fn on_exit(&self, code: Option<u32>) {
+        // Dropping the tracker closes the queue, which ends the thread.
+        drop(self.tracker().take());
+        self.state.live().panes.remove(&self.pane);
+        self.inner.on_exit(code);
+    }
+}
+
+fn check_commands(
+    app: &AppHandle,
+    state: &LessonState,
+    pane: PaneId,
+    run: &str,
+    commands: &Receiver<Finished>,
+) {
+    for command in commands {
+        let mut output = plain_text(&command.head);
+        if let Some(tail) = &command.tail {
+            output.push_str(&plain_text(tail));
+        }
+        let ended = Instant::now();
+        let checked = loop {
+            let cwd = app
+                .state::<PtyManager>()
+                .environment(pane)
+                .and_then(|e| e.cwd);
+            let outcome = Outcome {
+                exit: command.exit_code,
+                output: &output,
+                cwd: cwd.as_deref().map(Path::new),
+            };
+            let checked = state.check(run, &outcome);
+            // The shell reports its folder just after the command's end.
+            let waiting = matches!(&checked, Some(c) if matches!(c.miss, Some(Miss::Folder(_))));
+            if !waiting || ended.elapsed() > FOLDER_WAIT {
+                break checked;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        let Some(checked) = checked else { continue };
+        if checked.miss.is_none() {
+            let saved = app
+                .state::<Arc<Store>>()
+                .save_lesson_steps(checked.lesson, checked.step);
+            if let Err(err) = saved {
+                eprintln!("lumen: lesson progress not saved: {err}");
+            }
+        }
+        let _ = LessonProgress {
+            run: run.to_owned(),
+            step: checked.step,
+            miss: checked.miss.map(|m| m.describe()),
+        }
+        .emit(app);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_step_counts_once_and_only_when_done() {
+        let root = std::env::temp_dir().join(format!("lumen-ipc-lesson-{}", std::process::id()));
+        let lesson = lesson("files").unwrap();
+        let practice = Practice::create(&root, lesson, 1).unwrap();
+        let (folder, run) = (practice.path(), practice.run.clone());
+        let state = LessonState::default();
+        state.live().runs.insert(
+            run.clone(),
+            Run {
+                lesson,
+                practice,
+                step: 0,
+                opened: false,
+            },
+        );
+        let outcome = Outcome {
+            exit: Some(0),
+            output: "",
+            cwd: None,
+        };
+        let missed = state.check(&run, &outcome).unwrap();
+        assert_eq!((missed.step, missed.miss.is_some()), (0, true));
+        std::fs::create_dir(folder.join("projects")).unwrap();
+        let done = state.check(&run, &outcome).unwrap();
+        assert_eq!((done.step, done.miss), (1, None));
+        assert!(state.check(&run, &outcome).unwrap().miss.is_some());
+        assert!(state.check("files-2", &outcome).is_none());
+
+        // The folder stays while it is needed.
+        assert!(state.live().uses(&run), "its pane is still to come");
+        state.live().runs.get_mut(&run).unwrap().opened = true;
+        assert!(!state.live().uses(&run));
+        state.live().panes.insert(7, run.clone());
+        assert!(state.live().uses(&run));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn the_shell_must_suit_the_lesson() {
+        let store = Store::open_in_memory().unwrap();
+        let id = if cfg!(windows) { "navigation" } else { "pipes" };
+        let lesson = lesson(id).unwrap();
+        let opts = launch_options(&store, lesson, (80, 24)).unwrap();
+        assert!(
+            lesson
+                .shells
+                .contains(&shell_of(&opts.command.program).unwrap())
+        );
+        let settings = super::super::settings::Settings {
+            shell_integration: false,
+            ..Default::default()
+        };
+        store.put("settings", &settings).unwrap();
+        assert!(launch_options(&store, lesson, (80, 24)).is_err());
+    }
+}

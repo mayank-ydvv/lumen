@@ -1,4 +1,5 @@
-import { Columns2, Plus, Radio, Server, SquareTerminal, X } from 'lucide-react';
+import { BookOpen, Columns2, Plus, Radio, Server, SquareTerminal, X } from 'lucide-react';
+import { lessonRun } from '../learn/lessons';
 import { sshHostId } from '../ssh/hosts';
 import { useSshHosts } from '../store/sshHosts';
 import { tabLabel, useTabs, type Tab } from '../store/tabs';
@@ -11,10 +12,19 @@ function TabButton({ tab, active }: { tab: Tab; active: boolean }) {
   useSshHosts((s) => s.hosts); // SSH tabs are named after their host
   const label = tabLabel(tab, panes);
   const remote = sshHostId(panes[tab.focusedPaneId]?.profile) !== undefined;
+  const lesson = lessonRun(panes[tab.focusedPaneId]?.profile) !== undefined;
   const exited = panes[tab.focusedPaneId]?.exitCode !== undefined;
   const split = tab.root.kind === 'split';
   const broadcasting = split && tab.broadcast === true;
-  const Icon = broadcasting ? Radio : split ? Columns2 : remote ? Server : SquareTerminal;
+  const Icon = broadcasting
+    ? Radio
+    : split
+      ? Columns2
+      : remote
+        ? Server
+        : lesson
+          ? BookOpen
+          : SquareTerminal;
 
   return (
     <div

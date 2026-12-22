@@ -9,6 +9,7 @@
 #![allow(clippy::needless_pass_by_value)]
 
 use super::IpcError;
+use super::lessons::LessonSink;
 use super::settings::Settings;
 use lumen_pty::{Output, OutputSink, PaneId, PtyManager, SpawnOptions, Trust};
 use lumen_shell_integration::{ShellKind, inject, install};
@@ -52,7 +53,8 @@ pub struct SpawnRequest {
     /// Id of the `Channel` that receives raw output bytes (`channel.toJSON()`).
     #[specta(type = String)]
     pub output: JavaScriptChannelId,
-    /// A saved profile id or a detected shell id (`shells_list`); `None` = the default.
+    /// A saved profile id, a detected shell id (`shells_list`) or `lesson:<run>`; `None` =
+    /// the default.
     #[serde(default)]
     pub profile: Option<String>,
     /// Folder to start in (a restored pane's); ignored if it no longer exists.
@@ -183,13 +185,17 @@ pub fn pty_spawn(
     store: State<'_, Arc<Store>>,
     request: SpawnRequest,
 ) -> Result<SpawnedPane, IpcError> {
-    let mut opts = super::shells::resolve_launch(
-        &store,
-        request.profile.as_deref(),
-        request.cwd.as_deref(),
-        request.cols,
-        request.rows,
-    )?;
+    let size = (request.cols, request.rows);
+    let (profile, cwd) = (request.profile.as_deref(), request.cwd.as_deref());
+    let mut run = profile.and_then(|p| p.strip_prefix("lesson:"));
+    let practice = run.and_then(|run| super::lessons::launch(&app, &store, run, cwd, size));
+    let mut opts = if let Some(opts) = practice {
+        opts
+    } else {
+        // A practice folder that is gone leaves a normal shell.
+        let profile = profile.filter(|_| run.take().is_none());
+        super::shells::resolve_launch(&store, profile, cwd, size.0, size.1)?
+    };
     let output: Channel<InvokeResponseBody> = request.output.channel_on(webview);
     opts.env.push((
         "TERM_PROGRAM_VERSION".to_owned(),
@@ -197,7 +203,13 @@ pub fn pty_spawn(
     ));
     add_hooks(&app, &store, &mut opts);
     let shell = shell_name(&opts.command.program);
-    let pane = manager.spawn(&opts, |pane| Arc::new(ChannelSink { pane, output, app }))?;
+    let pane = manager.spawn(&opts, |pane| {
+        let sink = ChannelSink::new(pane, output, app.clone());
+        match run {
+            Some(run) => Arc::new(LessonSink::new(&app, pane, run, sink)),
+            None => Arc::new(sink),
+        }
+    })?;
     Ok(SpawnedPane {
         pane,
         shell,

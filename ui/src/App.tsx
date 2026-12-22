@@ -14,6 +14,7 @@ import { PasteDialog } from './terminal/PasteDialog';
 import { DangerDialog } from './learn/DangerDialog';
 import { CommandBuilder } from './learn/CommandBuilder';
 import { ExplainCard } from './learn/ExplainCard';
+import { LearnDrawer } from './learn/LearnDrawer';
 import { SkillCard } from './learn/SkillCard';
 import { PaneGrid } from './layout/PaneGrid';
 import { loadSession, onQuitRequested } from './ipc';
@@ -93,21 +94,24 @@ function Workspace({ version }: { version: string }) {
   return (
     <div className="flex h-full flex-col bg-chrome">
       <TitleBar />
-      <main
-        aria-label={`Lumen v${version}`}
-        className="relative mx-1.5 mb-1.5 flex-1 overflow-hidden rounded-panel border border-line bg-canvas"
-      >
-        {tabs.map((tab) => (
-          <div
-            key={tab.id}
-            role="tabpanel"
-            aria-hidden={tab.id !== activeId}
-            className={`absolute inset-0 ${tab.id === activeId ? '' : 'invisible'}`}
-          >
-            <PaneGrid tab={tab} active={tab.id === activeId} />
-          </div>
-        ))}
-      </main>
+      <div className="mx-1.5 mb-1.5 flex min-h-0 flex-1 gap-1.5">
+        <main
+          aria-label={`Lumen v${version}`}
+          className="relative min-w-0 flex-1 overflow-hidden rounded-panel border border-line bg-canvas"
+        >
+          {tabs.map((tab) => (
+            <div
+              key={tab.id}
+              role="tabpanel"
+              aria-hidden={tab.id !== activeId}
+              className={`absolute inset-0 ${tab.id === activeId ? '' : 'invisible'}`}
+            >
+              <PaneGrid tab={tab} active={tab.id === activeId} />
+            </div>
+          ))}
+        </main>
+        <LearnDrawer />
+      </div>
       <SettingsHost />
       <PasteDialog />
       <DangerDialog />

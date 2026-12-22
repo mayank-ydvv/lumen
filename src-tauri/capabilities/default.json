@@ -53,6 +53,8 @@
     "allow-command-explain",
     "allow-danger-check",
     "allow-danger-rules",
+    "allow-lessons-list",
+    "allow-lesson-start",
     "allow-complete-line",
     "allow-command-ended",
     "allow-workflows-get",

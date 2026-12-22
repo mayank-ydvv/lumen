@@ -14,6 +14,7 @@ import {
 import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
 import { useBuilder } from '../learn/builder';
+import { useLessons } from '../learn/lessons';
 import { useExplain, type Explained } from '../learn/explain';
 import { focusedSession } from '../terminal/focused';
 import { useUi } from '../store/ui';
@@ -85,6 +86,9 @@ export function runAction(action: Action): void {
       if (command !== null) useWorkflows.getState().show(newWorkflow(command));
       break;
     }
+    case 'lessons':
+      useLessons.getState().toggle();
+      break;
     case 'buildCommand': {
       const session = focusedSession();
       if (session?.ptyPane === undefined) break;
@@ -146,6 +150,7 @@ export function isAvailable(action: Action): boolean {
     case 'newTab':
     case 'openSettings':
     case 'sshServers':
+    case 'lessons':
     case 'history':
     case 'workflows':
     case 'palette':

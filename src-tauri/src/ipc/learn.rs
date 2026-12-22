@@ -350,7 +350,7 @@ pub async fn danger_rules() -> Result<Vec<DangerRule>, IpcError> {
     blocking(|| lumen_learn::rules().map(DangerRule::from).collect()).await
 }
 
-async fn blocking<T: Send + 'static>(
+pub(crate) async fn blocking<T: Send + 'static>(
     job: impl FnOnce() -> T + Send + 'static,
 ) -> Result<T, IpcError> {
     tauri::async_runtime::spawn_blocking(job)
