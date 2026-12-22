@@ -180,6 +180,7 @@ async function play(id: number, session: Session, text: string): Promise<void> {
         why: null,
         always: [],
         careful: false,
+        hidden: false,
         body: { type: 'change', diff: DIFF },
       });
       done(
@@ -213,11 +214,26 @@ async function play(id: number, session: Session, text: string): Promise<void> {
       why: null,
       always: command.startsWith('npm') ? ['Bash(npm run *)'] : [],
       careful: false,
-      body: { type: 'command', command },
+      hidden: false,
+      body: { type: 'command', command, shown: null },
     });
     const ran = answer.type === 'allow';
     done(tool, ran, ran ? '✓ built in 1.2s' : 'The user said no.');
     await write(say(ran ? 'That worked.' : 'I didn’t run it.'));
+    finish();
+  } else if (/hidden/i.test(text)) {
+    const command = 'echo \u202etxt.erom';
+    const shown = 'echo ⟨U+202E⟩txt.erom';
+    const card = { tool: 'Bash', kind: 'command' as const, title: shown, detail: shown };
+    await ask({
+      toolUse: 'h',
+      card,
+      why: null,
+      always: [],
+      careful: false,
+      hidden: true,
+      body: { type: 'command', command, shown },
+    });
     finish();
   } else if (/question/i.test(text)) {
     const card = {
@@ -232,6 +248,7 @@ async function play(id: number, session: Session, text: string): Promise<void> {
       why: null,
       always: [],
       careful: false,
+      hidden: false,
       body: {
         type: 'questions',
         questions: [
@@ -272,6 +289,7 @@ async function play(id: number, session: Session, text: string): Promise<void> {
       why: null,
       always: [],
       careful: false,
+      hidden: false,
       body: { type: 'plan', plan },
     });
     await write(say(answer.type === 'allow' ? 'Starting.' : 'What should be different?'));

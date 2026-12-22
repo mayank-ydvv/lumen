@@ -211,6 +211,8 @@ pub struct Ask {
     pub always: Vec<String>,
     /// Lumen should not make "yes" the easy answer.
     pub careful: bool,
+    /// The input holds characters that can't be seen. The texts shown have them written out.
+    pub hidden: bool,
     /// What is asked.
     pub body: AskBody,
 }
@@ -230,8 +232,10 @@ pub enum AskBody {
     },
     /// May this command run?
     Command {
-        /// The whole command.
+        /// The whole command, exactly as it would run.
         command: String,
+        /// The same with hidden characters written out, if it has any.
+        shown: Option<String>,
     },
     /// The agent wants to know something.
     Questions {
@@ -244,7 +248,12 @@ pub enum AskBody {
         plan: Vec<Block>,
     },
     /// May this other tool run?
-    Other,
+    Other {
+        /// What it would be given.
+        input: String,
+        /// The input is longer than what is shown.
+        cut: bool,
+    },
 }
 
 /// A question with ready answers.

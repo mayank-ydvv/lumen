@@ -1119,8 +1119,10 @@ export type AskBody_Deserialize =
 diff: FileDiff } | 
 /**  May this command run? */
 { type: "command"; 
-/**  The whole command. */
-command: string } | 
+/**  The whole command, exactly as it would run. */
+command: string; 
+/**  The same with hidden characters written out, if it has any. */
+shown?: string | null } | 
 /**  The agent wants to know something. */
 { type: "questions"; 
 /**  One to four questions. */
@@ -1130,7 +1132,11 @@ questions: Question[] } |
 /**  The plan. */
 plan: Block_Deserialize[] } | 
 /**  May this other tool run? */
-{ type: "other" };
+{ type: "other"; 
+/**  What it would be given. */
+input: string; 
+/**  The input is longer than what is shown. */
+cut: boolean };
 
 /**  What a question is about. */
 export type AskBody_Serialize = 
@@ -1140,8 +1146,10 @@ export type AskBody_Serialize =
 diff: FileDiff } | 
 /**  May this command run? */
 { type: "command"; 
-/**  The whole command. */
-command: string } | 
+/**  The whole command, exactly as it would run. */
+command: string; 
+/**  The same with hidden characters written out, if it has any. */
+shown: string | null } | 
 /**  The agent wants to know something. */
 { type: "questions"; 
 /**  One to four questions. */
@@ -1151,7 +1159,11 @@ questions: Question[] } |
 /**  The plan. */
 plan: Block_Serialize[] } | 
 /**  May this other tool run? */
-{ type: "other" };
+{ type: "other"; 
+/**  What it would be given. */
+input: string; 
+/**  The input is longer than what is shown. */
+cut: boolean };
 
 /**  A question to the person. */
 export type Ask_Deserialize = {
@@ -1167,6 +1179,8 @@ export type Ask_Deserialize = {
 	always: string[],
 	/**  Lumen should not make "yes" the easy answer. */
 	careful: boolean,
+	/**  The input holds characters that can't be seen. The texts shown have them written out. */
+	hidden: boolean,
 	/**  What is asked. */
 	body: AskBody_Deserialize,
 };
@@ -1185,6 +1199,8 @@ export type Ask_Serialize = {
 	always: string[],
 	/**  Lumen should not make "yes" the easy answer. */
 	careful: boolean,
+	/**  The input holds characters that can't be seen. The texts shown have them written out. */
+	hidden: boolean,
 	/**  What is asked. */
 	body: AskBody_Serialize,
 };

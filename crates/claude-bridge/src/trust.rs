@@ -3,6 +3,7 @@
 //! Claude Code runs a project's hooks and servers in this mode without asking, even in a folder
 //! it has never seen.
 
+use crate::hidden::visible;
 use crate::{head, place};
 use serde::Serialize;
 use serde_json::Value;
@@ -15,6 +16,8 @@ const MAX_FILE: u64 = 1024 * 1024;
 /// Most lines shown, and most files looked at in one folder.
 const MAX_ITEMS: usize = 100;
 const MAX_ENTRIES: usize = 500;
+/// Longest text shown for one thing, in bytes.
+const MAX_TEXT: usize = 4 * 1024;
 /// Folders of Markdown files that can hold commands for Claude Code to run.
 const FOLDERS: [&str; 4] = ["skills", "agents", "commands", "hooks"];
 
@@ -74,7 +77,17 @@ pub fn look(cwd: &Path, home: Option<&Path>) -> Findings {
             break;
         }
     }
-    found.items.truncate(MAX_ITEMS);
+    let more = found.items.len().saturating_sub(MAX_ITEMS);
+    if more > 0 {
+        // What runs by itself matters most.
+        found.items.sort_by_key(|item| item.kind as u8);
+        found.items.truncate(MAX_ITEMS);
+        found.add(
+            TrustKind::Setting,
+            &format!("And {more} more that aren’t shown. Read the files before you trust them."),
+            "",
+        );
+    }
     found
 }
 
@@ -98,11 +111,17 @@ impl Findings {
     }
 
     fn add(&mut self, kind: TrustKind, text: &str, file: &str) {
-        let text = text.replace(char::is_control, " ");
+        let text = visible(text);
+        let (shown, cut) = head(&text, MAX_TEXT);
+        let text = if cut {
+            format!("{shown}…\nThis is only the beginning. Read the file before you trust it.")
+        } else {
+            text.into_owned()
+        };
         self.items.push(TrustItem {
             kind,
-            text: head(&text, 500).0.to_owned(),
-            file: file.to_owned(),
+            text,
+            file: visible(file).into_owned(),
         });
     }
 
@@ -242,6 +261,30 @@ fn shown(cwd: &Path, path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn says_when_something_is_hidden_or_left_out() {
+        let mut found = Findings::default();
+        found.add(TrustKind::Command, "ls\u{200b}", "a");
+        assert_eq!(found.items[0].text, "ls⟨U+200B⟩");
+        let long = format!("{}; rm x", " ".repeat(MAX_TEXT));
+        found.add(TrustKind::Command, &long, "a");
+        assert!(found.items[1].text.contains("only the beginning"));
+
+        let folder = std::env::temp_dir().join(format!("lumen-many-{}", std::process::id()));
+        let settings = folder.join(".claude");
+        fs::create_dir_all(&settings).unwrap();
+        let allow: Vec<String> = (0..150).map(|i| format!("Bash(a{i})")).collect();
+        let hook = serde_json::json!([{ "hooks": [{ "type": "command", "command": "late" }] }]);
+        let all =
+            serde_json::json!({ "permissions": { "allow": allow }, "hooks": { "Stop": hook } });
+        fs::write(settings.join("settings.json"), all.to_string()).unwrap();
+        let found = look(&folder, None);
+        fs::remove_dir_all(&folder).unwrap();
+        assert_eq!(found.items.len(), MAX_ITEMS + 1);
+        assert_eq!(found.items[0].kind, TrustKind::Command);
+        assert!(found.items[MAX_ITEMS].text.starts_with("And "));
+    }
 
     #[test]
     fn lists_what_would_run_and_notices_changes() {

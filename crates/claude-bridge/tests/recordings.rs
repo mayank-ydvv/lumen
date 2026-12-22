@@ -62,7 +62,7 @@ fn an_edit_a_refused_command_and_the_answer() {
                 always.push(ask.always.clone());
                 order.push(match &ask.body {
                     AskBody::Change { diff } => format!("change {}", diff.path),
-                    AskBody::Command { command } => format!("command {command}"),
+                    AskBody::Command { command, .. } => format!("command {command}"),
                     other => panic!("{other:?}"),
                 });
             }

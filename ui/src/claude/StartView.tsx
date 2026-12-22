@@ -240,7 +240,7 @@ function Trust({ items }: { items: TrustItem[] }) {
             <ul>
               {found.map((item, i) => (
                 <li key={i} className="mt-1 rounded-[5px] bg-chrome px-2 py-1">
-                  <span className="block font-mono text-[12px] break-all select-text">
+                  <span className="block font-mono text-[12px] break-all whitespace-pre-wrap select-text">
                     {item.text}
                   </span>
                   <span className="block text-[11.5px] break-all text-fg-muted">{item.file}</span>

@@ -19,7 +19,8 @@ const ask = (id: string): Ask => ({
   why: null,
   always: [],
   careful: false,
-  body: { type: 'other' },
+  hidden: false,
+  body: { type: 'other', input: '{}', cut: false },
 });
 
 describe('a session', () => {

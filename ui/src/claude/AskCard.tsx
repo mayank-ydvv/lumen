@@ -1,4 +1,4 @@
-import { ShieldAlert } from 'lucide-react';
+import { EyeOff, ShieldAlert } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Answer, Ask, Question } from '../ipc/agent';
 import type { CommandExplanation, DangerRule } from '../ipc/learn';
@@ -84,14 +84,28 @@ export function AskCard({ ask, pane, wide, more, onAnswer }: Props) {
             Claude Code marks this as sensitive. Read it closely.
           </p>
         )}
+        {ask.hidden && (
+          <p className="mt-1.5 flex items-start gap-1.5 text-warn">
+            <EyeOff size={14} className="mt-0.5 shrink-0" aria-hidden />
+            This contains characters you normally can’t see. They are written out like ⟨U+200B⟩.
+          </p>
+        )}
         {ask.why !== null && <p className="mt-1 leading-relaxed text-fg-muted">{ask.why}</p>}
         {ask.body.type === 'command' && (
-          <Command pane={pane} command={ask.body.command} dangers={dangers} />
+          <Command
+            pane={pane}
+            command={ask.body.command}
+            shown={ask.body.shown}
+            dangers={dangers}
+          />
         )}
         {ask.body.type === 'other' && (
           <pre className="mt-2 rounded-control bg-chrome px-3 py-2 font-mono text-[12px] break-all whitespace-pre-wrap select-text">
-            {ask.card.detail}
+            {ask.body.input}
           </pre>
+        )}
+        {ask.body.type === 'other' && ask.body.cut && (
+          <p className="mt-1.5 text-warn">This is too long to show in full.</p>
         )}
       </div>
       {ask.body.type === 'change' ? (
@@ -286,10 +300,17 @@ function Change(
 }
 
 /** What the command does and what is risky about it, from Lumen's own data. */
-function Command(props: { pane: number; command: string; dangers: DangerRule[] }) {
-  const { pane, command, dangers } = props;
+function Command(props: {
+  pane: number;
+  command: string;
+  /** With hidden characters written out, if there are any. */
+  shown: string | null;
+  dangers: DangerRule[];
+}) {
+  const { pane, command, shown, dangers } = props;
+  const lines = command.split('\n').length;
   const [found, setFound] = useState<CommandExplanation | null>();
-  const [explain, setExplain] = useState(skill() === 'beginner');
+  const [explain, setExplain] = useState(shown === null && skill() === 'beginner');
   useEffect(() => {
     if (!explain) return;
     let gone = false;
@@ -307,18 +328,23 @@ function Command(props: { pane: number; command: string; dangers: DangerRule[] }
       ) : (
         <>
           <pre className="max-h-40 overflow-auto rounded-control border border-line bg-chrome p-3 font-mono text-[12.5px] leading-relaxed break-all whitespace-pre-wrap select-text">
-            {command}
+            {shown ?? command}
           </pre>
-          <p className="mt-1.5 text-[12px]">
-            <TextButton
-              onClick={() => {
-                setExplain(true);
-              }}
-            >
-              What does this do?
-            </TextButton>
-          </p>
+          {shown === null && (
+            <p className="mt-1.5 text-[12px]">
+              <TextButton
+                onClick={() => {
+                  setExplain(true);
+                }}
+              >
+                What does this do?
+              </TextButton>
+            </p>
+          )}
         </>
+      )}
+      {lines > 6 && (
+        <p className="mt-1.5 text-[12px] text-fg-muted">{lines} lines. Scroll to read them all.</p>
       )}
       {dangers.map((d) => (
         <div

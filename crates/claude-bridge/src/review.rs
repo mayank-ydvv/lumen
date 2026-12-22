@@ -6,6 +6,7 @@
 
 use crate::claude::file_of;
 use crate::head;
+use crate::hidden::visible;
 use serde::Serialize;
 use serde_json::{Value, json};
 use similar::{DiffOp, TextDiff};
@@ -110,7 +111,7 @@ impl Review {
         let text = |key: &str| input.get(key).and_then(Value::as_str);
         let shown = path.strip_prefix(cwd).unwrap_or(&path);
         let mut diff = FileDiff {
-            path: shown.display().to_string(),
+            path: visible(&shown.display().to_string()).into_owned(),
             created: path.symlink_metadata().is_err(),
             ..FileDiff::default()
         };
@@ -201,10 +202,16 @@ impl Review {
             if first == 0 { 0 } else { small(at + first) }
         };
         let mut room = MAX_LINES;
+        let mut long = false;
         let mut take = |lines: &[&str]| -> Vec<String> {
             let shown = lines.len().min(room);
             room -= shown;
-            lines[..shown].iter().map(|l| line(l)).collect()
+            let lines = lines[..shown].iter().map(|text| {
+                let (text, cut) = line(text);
+                long |= cut;
+                text
+            });
+            lines.collect()
         };
         let mut part = 0;
         for (index, op) in self.ops.iter().enumerate() {
@@ -258,6 +265,7 @@ impl Review {
                 same(was.end - tail, was.end);
             }
         }
+        diff.cut |= long;
         diff.by_part &= part > 1 && !diff.cut;
     }
 
@@ -326,13 +334,16 @@ fn small(number: usize) -> u32 {
     u32::try_from(number).unwrap_or(u32::MAX)
 }
 
-/// A line for the screen.
-fn line(text: &str) -> String {
-    let (text, cut) = head(text.trim_end_matches(['\n', '\r']), MAX_LINE);
+/// A line for the screen, and whether it was cut.
+fn line(text: &str) -> (String, bool) {
+    let text = text.strip_suffix('\n').unwrap_or(text);
+    let text = text.strip_suffix('\r').unwrap_or(text);
+    let (text, cut) = head(text, MAX_LINE);
+    let text = visible(text);
     if cut {
-        format!("{text}…")
+        (format!("{text}…"), true)
     } else {
-        text.to_owned()
+        (text.into_owned(), false)
     }
 }
 
@@ -447,6 +458,23 @@ mod tests {
         );
         assert_eq!(review.accept(&input, &[]), None);
         assert_eq!(review.accept(&input, &[2]), None);
+    }
+
+    #[test]
+    fn what_is_hidden_or_cut_is_said() {
+        let input = json!({
+            "file_path": "/none/new.sh",
+            "content": format!("echo\u{202e} hi\r\n{}rm", " ".repeat(MAX_LINE)),
+        });
+        let diff = Review::of(Path::new("/none"), "Write", &input)
+            .unwrap()
+            .diff;
+        let Chunk::Part { added, .. } = &diff.chunks[0] else {
+            panic!("{diff:?}")
+        };
+        assert_eq!(added[0], "echo⟨U+202E⟩ hi");
+        assert!(added[1].ends_with('…'));
+        assert!(diff.cut);
     }
 
     #[test]

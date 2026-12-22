@@ -43,6 +43,14 @@ async function say(page: Page, text: string): Promise<void> {
   await message(page).press('Enter');
 }
 
+test('hidden characters in a command are written out', async ({ page }) => {
+  await begin(page);
+  await say(page, 'Do something hidden');
+  await expect(question(page)).toContainText('echo ⟨U+202E⟩txt.erom');
+  await expect(question(page)).toContainText('characters you normally can’t see');
+  await shot(page, 'agent-hidden');
+});
+
 test('a change is reviewed part by part, and can be undone', async ({ page }) => {
   await begin(page);
   await say(page, 'Fix the failing test');

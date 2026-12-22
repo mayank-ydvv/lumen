@@ -8,6 +8,7 @@ use crate::event::{
     Account, AgentEvent, Ask, AskBody, Choice, Model, Outcome, Question, Todo, TodoState, ToolCard,
     ToolKind,
 };
+use crate::hidden::{self, visible};
 use crate::markdown::{self, Streaming};
 use crate::review::Review;
 use crate::{head, policy};
@@ -553,8 +554,17 @@ impl Claude {
             },
             _ if card.kind == ToolKind::Command => AskBody::Command {
                 command: text(&input, "command").to_owned(),
+                shown: hidden::is_in(&input).then(|| visible(text(&input, "command")).into_owned()),
             },
-            _ => AskBody::Other,
+            _ => {
+                let all = serde_json::to_string_pretty(&input).unwrap_or_default();
+                let all = visible(&all);
+                let (shown, cut) = head(&all, KEPT_OUTPUT);
+                AskBody::Other {
+                    input: shown.to_owned(),
+                    cut,
+                }
+            }
         };
         let why = text(request, "decision_reason");
         let ask = Ask {
@@ -565,6 +575,7 @@ impl Claude {
             always: rules,
             careful: flag(request, "default_to_no")
                 || text(request, "decision_reason_type") == "safetyCheck",
+            hidden: hidden::is_in(&input),
             body,
         };
         self.open.insert(
@@ -818,8 +829,8 @@ fn signed_in(account: &Value) -> Account {
 fn rule_text(rule: &Value) -> String {
     let tool = text(rule, "toolName");
     match rule.get("ruleContent").and_then(Value::as_str) {
-        Some(content) => clean(&format!("{tool}({content})")),
-        None => clean(tool),
+        Some(content) => visible(&format!("{tool}({content})")).into_owned(),
+        None => visible(tool).into_owned(),
     }
 }
 
@@ -907,9 +918,9 @@ pub(crate) fn card(cwd: &Path, tool: &str, input: &Value) -> ToolCard {
         None => serde_json::to_string_pretty(input).unwrap_or_default(),
     };
     ToolCard {
-        tool: clean(tool),
+        tool: visible(tool).into_owned(),
         kind,
-        title: clean(head(first, 200).0),
-        detail: head(&clean(&detail), SHOWN_DETAIL).0.to_owned(),
+        title: visible(head(first, 200).0).into_owned(),
+        detail: head(&visible(&detail), SHOWN_DETAIL).0.to_owned(),
     }
 }

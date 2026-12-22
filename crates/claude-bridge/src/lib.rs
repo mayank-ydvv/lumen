@@ -13,6 +13,7 @@ pub mod claude;
 pub mod config;
 pub mod detect;
 pub mod event;
+pub mod hidden;
 pub mod markdown;
 pub mod mcp;
 pub mod past;

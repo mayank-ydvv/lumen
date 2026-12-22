@@ -90,3 +90,4 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `5-10-agent-rules.jpg` | What Claude may do; every change is saved at once and can be undone |
 | `5-11-agent-hooks.jpg` | Commands that run by themselves |
 | `5-12-agent-server.jpg` | An MCP server; values are hidden until clicked |
+| `5-13-agent-hidden.jpg` | A command with a hidden character: written out, with a warning |
