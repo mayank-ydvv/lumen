@@ -128,3 +128,16 @@ move too, then switch both.
 - **Ollama's hosted models are refused.** Ollama can pass a question on to its own servers under the same local address.
   Lumen says "on this computer", so it hides those models. Do you want them as a third, clearly labelled choice?
 - **Lessons need shell integration,** because steps are checked when a command ends. With it switched off, they say so.
+
+## 17. Ask Anthropic before the public release (Phase 5)
+The Agent panel starts your own, unmodified Claude Code and speaks the same messages as Anthropic's Agent SDK. Two things
+aren't settled by any page I found: whether an app like Lumen may be used with a claude.ai subscription sign-in, and whether
+those messages may be relied on. **To do before Phase 6 publishes anything.**
+
+## 18. Phase 5A choices to confirm (made while building)
+- **"Open in the terminal"** continues an earlier conversation in the current pane instead of a new tab, because new tabs
+  start in the default folder, and a conversation belongs to its own.
+- **`CLAUDE_CONFIG_DIR` set only in your `.zshrc` isn't seen by the panel.** Sessions get Lumen's own variables, and only
+  `PATH` from the pane. Should Lumen also take this one from the pane?
+- **Your own MCP servers are changed through `claude mcp`,** not by writing `~/.claude.json`, because Claude Code writes that
+  file all the time. The cost: servers with settings Lumen doesn't know can only be changed in Claude Code.

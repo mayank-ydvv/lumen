@@ -4,7 +4,8 @@ An open-source, cross-platform desktop terminal (Windows, macOS, Linux) that is 
 experts, and has built-in support for Claude Code and other CLI tools. Built with Tauri 2, a Rust core and a
 React + TypeScript UI.
 
-> **Status:** Phase 4 done: Lumen explains every part of a command offline, warns before dangerous ones, builds commands
+> **Status:** Phase 5, first half: the Agent panel, which runs your own Claude Code with reviewable changes and undo. The
+> Git and Docker panels come next. Phase 4 before it: Lumen explains every part of a command offline, warns before dangerous ones, builds commands
 > from a form, teaches five short lessons in a practice folder, and can ask Claude or a local Ollama model when you tell
 > it to. Built on the command palette, input box, autocomplete, error help and workflows (Phase 3), command blocks and
 > searchable history (Phase 2) and tabs, splits, profiles, session restore, search, SSH and more (Phase 1).
@@ -98,6 +99,24 @@ and nothing is sent until you press Send. Answers are put at the prompt, never r
 - **Claude** uses your own API key, which is kept in the system keychain. Lumen ignores `ANTHROPIC_API_KEY`.
 - **Ollama** is reached on `127.0.0.1` only. Models that run on Ollama's own servers are refused.
 
+## Agent panel (runs Claude Code)
+
+The robot button at the top right opens a panel that runs the `claude` installed on your computer (version 2) in the
+folder of the current pane. Lumen never sees your Claude sign-in.
+
+- **You decide.** Edits and commands ask first. A change can be accepted part by part. "Accept edits" can be switched on for
+  one session; it covers only files inside the project, and never commands.
+- **Undo.** Lumen saves the project before every change. In a Git project the copies are under `refs/lumen/checkpoints/`;
+  your branches and staging area aren't touched. Files that Git ignores aren't covered. Outside Git, only files that Claude
+  edits are.
+- **Trust.** If a project brings its own hooks, servers or rules, Lumen lists them before anything starts.
+- **Secrets.** Claude Code reads files and sends them to Anthropic itself, so Lumen can't remove secrets first. "Open its
+  rules" offers to block files such as `.env`.
+- **Not in SSH panes,** and only with Lumen's shell integration.
+
+`cargo test -p lumen-claude-bridge` drives the installed `claude` against a stand-in service on this computer, without an
+account or cost.
+
 ## Command data for autocomplete
 
 `crates/complete/specs.db` (names, flags and descriptions of about 700 commands) is committed, so normal builds need
@@ -127,6 +146,7 @@ src-tauri/   Tauri app: entry point, IPC registration (src/ipc), capabilities, c
 crates/      Rust core: pty, shell-integration, blocks, storage, complete, learn, ai, claude-bridge, ssh, git
 ui/          React UI: src/{terminal,blocks,palette,learn,claude,settings,store,ipc}
 shell/       Shell hook scripts
+tests/agent/ Stand-in for Anthropic's service, for tests
 lessons/     YAML lessons
 data/        Error-help and danger rules, and the scripts that build the command data
 plugin-sdk/  TypeScript plugin API (Phase 6)

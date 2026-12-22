@@ -158,3 +158,19 @@ so the difference is the Mac on the day (up for 32 days, load 2.6), not the code
 measured 11 / 20 ms before and 14–15 / 20 ms now. At Beginner the median was 1.2 ms higher.
 Phase 3's own median moved by as much between the two runs, so this shows neither a slowdown nor its absence. The mock core
 also leaves out the real call to Rust. Still not measured: key times in WebKit, the engine the macOS app uses.
+
+## 2026-12-23: Phase 5A, Agent panel (same Mac, release build)
+
+| What | Measured | Budget |
+|---|---|---|
+| Launch → first prompt, 9 runs each, Phase 4 and current builds alternating | Phase 4: median 412 ms (400–439); now: 414 ms (396–446) | 300 ms ❌, unchanged by this phase |
+| Key → painted in the input box (Chrome, 60 Hz, mock core), median / p95, both UIs taking turns, 336 keys each | Phase 4: 16.6 / 21.3 ms; now: 15.0 / 21.1 ms | 10 ms ❌, unchanged |
+| Undo point, project of 10,000 files, after the first | 47–48 ms, whether or not a file changed | 200 ms ✅ (own target) |
+| First look at that project, in the background when a session starts | 702 ms | 10 s limit |
+| App, compressed (`tar.gz`) | 12.3 → 13.1 MB | 20 MB installer ✅ (own target 14 MB ✅) |
+| App binary | 31.5 → 33.5 MB | |
+| Agent panel's own code, loaded when it is first opened | 69 KB | |
+
+Compare only within a row. The app was started in the background while another app was full screen, both builds alike.
+Not measured: memory with four sessions (each is a Claude Code process of its own, outside Lumen's 80 MB budget), and typing
+while an answer streams in.

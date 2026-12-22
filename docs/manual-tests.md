@@ -204,3 +204,24 @@ bytes to every installed shell. "mock ✅" below means checked in that browser o
 | 14 | SSH pane to `cargo run -p lumen-ssh --example echo_server`: read the fingerprint for more than 15 seconds, then trust it | It connects. No shield, explanations or AI in that pane | connecting: tests only | | |
 | 15 | Quit with a lesson open, start again | The lesson's tab is back in its folder | ✅ | | |
 | 16 | Windows with Git Bash: lesson 1 | Step 3 (`cd photos`) ticks off | | | |
+
+## Phase 5A: Agent panel
+
+`pnpm e2e agent.spec.ts` walks this in a browser with a mock core ("mock ✅"). `cargo test -p lumen-claude-bridge` drives the
+real `claude` against a stand-in service on this computer ("real `claude` ✅"). **Nothing here was clicked through in the real
+app yet:** its window isn't drawn while another app is full screen. Use a throwaway Git project.
+
+| # | Step | Expected | macOS | Linux | Windows |
+|---|---|---|---|---|---|
+| 1 | Robot button at the top right, "Turn on AI", "Start a session" | It says which folder, and that Claude Code reads and sends files itself | mock ✅ | | |
+| 2 | The same in a project with a hook in `.claude/settings.json` | The hook's command is listed before anything starts; "without" starts and the hook doesn't run | mock ✅; real `claude`: tried once by hand, not a test | | |
+| 3 | Ask for a change in two places; reject one part, accept the other | Only the accepted part is in the file, and Claude says it knows | mock ✅, real `claude` ✅ | | |
+| 4 | Undo it from the timeline | The files are listed first, then come back; `git status` and `git log` are as before | mock ✅; files: tests | | |
+| 5 | Ask for a command; type "yes" in the chat while the question is open | Nothing runs until a button is pressed | mock ✅ | | |
+| 6 | "Accept edits", then ask for an edit and a command | The edit goes through, the command asks | mock ✅, rule: tests | | |
+| 7 | Quit Lumen while Claude is working | No `claude` process is left | process test only | | |
+| 8 | Clock button: search, read, continue an earlier conversation | It goes on where it was | mock ✅; list, search and read: real `claude` ✅ | | |
+| 9 | File button: change `CLAUDE.md`, a rule, a hook, a server | The file changes, other fields and their order stay; an edit made elsewhere meanwhile is not overwritten | mock ✅, files: tests | | |
+| 10 | Settings → AI off, with a session open | The session ends | | | |
+| 11 | From your own terminal: `cargo test -p lumen-claude-bridge --test real_claude own_servers` | Passes. It skips itself inside a Claude Code session, where Claude Code refuses to be given servers | | | |
+| 12 | One small question on your own account (uses a little of your allowance): `cargo run -q -p lumen-claude-bridge --example one_question` | "Signed in with: your Claude account" and "It works." | | | |
