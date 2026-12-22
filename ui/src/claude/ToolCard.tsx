@@ -88,7 +88,8 @@ export const ToolCard = memo(function ToolCard(props: {
   );
 });
 
-function State({ state }: { state: 'running' | 'ok' | 'failed' }) {
+function State({ state }: { state: Extract<Item, { kind: 'tool' }>['state'] }) {
+  if (state === 'past') return null;
   if (state === 'running') {
     return (
       <LoaderCircle

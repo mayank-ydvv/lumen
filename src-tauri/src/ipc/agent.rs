@@ -7,6 +7,7 @@
 use super::IpcError;
 use super::learn::blocking;
 use super::settings::stored_settings;
+use lumen_claude_bridge::past::{self, Hit, Past, PastEntry};
 use lumen_claude_bridge::trust::{self, TrustItem};
 use lumen_claude_bridge::{
     AgentEvent, Agents, Answer, BridgeError, Change, Claude, Detected, Host, Mode, Resume,
@@ -19,6 +20,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use tauri::{Manager as _, State};
@@ -37,6 +39,8 @@ const UNDO_POINT: Duration = Duration::from_secs(5);
 pub struct AgentState {
     agents: Agents,
     open: Arc<Mutex<HashMap<SessionId, Arc<Open>>>>,
+    /// Counts searches; a new one ends the one before.
+    searches: Arc<AtomicU32>,
 }
 
 /// What the app adds to a session.
@@ -522,6 +526,92 @@ pub async fn agent_output(
     tool: String,
 ) -> Result<Option<String>, IpcError> {
     Ok(state.agents.output(session, &tool)?)
+}
+
+/// Where Claude Code keeps its files, and the folder of a pane as Claude Code writes it.
+fn past_place(
+    app: &tauri::AppHandle,
+    env: Option<ShellEnv>,
+) -> Result<(PathBuf, PathBuf), IpcError> {
+    let config = match std::env::var_os("CLAUDE_CONFIG_DIR") {
+        Some(folder) if !folder.is_empty() => PathBuf::from(folder),
+        _ => app
+            .path()
+            .home_dir()
+            .map_err(|e| bad("agent_past", &e.to_string()))?
+            .join(".claude"),
+    };
+    let folder = env.and_then(|e| e.cwd).ok_or_else(no_pane)?;
+    let folder = PathBuf::from(folder);
+    // On Windows this would add `\\?\`, which Claude Code doesn't have.
+    let folder = if cfg!(windows) {
+        folder
+    } else {
+        folder.canonicalize().unwrap_or(folder)
+    };
+    Ok((config, folder))
+}
+
+/// The earlier conversations of the project in a pane's folder, newest first.
+///
+/// # Errors
+/// Fails for panes without Lumen's hooks.
+#[tauri::command]
+pub async fn agent_past(
+    app: tauri::AppHandle,
+    manager: State<'_, PtyManager>,
+    pane: PaneId,
+) -> Result<Vec<Past>, IpcError> {
+    let env = manager.environment(pane);
+    blocking(move || {
+        let (config, folder) = past_place(&app, env)?;
+        Ok(past::list(&config, &folder))
+    })
+    .await?
+}
+
+/// The conversations in which `query` was written. A new search, also an empty one, ends the
+/// one before, which then finds nothing.
+///
+/// # Errors
+/// Fails for panes without Lumen's hooks.
+#[tauri::command]
+pub async fn agent_past_search(
+    app: tauri::AppHandle,
+    state: State<'_, AgentState>,
+    manager: State<'_, PtyManager>,
+    pane: PaneId,
+    query: String,
+) -> Result<Vec<Hit>, IpcError> {
+    let searches = Arc::clone(&state.searches);
+    let turn = searches.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
+    let env = manager.environment(pane);
+    blocking(move || {
+        let (config, folder) = past_place(&app, env)?;
+        let cancelled = || searches.load(Ordering::Relaxed) != turn;
+        Ok(past::search(&config, &folder, &query, &cancelled))
+    })
+    .await?
+}
+
+/// What was said and done in an earlier conversation; only the newest entries of a long one.
+///
+/// # Errors
+/// Fails if there is no such conversation in the pane's folder.
+#[tauri::command]
+pub async fn agent_past_read(
+    app: tauri::AppHandle,
+    manager: State<'_, PtyManager>,
+    pane: PaneId,
+    conversation: String,
+) -> Result<Vec<PastEntry>, IpcError> {
+    let env = manager.environment(pane);
+    blocking(move || {
+        let (config, folder) = past_place(&app, env)?;
+        past::read(&config, &folder, &conversation)
+            .ok_or_else(|| bad("agent_past", "That conversation isn’t there any more."))
+    })
+    .await?
 }
 
 /// An undo point.

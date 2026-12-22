@@ -78,4 +78,11 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `4-08-ai-preview.jpg` | Asking AI for a command: the exact text, who gets it, and what was removed, before anything is sent |
 | `4-09-ai-answer.jpg` | The answer names its model; Lumen's own offline explanation stands beside it. It goes to the prompt, it doesn't run |
 | `4-10-ai-settings.jpg` | AI help, off until switched on here. The key goes to the keychain and can't be read back |
-| `phase-5-agent-*.png` | The Agent panel: trust question, chat, a command that is asked for, reviewing a change by part (narrow and wide), going back to an undo point |
+| `5-01-agent-trust.jpg` | Agent panel: what a project would run by itself, asked before anything starts |
+| `5-02-agent-chat.jpg` | A finished change, with the way back on its card; meters below |
+| `5-03-agent-command.jpg` | A command waits for a yes; Lumen's own warning makes "Run anyway" the quieter button |
+| `5-04-agent-review.jpg` | A change, part by part, in one column |
+| `5-05-agent-review-wide.jpg` | The same in two columns, one part rejected |
+| `5-06-agent-undo.jpg` | Going back lists the files first |
+| `5-07-agent-past.jpg` | Earlier conversations of the project, searched on demand |
+| `5-08-agent-past-read.jpg` | Reading one; it goes on only when asked, also as a copy or in the terminal |

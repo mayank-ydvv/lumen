@@ -420,6 +420,28 @@ export const commands = {
 	 */
 	agentRestore: (session: number, point: number, options?: InvokeOptions) => __TAURI_INVOKE<number>("agent_restore", { session, point }, options),
 	/**
+	 * The earlier conversations of the project in a pane's folder, newest first.
+	 * 
+	 * # Errors
+	 * Fails for panes without Lumen's hooks.
+	 */
+	agentPast: (pane: number, options?: InvokeOptions) => __TAURI_INVOKE<Past_Serialize[]>("agent_past", { pane }, options),
+	/**
+	 * The conversations in which `query` was written. A new search, also an empty one, ends the
+	 * one before, which then finds nothing.
+	 * 
+	 * # Errors
+	 * Fails for panes without Lumen's hooks.
+	 */
+	agentPastSearch: (pane: number, query: string, options?: InvokeOptions) => __TAURI_INVOKE<Hit[]>("agent_past_search", { pane, query }, options),
+	/**
+	 * What was said and done in an earlier conversation; only the newest entries of a long one.
+	 * 
+	 * # Errors
+	 * Fails if there is no such conversation in the pane's folder.
+	 */
+	agentPastRead: (pane: number, conversation: string, options?: InvokeOptions) => __TAURI_INVOKE<PastEntry_Serialize[]>("agent_past_read", { pane, conversation }, options),
+	/**
 	 * Suggests what can come after `before` (the text up to the cursor); `asked` when the user
 	 * pressed Tab. Empty for panes without Lumen's hooks (SSH panes too). Reads names only and
 	 * runs nothing; nothing leaves this computer.
@@ -1643,6 +1665,14 @@ export type HistoryRequest_Serialize = {
 	limit: number,
 };
 
+/**  A conversation that contains the text searched for. */
+export type Hit = {
+	/**  Its id. */
+	conversation: string,
+	/**  The text around the newest match. */
+	around: string,
+};
+
 /**  Error returned by any command: a stable machine-readable `code` plus a message. */
 export type IpcError = {
 	/**  Stable identifier, e.g. `unknown_pane`. */
@@ -1888,6 +1918,62 @@ export type PartKind =
 "argument" | 
 /**  A sign, variable, keyword or note of the shell itself. */
 "shell";
+
+/**  An earlier conversation. */
+export type Past = Past_Serialize | Past_Deserialize;
+
+/**  An entry of an earlier conversation. */
+export type PastEntry = PastEntry_Serialize | PastEntry_Deserialize;
+
+/**  An entry of an earlier conversation. */
+export type PastEntry_Deserialize = 
+/**  What the person wrote. */
+{ type: "you"; 
+/**  The message. */
+text: string } | 
+/**  What the agent wrote. */
+{ type: "text"; 
+/**  The text. */
+blocks: Block_Deserialize[] } | 
+/**  What the agent did. */
+{ type: "tool"; 
+/**  What to show. */
+card: ToolCard };
+
+/**  An entry of an earlier conversation. */
+export type PastEntry_Serialize = 
+/**  What the person wrote. */
+{ type: "you"; 
+/**  The message. */
+text: string } | 
+/**  What the agent wrote. */
+{ type: "text"; 
+/**  The text. */
+blocks: Block_Serialize[] } | 
+/**  What the agent did. */
+{ type: "tool"; 
+/**  What to show. */
+card: ToolCard };
+
+/**  An earlier conversation. */
+export type Past_Deserialize = {
+	/**  Its id. */
+	conversation: string,
+	/**  Its name or first message; `None` if the file can't be read. */
+	title?: string | null,
+	/**  When it was last changed, in milliseconds since 1970. */
+	at: number | null,
+};
+
+/**  An earlier conversation. */
+export type Past_Serialize = {
+	/**  Its id. */
+	conversation: string,
+	/**  Its name or first message; `None` if the file can't be read. */
+	title: string | null,
+	/**  When it was last changed, in milliseconds since 1970. */
+	at: number | null,
+};
 
 /**  An existing local path found in terminal output. */
 export type PathInfo = {

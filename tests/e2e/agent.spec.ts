@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { box, palette } from './helpers.js';
+import { box, palette, ran } from './helpers.js';
 
 interface Log {
   started: { type: string; fingerprint?: string }[];
@@ -7,6 +7,7 @@ interface Log {
   answers: unknown[];
   restored: number[];
   modes: string[];
+  resumed: unknown[];
 }
 const log = (page: Page) =>
   page.evaluate(() => (window as unknown as { lumenMockAgent: Log }).lumenMockAgent);
@@ -174,4 +175,32 @@ test('text stays text, hidden sessions go on, and a question shows on the button
 test('without Claude Code it says how to get it', async ({ page }) => {
   await open(page, 'missing');
   await expect(panel(page)).toContainText('Claude Code isn’t installed');
+});
+
+test('an earlier conversation is found, read, and goes on only when asked', async ({ page }) => {
+  await open(page);
+  const past = panel(page).getByRole('region', { name: 'Earlier conversations' });
+  await expect(past.getByRole('button')).toHaveCount(3);
+  await past.getByLabel('Search in earlier conversations').fill('webgl');
+  await expect(past.getByRole('button')).toHaveCount(1);
+  await expect(past).toContainText('the WebGL renderer starting');
+  await shot(page, 'agent-past');
+  await past.getByRole('button', { name: 'Why is startup slow?' }).click();
+  await expect(panel(page)).toContainText('docs/perf.md');
+  expect((await log(page)).started).toEqual([]);
+  await shot(page, 'agent-past-read');
+  await panel(page).getByLabel('Go on in a copy').check();
+  await panel(page).getByRole('button', { name: 'Go on with it' }).click();
+  await expect(message(page)).toBeFocused();
+  await expect(panel(page).getByRole('log')).toContainText('the WebGL renderer starting');
+  expect((await log(page)).resumed).toEqual([
+    { conversation: '551bce11-c878-4711-bdaa-e16e0bc1bb63', fork: true },
+  ]);
+
+  await panel(page).getByRole('button', { name: 'New session' }).click();
+  await past.getByRole('button', { name: 'Make the tabs draggable' }).click();
+  await panel(page).getByRole('button', { name: 'Go on in the terminal instead' }).click();
+  await expect
+    .poll(() => ran(page))
+    .toEqual(['claude --resume 451bce11-c878-4711-bdaa-e16e0bc1bb63']);
 });

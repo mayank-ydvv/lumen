@@ -5,6 +5,7 @@ import { focusedSession } from '../terminal/focused';
 import { Problem } from '../workflows/ui';
 import { Chat } from './Chat';
 import { IconButton } from './parts';
+import { PastView } from './PastView';
 import type { AgentSession } from './session';
 import { StartView } from './StartView';
 import { useAgent } from './store';
@@ -13,7 +14,8 @@ import { UndoView } from './UndoView';
 /** Runs Claude Code beside the terminals. Closing the panel hides it; sessions stay as they
  * are, and an open question stays unanswered. */
 export function AgentPanel() {
-  const { sessions, current, view, wide, error, setWide, show, showUndo, showChat } = useAgent();
+  const { sessions, current, past, place, view, wide, error, setWide, show, showUndo, showChat } =
+    useAgent();
   const session = sessions.find((s) => s.id === current);
   const ai = useSettings((s) => s.settings.ai);
   const close = (): void => {
@@ -30,7 +32,7 @@ export function AgentPanel() {
     >
       <header className="flex items-center gap-1 border-b border-line py-1.5 pr-2 pl-4">
         <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold">
-          {session ? session.title : 'Agent panel'}
+          {session?.title ?? past?.title ?? 'Agent panel'}
         </h2>
         {session && (
           <IconButton
@@ -75,7 +77,11 @@ export function AgentPanel() {
         </div>
       )}
       {!session ? (
-        <StartView ai={ai} />
+        past && ai && place.at === 'ready' ? (
+          <PastView key={past.conversation} past={past} place={place} />
+        ) : (
+          <StartView ai={ai} />
+        )
       ) : view === 'undo' ? (
         <UndoView key={session.id} session={session} />
       ) : (

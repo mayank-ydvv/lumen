@@ -14,8 +14,11 @@ import {
   type Block_Serialize as Block,
   type Chunk,
   type FileDiff,
+  type Hit,
   type Mode,
   type Model,
+  type Past,
+  type PastEntry_Serialize as PastEntry,
   type Question,
   type Span_Serialize as Span,
   type Todo,
@@ -36,8 +39,11 @@ export type {
   Block,
   Chunk,
   FileDiff,
+  Hit,
   Mode,
   Model,
+  Past,
+  PastEntry,
   Question,
   Span,
   Todo,
@@ -78,6 +84,13 @@ export const agentCompare = (session: number, point: number): Promise<AgentFileC
 /** Goes back; gives the number of the undo point made just before. */
 export const agentRestore = (session: number, point: number): Promise<number> =>
   commands.agentRestore(session, point);
+/** Earlier conversations in the pane's folder, newest first. */
+export const agentPast = (pane: number): Promise<Past[]> => commands.agentPast(pane);
+/** A new search ends the one before; an empty one only does that. */
+export const agentPastSearch = (pane: number, query: string): Promise<Hit[]> =>
+  commands.agentPastSearch(pane, query);
+export const agentPastRead = (pane: number, conversation: string): Promise<PastEntry[]> =>
+  commands.agentPastRead(pane, conversation);
 export const onAgentUpdate = (cb: (update: AgentUpdate) => void): Promise<() => void> =>
   events.agentUpdate.listen((event) => {
     cb(event.payload);

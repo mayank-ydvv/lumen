@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-agent-past-search"
+description = "Enables the agent_past_search command without any pre-configured scope."
+commands.allow = ["agent_past_search"]
+
+[[permission]]
+identifier = "deny-agent-past-search"
+description = "Denies the agent_past_search command without any pre-configured scope."
+commands.deny = ["agent_past_search"]

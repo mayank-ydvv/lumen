@@ -1,11 +1,12 @@
 import { FolderOpen, LoaderCircle, RefreshCw, ShieldAlert } from 'lucide-react';
 import { useEffect } from 'react';
 import { openUrl } from '../ipc/pty';
-import type { AgentCheck, TrustItem } from '../ipc/agent';
+import type { AgentCheck, AgentResume, TrustItem } from '../ipc/agent';
 import { flushSettings, useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
 import { Button, Problem } from '../workflows/ui';
 import { IconButton, TextButton } from './parts';
+import { PastList } from './PastList';
 import { claudeInNewTab, useAgent } from './store';
 
 const INSTALL = 'https://code.claude.com/docs/en/setup';
@@ -93,7 +94,13 @@ function Where() {
           <RefreshCw size={14} aria-hidden />
         </IconButton>
       </div>
-      {check.version === null ? <Missing /> : check.supported ? <Begin check={check} /> : <Old />}
+      {check.version === null ? (
+        <Missing />
+      ) : check.supported ? (
+        <Begin check={check} pane={place.pane} />
+      ) : (
+        <Old />
+      )}
     </>
   );
 }
@@ -132,7 +139,17 @@ function Old() {
   );
 }
 
-function Begin({ check }: { check: AgentCheck }) {
+function Begin({ check, pane }: { check: AgentCheck; pane: number }) {
+  return (
+    <>
+      <Start check={check} />
+      <PastList key={check.folder} pane={pane} />
+    </>
+  );
+}
+
+/** The buttons that start a session, after what has to be decided first. */
+export function Start({ check, resume }: { check: AgentCheck; resume?: AgentResume }) {
   const { start, starting } = useAgent();
   const secrets = (
     <p className="mt-4 leading-relaxed text-fg-muted">
@@ -147,12 +164,16 @@ function Begin({ check }: { check: AgentCheck }) {
       <>
         <Trust items={check.undecided} />
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button primary disabled={starting} onClick={() => void start({ type: 'without' })}>
+          <Button
+            primary
+            disabled={starting}
+            onClick={() => void start({ type: 'without' }, resume)}
+          >
             Start without them
           </Button>
           <Button
             disabled={starting}
-            onClick={() => void start({ type: 'trust', fingerprint: check.fingerprint })}
+            onClick={() => void start({ type: 'trust', fingerprint: check.fingerprint }, resume)}
           >
             Trust this project and start
           </Button>
@@ -161,20 +182,20 @@ function Begin({ check }: { check: AgentCheck }) {
           Without them, the project’s <code className="font-mono">CLAUDE.md</code> isn’t read
           either. Lumen asks again when these files change.
         </p>
-        {secrets}
+        {!resume && secrets}
       </>
     );
   }
   return (
     <>
-      {secrets}
+      {!resume && secrets}
       <div className="mt-4 flex">
-        <Button primary disabled={starting} onClick={() => void start({ type: 'known' })}>
-          {starting ? 'Starting…' : 'Start a session'}
+        <Button primary disabled={starting} onClick={() => void start({ type: 'known' }, resume)}>
+          {starting ? 'Starting…' : resume ? 'Go on with it' : 'Start a session'}
         </Button>
       </div>
       <p className="mt-2 text-[12px] text-fg-muted">
-        Nothing is sent until you write the first message.
+        Nothing is sent until you write {resume ? 'a' : 'the first'} message.
       </p>
     </>
   );

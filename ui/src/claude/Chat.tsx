@@ -1,14 +1,13 @@
 import { ArrowDown, ArrowUp, CircleCheck, CircleDashed, CircleDot, Square } from 'lucide-react';
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Mode, Todo } from '../ipc/agent';
 import { Select } from '../settings/controls';
 import { Button } from '../workflows/ui';
 import { AskCard } from './AskCard';
-import { Blocks } from './Markdown';
+import { Entry } from './Entry';
 import { TextButton } from './parts';
-import { short, type AgentSession, type Item, type Mark } from './session';
+import { short, type AgentSession } from './session';
 import { claudeInNewTab, useAgent } from './store';
-import { ToolCard } from './ToolCard';
 
 const MODES: readonly { value: Mode; label: string }[] = [
   { value: 'ask', label: 'Ask first' },
@@ -116,41 +115,6 @@ function Entries({ session, wide }: { session: AgentSession; wide: boolean }) {
     </div>
   );
 }
-
-const Entry = memo(function Entry(props: {
-  session: number;
-  item: Item;
-  mark: Mark | undefined;
-  wide: boolean;
-}) {
-  const { item } = props;
-  switch (item.kind) {
-    case 'you':
-      return (
-        <div className="my-3 rounded-tab bg-accent-soft px-3 py-2 leading-relaxed break-words whitespace-pre-wrap select-text">
-          <span className="sr-only">You: </span>
-          {item.text}
-        </div>
-      );
-    case 'text':
-      return (
-        <div className="select-text">
-          <Blocks blocks={item.blocks} />
-          <Blocks blocks={item.tail} />
-        </div>
-      );
-    case 'tool':
-      return <ToolCard {...props} item={item} />;
-    case 'note':
-      return (
-        <p
-          className={`my-2 leading-relaxed break-words select-text ${item.tone === 'problem' ? 'text-danger' : 'text-fg-muted'}`}
-        >
-          {item.text}
-        </p>
-      );
-  }
-});
 
 function Todos({ todos }: { todos: Todo[] }) {
   const done = todos.filter((t) => t.state === 'done').length;

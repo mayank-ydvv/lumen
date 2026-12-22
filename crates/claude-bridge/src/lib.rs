@@ -13,6 +13,7 @@ pub mod claude;
 pub mod detect;
 pub mod event;
 pub mod markdown;
+pub mod past;
 pub mod policy;
 pub mod process;
 pub mod review;

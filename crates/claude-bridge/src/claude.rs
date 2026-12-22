@@ -878,7 +878,7 @@ fn result_text(content: Option<&Value>) -> String {
 }
 
 /// How a tool use looks in the chat.
-fn card(cwd: &Path, tool: &str, input: &Value) -> ToolCard {
+pub(crate) fn card(cwd: &Path, tool: &str, input: &Value) -> ToolCard {
     let kind = match tool {
         "Edit" | "Write" | "NotebookEdit" | "MultiEdit" => ToolKind::Edit,
         "Bash" | "PowerShell" => ToolKind::Command,

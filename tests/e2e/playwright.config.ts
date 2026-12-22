@@ -10,6 +10,9 @@ export default defineConfig({
   outputDir: './results',
   forbidOnly: ci,
   retries: ci ? 1 : 0,
+  // Every test has its own page and storage.
+  fullyParallel: true,
+  workers: ci ? 2 : 4,
   reporter: 'list',
   use: {
     baseURL: `http://localhost:${String(PORT)}`,

@@ -5,6 +5,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use lumen_claude_bridge::event::Outcome;
+use lumen_claude_bridge::past::{self, Past};
 use lumen_claude_bridge::{
     AgentAdapter, AgentEvent, Agents, Answer, Change, Claude, Host, Incoming, Mode, Start, detect,
 };
@@ -191,6 +192,25 @@ fn edits_ask_first_and_the_undo_point_comes_before_the_change() {
     let ended = next_event(&seen, |e| matches!(e, AgentEvent::Ended { .. }));
     assert_eq!(ended, AgentEvent::Ended { error: None });
     assert!(agents.send(id, "more").is_err());
+
+    // The conversation can be found again where Claude Code itself put it.
+    let config = world.root.join("home/.claude");
+    let past = past::list(&config, &world.project);
+    let [
+        Past {
+            conversation,
+            title,
+            ..
+        },
+    ] = &past[..]
+    else {
+        panic!("{past:?}")
+    };
+    assert_eq!(title.as_deref(), Some("Change it"));
+    let hits = past::search(&config, &world.project, "DONE", &|| false);
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    let entries = past::read(&config, &world.project, conversation).unwrap();
+    assert_eq!(entries.len(), 4, "{entries:?}");
 }
 
 #[test]

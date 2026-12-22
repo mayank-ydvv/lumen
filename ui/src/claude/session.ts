@@ -6,6 +6,7 @@ import type {
   FileDiff,
   Mode,
   Model,
+  PastEntry,
   Todo,
   ToolCard,
 } from '../ipc/agent';
@@ -24,7 +25,8 @@ export type Item =
       parent: string | null;
       card: ToolCard;
       diff: FileDiff | null;
-      state: 'running' | 'ok' | 'failed';
+      /** `past`: how it went isn't known any more. */
+      state: 'running' | 'ok' | 'failed' | 'past';
       output: string;
       cut: boolean;
     }
@@ -82,17 +84,20 @@ export function newSession(start: {
   folder: string;
   trusted: boolean;
   mode: Mode;
+  /** What was said before, when it goes on with an earlier conversation. */
+  past?: { title: string; items: Item[] };
 }): AgentSession {
+  const { past, ...rest } = start;
   return {
-    ...start,
-    title: start.folder.split(/[\\/]/).filter(Boolean).at(-1) ?? start.folder,
+    ...rest,
+    title: past?.title ?? start.folder.split(/[\\/]/).filter(Boolean).at(-1) ?? start.folder,
     conversation: null,
     model: '',
     models: [],
     account: null,
     working: false,
     status: '',
-    items: [],
+    items: past?.items ?? [],
     dropped: 0,
     marks: {},
     asks: [],
@@ -106,6 +111,17 @@ export function newSession(start: {
     next: 0,
   };
 }
+
+/** An earlier conversation as entries of the chat. */
+export const pastItems = (entries: readonly PastEntry[]): Item[] =>
+  entries.map((entry, i): Item => {
+    const key = `past-${String(i)}`;
+    if (entry.type === 'you') return { kind: 'you', key, text: entry.text };
+    if (entry.type === 'text') return { kind: 'text', key, blocks: entry.blocks, tail: [] };
+    const { card } = entry;
+    const none = { parent: null, diff: null, output: '', cut: false };
+    return { kind: 'tool', key, card, state: 'past', ...none };
+  });
 
 function push(s: AgentSession, item: Item): AgentSession {
   const items = [...s.items, item];

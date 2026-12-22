@@ -20,6 +20,7 @@ const log = {
   answers: [] as Answer[],
   restored: [] as number[],
   modes: [] as Mode[],
+  resumed: [] as unknown[],
 };
 Object.assign(window, { lumenMockAgent: log });
 
@@ -326,6 +327,7 @@ export function mockAgent(cmd: string, a: Record<string, unknown>, ai: boolean):
       if (!ai) refuse('ai_off', 'AI help is switched off.');
       const id = nextSession++;
       log.started.push(a.trust as AgentTrust);
+      if (a.resume !== null) log.resumed.push(a.resume);
       sessions.set(id, { mode: a.mode as Mode, points: [], waiting: new Map(), turn: 0 });
       const models = [
         { id: 'claude-opus-5-6', name: 'Opus 5.6', about: '' },
@@ -388,6 +390,35 @@ export function mockAgent(cmd: string, a: Record<string, unknown>, ai: boolean):
       return [
         { path: 'ui/src/blocks/formatDuration.ts', change: 'reverted' },
         { path: 'ui/src/blocks/notes.md', change: 'removed' },
+      ];
+    case 'agent_past':
+      return [
+        {
+          conversation: '451bce11-c878-4711-bdaa-e16e0bc1bb63',
+          title: 'Make the tabs draggable',
+          at: Date.now() - 7.2e6,
+        },
+        {
+          conversation: '551bce11-c878-4711-bdaa-e16e0bc1bb63',
+          title: 'Why is startup slow?',
+          at: Date.now() - 9e7,
+        },
+        { conversation: '651bce11-c878-4711-bdaa-e16e0bc1bb63', title: null, at: Date.now() - 2e8 },
+      ];
+    case 'agent_past_search':
+      return (a.query as string).toLowerCase() === 'webgl'
+        ? [
+            {
+              conversation: '551bce11-c878-4711-bdaa-e16e0bc1bb63',
+              around: '…most of it is the WebGL renderer starting…',
+            },
+          ]
+        : [];
+    case 'agent_past_read':
+      return [
+        { type: 'you', text: 'Why is startup slow?' },
+        { type: 'tool', card: { tool: 'Read', kind: 'read', title: 'docs/perf.md', detail: '{}' } },
+        { type: 'text', blocks: [say('Most of it is the WebGL renderer starting.')] },
       ];
     case 'agent_restore': {
       log.restored.push(a.point as number);

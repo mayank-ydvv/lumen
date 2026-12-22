@@ -3,6 +3,7 @@ import { errorMessage, hasErrorCode } from '../ipc';
 import {
   agentAnswer,
   agentCheck,
+  agentPastRead,
   agentClose,
   agentSend,
   agentSetMode,
@@ -22,7 +23,7 @@ import { useTabs } from '../store/tabs';
 import { useUi } from '../store/ui';
 import { openSessions } from '../terminal/registry';
 import { focusedSession } from '../terminal/focused';
-import { apply, newSession, sent, type AgentSession } from './session';
+import { apply, newSession, pastItems, sent, type AgentSession, type Item } from './session';
 
 /** What the core said about the focused pane's folder. */
 export type Place =
@@ -30,10 +31,18 @@ export type Place =
   | { at: 'ready'; pane: number; check: AgentCheck }
   | { at: 'problem'; message: string };
 
+export interface EarlierTalk {
+  conversation: string;
+  title: string;
+  items: Item[];
+}
+
 interface AgentStore {
   sessions: AgentSession[];
   /** The session on screen; `null` for the start page. */
   current: number | null;
+  /** The earlier conversation on screen, while there is no session. */
+  past: EarlierTalk | null;
   view: 'chat' | 'undo';
   /** The undo point to show first. */
   point: number | null;
@@ -45,6 +54,8 @@ interface AgentStore {
   /** Looks at the focused pane's folder again. */
   look: () => Promise<void>;
   start: (trust: AgentTrust, resume?: AgentResume) => Promise<void>;
+  /** Opens an earlier conversation to read, or the session that goes on with it. */
+  readPast: (conversation: string, title: string) => Promise<void>;
   show: (id: number | null) => void;
   setWide: (wide: boolean) => void;
   showUndo: (point: number | null) => void;
@@ -90,6 +101,7 @@ export const useAgent = create<AgentStore>()((set, get) => {
   return {
     sessions: [],
     current: null,
+    past: null,
     view: 'chat',
     point: null,
     wide: false,
@@ -118,7 +130,7 @@ export const useAgent = create<AgentStore>()((set, get) => {
       }
     },
     start: async (trust, resume) => {
-      const { place, starting } = get();
+      const { place, starting, past } = get();
       if (starting || place.at !== 'ready') return;
       const { pane } = place;
       const { folder } = place.check;
@@ -131,9 +143,16 @@ export const useAgent = create<AgentStore>()((set, get) => {
         const id = await agentStart({ pane, folder, trust, mode, resume: resume ?? null });
         const trusted = trust.type !== 'without';
         const mine = early.filter((u) => u.session === id);
-        const fresh = newSession({ id, pane, folder, trusted, mode });
+        const fresh = newSession({
+          id,
+          pane,
+          folder,
+          trusted,
+          mode,
+          ...(past && past.conversation === resume?.conversation ? { past } : {}),
+        });
         const session = mine.reduce((s, u) => apply(s, u.event), fresh);
-        set({ sessions: [...get().sessions, session], current: id, view: 'chat' });
+        set({ sessions: [...get().sessions, session], current: id, past: null, view: 'chat' });
       } catch (err) {
         set({ error: errorMessage(err) });
         // Something about the project changed since it was shown.
@@ -143,8 +162,21 @@ export const useAgent = create<AgentStore>()((set, get) => {
         set({ starting: false });
       }
     },
+    readPast: async (conversation, title) => {
+      const { place, sessions } = get();
+      const open = sessions.find((s) => s.conversation === conversation && !s.ended);
+      if (open) {
+        get().show(open.id);
+        return;
+      }
+      if (place.at !== 'ready') return;
+      await attempt(async () => {
+        const items = pastItems(await agentPastRead(place.pane, conversation));
+        set({ past: { conversation, title, items } });
+      });
+    },
     show: (current) => {
-      set({ current, view: 'chat', error: null });
+      set({ current, past: null, view: 'chat', error: null });
     },
     setWide: (wide) => {
       set({ wide });
@@ -203,4 +235,15 @@ export function claudeInNewTab(): void {
     clearInterval(timer);
     port.run('claude', () => undefined);
   }, 100);
+}
+
+/** Goes on with a conversation in the pane itself. Says why it can't, or `null`. */
+export function resumeInTerminal(pane: number, conversation: string): string | null {
+  const session = [...openSessions.values()].find((s) => s.ptyPane === pane);
+  const port = session?.runner;
+  if (port?.idle() !== true) return 'The terminal is busy or has text at its prompt.';
+  if (!/^[\da-f-]{36}$/i.test(conversation)) return 'That conversation can’t be opened there.';
+  port.run(`claude --resume ${conversation}`, () => undefined);
+  session?.focus();
+  return null;
 }
