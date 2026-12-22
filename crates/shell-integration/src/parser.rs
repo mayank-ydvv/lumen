@@ -336,6 +336,11 @@ impl Parser {
             },
             LUMEN_OSC => {
                 if let Some(path) = value("cwd=") {
+                    let path = if cfg!(windows) {
+                        from_git_bash(path)
+                    } else {
+                        path
+                    };
                     Some(EventKind::Cwd { path })
                 } else {
                     value("venv=").map(|v| EventKind::Context {
@@ -395,9 +400,33 @@ fn file_url_path(url: &str) -> Option<String> {
     })
 }
 
+/// Git Bash's `/c/Users/ann` as Windows writes it, `C:/Users/ann`; anything else unchanged.
+fn from_git_bash(path: String) -> String {
+    match path.as_bytes() {
+        [b'/', drive, rest @ ..]
+            if drive.is_ascii_alphabetic() && matches!(rest.first(), None | Some(b'/')) =>
+        {
+            let rest = path.get(2..).filter(|r| !r.is_empty()).unwrap_or("/");
+            format!("{}:{rest}", char::from(drive.to_ascii_uppercase()))
+        }
+        _ => path,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_git_bash_folder_is_a_windows_folder() {
+        let at = |path: &str| from_git_bash(path.to_owned());
+        assert_eq!(at("/c/Users/ann/a b"), "C:/Users/ann/a b");
+        assert_eq!(at("/d"), "D:/");
+        assert_eq!(at("/d/"), "D:/");
+        for other in ["/", "/tmp", "C:/x", r"C:\x", "/é/x", ""] {
+            assert_eq!(at(other), other);
+        }
+    }
 
     const N: &str = "s3cr3t";
 

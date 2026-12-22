@@ -183,34 +183,59 @@ pub(crate) fn is_invisible(c: char) -> bool {
         | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}' | '\u{e0000}'..='\u{e007f}')
 }
 
-/// Writes the home folder as `~`, with either kind of slash.
+/// Writes the home folder as `~`. A Windows one is also found with the other slashes, in any
+/// case, and as Git Bash (`/c/…`) and WSL (`/mnt/c/…`) write it. O(text) per form.
 fn tilde(text: &str, home: &str) -> String {
     let home = home.trim_end_matches(['/', '\\']);
     if home.len() < 2 {
         return text.to_owned();
     }
-    let mut text = replace_folder(text, home);
-    let other = home.replace('\\', "/");
-    if other != home {
-        text = replace_folder(&text, &other);
+    let Some((drive, rest)) = home.split_once(':').filter(|(d, _)| d.len() == 1) else {
+        return replace_folder(text, home, false);
+    };
+    if rest.is_empty() {
+        return text.to_owned();
     }
-    text
+    let slashes = rest.replace('\\', "/");
+    [
+        format!("/mnt/{drive}{slashes}"),
+        format!("/{drive}{slashes}"),
+        format!("{drive}:{slashes}"),
+        format!("{drive}:{}", slashes.replace('/', r"\\")),
+        format!("{drive}:{}", slashes.replace('/', r"\")),
+    ]
+    .iter()
+    .fold(text.to_owned(), |text, form| {
+        replace_folder(&text, form, true)
+    })
 }
 
-fn replace_folder(text: &str, home: &str) -> String {
+fn replace_folder(text: &str, home: &str, any_case: bool) -> String {
+    // ASCII only, so every position is the same in both.
+    let fold = |s: &str| {
+        if any_case {
+            s.to_ascii_lowercase()
+        } else {
+            s.to_owned()
+        }
+    };
+    let (folded, home) = (fold(text), fold(home));
     let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(at) = rest.find(home) {
-        let after = &rest[at + home.len()..];
+    let mut done = 0;
+    for (at, _) in folded.match_indices(&home) {
+        let end = at + home.len();
+        let after = &text[end..];
         // `/Users/anna` is not the home folder of `ann`.
         let ends = !after
             .starts_with(|c: char| c.is_alphanumeric() || matches!(c, '_' | '-' | '.'))
             || after.starts_with(". ");
-        out.push_str(&rest[..at]);
-        out.push_str(if ends { "~" } else { home });
-        rest = after;
+        if ends {
+            out.push_str(&text[done..at]);
+            out.push('~');
+            done = end;
+        }
     }
-    out.push_str(rest);
+    out.push_str(&text[done..]);
     out
 }
 
@@ -344,6 +369,15 @@ mod tests {
             at(r"C:\Users\ann\x C:/Users/ann/y", r"C:\Users\ann"),
             r"~\x ~/y"
         );
+        assert_eq!(
+            at(
+                r"c:\users\ANN\é /c/Users/ann/x /mnt/c/Users/ann C:\\Users\\ann\\z C:\Users\anna",
+                r"C:\Users\ann"
+            ),
+            r"~\é ~/x ~ ~\\z C:\Users\anna"
+        );
+        assert_eq!(at("/users/ann", "/Users/ann"), "/users/ann");
         assert_eq!(at("/etc", "/"), "/etc");
+        assert_eq!(at(r"/c C:\x", r"C:\"), r"/c C:\x");
     }
 }
