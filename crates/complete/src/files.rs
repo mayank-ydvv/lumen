@@ -21,16 +21,26 @@ pub struct Entry {
     pub is_dir: bool,
 }
 
+/// `\\host\share`, `//host/share` and mixed forms. On Windows, only looking at one sends the
+/// user's credentials to that host.
+pub fn is_network_path(path: &str) -> bool {
+    let mut chars = path.chars();
+    matches!(
+        (chars.next(), chars.next()),
+        (Some('\\' | '/'), Some('\\' | '/'))
+    )
+}
+
 /// The folder that `typed` (everything up to the last separator of a path) points to.
 pub fn folder(typed: &str, cwd: Option<&Path>, home: Option<&Path>) -> Option<PathBuf> {
-    // On Windows, only looking at a network path sends the user's credentials to it.
-    if cfg!(windows) && (typed.starts_with("\\\\") || typed.starts_with("//")) {
+    if cfg!(windows) && is_network_path(typed) {
         return None;
     }
     if let Some(rest) = typed.strip_prefix('~') {
         // `~someone/` isn't looked up.
         let rest = rest.strip_prefix(['/', '\\'])?;
-        return Some(home?.join(rest));
+        // Joined with a leading separator, it would point outside the home folder.
+        return Some(home?.join(rest.trim_start_matches(['/', '\\'])));
     }
     let path = Path::new(typed);
     if path.is_absolute() {
@@ -104,4 +114,28 @@ pub fn scripts(cwd: &Path) -> Vec<(String, String)> {
     serde_json::from_str::<Package>(&text)
         .map(|p| p.scripts.into_iter().collect())
         .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn network_paths_are_recognised_in_every_spelling() {
+        for path in ["//h/s", r"\\h\s", r"/\h\s", r"\/h/s"] {
+            assert!(is_network_path(path), "{path}");
+        }
+        for path in ["/usr", "./a//b", "~/x", r"C:\x", r"\x", ""] {
+            assert!(!is_network_path(path), "{path}");
+        }
+    }
+
+    #[test]
+    fn a_home_path_never_leaves_the_home_folder_by_extra_separators() {
+        let home = Path::new("home");
+        for typed in ["~/", "~//", r"~/\\h\s/", "~///h/s/"] {
+            let folder = folder(typed, None, Some(home)).unwrap();
+            assert!(folder.starts_with(home), "{typed}: {folder:?}");
+        }
+    }
 }

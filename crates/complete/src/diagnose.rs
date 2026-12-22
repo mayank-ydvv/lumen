@@ -1,5 +1,6 @@
 //! Plain-language help for a failed command, from the rules in `data/errors.yaml`.
 
+use crate::files::is_network_path;
 use crate::typo::{TypoTree, closest_of};
 use regex::{Captures, Regex, RegexBuilder};
 use serde::Deserialize;
@@ -279,7 +280,9 @@ fn with_quotes(command: &str, word: std::ops::Range<usize>) -> std::ops::Range<u
 
 /// A name as one argument in any shell, or `None` when it can't be written simply.
 fn quoted(name: &str) -> Option<String> {
-    if name.starts_with('-') || name.chars().any(|c| c.is_control() || c == '\'') {
+    // PowerShell also ends a string at typographic quotes.
+    let ends = |c: char| c.is_control() || matches!(c, '\'' | '‘' | '’' | '‚' | '‛');
+    if name.starts_with('-') || name.chars().any(ends) {
         return None;
     }
     let plain = |c: char| c.is_alphanumeric() || "/\\._-+@:,".contains(c);
@@ -293,7 +296,7 @@ fn quoted(name: &str) -> Option<String> {
 /// A file like the missing one, in the same folder. Lists at most [`MAX_ENTRIES`] entries.
 fn similar_file(command: &str, missing: &str, cwd: Option<&Path>) -> Option<String> {
     // Never reach for another computer (`\\server\share`) because of an error message.
-    if missing.starts_with("\\\\") || missing.starts_with("//") || missing.starts_with('~') {
+    if is_network_path(missing) || missing.starts_with('~') {
         return None;
     }
     let trimmed = missing.trim_end_matches(std::path::is_separator);
@@ -314,6 +317,14 @@ fn similar_file(command: &str, missing: &str, cwd: Option<&Path>) -> Option<Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_that_could_end_the_quotes_are_not_offered() {
+        assert_eq!(quoted("my file").as_deref(), Some("'my file'"));
+        for name in ["a'b", "a’;calc;’b", "a‘b", "a\nb", "-rf"] {
+            assert_eq!(quoted(name), None, "{name}");
+        }
+    }
 
     fn failure<'a>(command: &'a str, exit: i32, output: &'a str) -> Failure<'a> {
         Failure {
