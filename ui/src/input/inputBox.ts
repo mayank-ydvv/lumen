@@ -64,7 +64,7 @@ export class InputBox {
   ) {
     this.look = look;
     this.recall = new Recall(() => deps.history());
-    this.el.className = 'absolute z-[6] hidden';
+    this.el.className = 'absolute z-[11] hidden';
     this.el.dataset.testid = 'input-box';
     parent.append(this.el);
     const redraw = () => {
@@ -369,6 +369,8 @@ export class InputBox {
     style.width = `${String(p.width)}px`;
     style.maxHeight = `${String(p.maxHeight)}px`;
     el.classList.toggle('lumen-box-lifted', p.lifted);
+    // Several lines may cover output or the error card below.
+    el.classList.toggle('lumen-box-tall', editor.view.contentHeight > cellHeight * 1.5);
   }
 
   private applyFont(cellWidth: number, cellHeight: number): void {

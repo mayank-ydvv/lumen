@@ -78,6 +78,12 @@ const CONTROL = /[\x00-\x08\x0b-\x1f\x7f\x80-\x9f]/;
 export function typedCommand(command: string, bracketed: boolean): string | null {
   if (CONTROL.test(command)) return null;
   const text = command.replace(/\r?\n/g, '\r');
-  if (bracketed) return `\x1b[200~${sanitizePaste(text)}\x1b[201~`;
+  if (bracketed) {
+    // Leading spaces are typed, not pasted: they keep a command out of history, and fish
+    // drops them from a paste.
+    const rest = text.replace(/^ +/, '');
+    const spaces = text.slice(0, text.length - rest.length);
+    return `${spaces}\x1b[200~${sanitizePaste(rest)}\x1b[201~`;
+  }
   return /[\r\t]/.test(text) ? null : text;
 }

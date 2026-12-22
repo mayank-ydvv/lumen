@@ -165,30 +165,33 @@ impl Shell {
         self.writer.flush().unwrap();
     }
 
-    /// Reads output until `done(new events)` holds; answers terminal queries on the way.
+    /// Takes one chunk of output; answers terminal queries, which shells wait for.
+    fn take(&mut self, chunk: Vec<u8>) {
+        for (query, reply) in [
+            ("\x1b[6n", "\x1b[1;1R"),
+            ("\x1b[c", "\x1b[?62;22c"),
+            ("\x1b[0c", "\x1b[?62;22c"),
+        ] {
+            if chunk.windows(query.len()).any(|w| w == query.as_bytes()) {
+                self.send(reply);
+            }
+        }
+        let parsed = self.parser.feed(chunk);
+        self.env.extend(parsed.env);
+        self.tail.extend_from_slice(&parsed.data);
+        let cut = self.tail.len().saturating_sub(3000);
+        self.tail.drain(..cut);
+        self.events
+            .extend(parsed.events.into_iter().map(|e| e.kind));
+    }
+
+    /// Reads output until `done(new events)` holds.
     fn wait(&mut self, from: usize, what: &str, done: impl Fn(&[EventKind]) -> bool) {
         let deadline = Instant::now() + WAIT;
         while !done(&self.events[from..]) {
             let left = deadline.saturating_duration_since(Instant::now());
             match self.rx.recv_timeout(left) {
-                Ok(chunk) => {
-                    for (query, reply) in [
-                        ("\x1b[6n", "\x1b[1;1R"),
-                        ("\x1b[c", "\x1b[?62;22c"),
-                        ("\x1b[0c", "\x1b[?62;22c"),
-                    ] {
-                        if chunk.windows(query.len()).any(|w| w == query.as_bytes()) {
-                            self.send(reply);
-                        }
-                    }
-                    let parsed = self.parser.feed(chunk);
-                    self.env.extend(parsed.env);
-                    self.tail.extend_from_slice(&parsed.data);
-                    let cut = self.tail.len().saturating_sub(3000);
-                    self.tail.drain(..cut);
-                    self.events
-                        .extend(parsed.events.into_iter().map(|e| e.kind));
-                }
+                Ok(chunk) => self.take(chunk),
                 Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => panic!(
                     "{}: timed out waiting for {what}\nevents: {:#?}\nscreen tail: {}",
                     self.name,
@@ -206,10 +209,7 @@ impl Shell {
             .rx
             .recv_timeout(end.saturating_duration_since(Instant::now()))
         {
-            let parsed = self.parser.feed(chunk);
-            self.tail.extend_from_slice(&parsed.data);
-            self.events
-                .extend(parsed.events.into_iter().map(|e| e.kind));
+            self.take(chunk);
         }
     }
 
@@ -324,7 +324,10 @@ fn input_box(sh: &mut Shell) {
     eprintln!("{}: bracketed paste: {bracketed}", sh.name);
     let bytes = |text: &str| {
         if bracketed {
-            format!("\x1b[200~{}\x1b[201~", text.replace('\n', "\r"))
+            // fish trims spaces from the start of a paste, but one there means "private".
+            let rest = text.trim_start_matches(' ');
+            let spaces = &text[..text.len() - rest.len()];
+            format!("{spaces}\x1b[200~{}\x1b[201~", rest.replace('\n', "\r"))
         } else {
             text.to_owned()
         }
@@ -346,9 +349,16 @@ fn input_box(sh: &mut Shell) {
     );
 
     if bracketed {
-        let ev = sh.run(&bytes("echo one\necho two"));
-        let text = command(&ev).0.unwrap_or_default();
-        assert!(text.contains("one") && text.contains("two"), "{text:?}");
+        // One command in most shells; bash runs the lines one by one.
+        let from = sh.events.len();
+        sh.send(&bytes("echo one\necho two"));
+        sh.send("\r");
+        sh.wait(from, "both lines to run", |ev| {
+            let last = ev.iter().rposition(|e| {
+                matches!(e, EventKind::CommandStart { command: Some(c), .. } if c.contains("two"))
+            });
+            last.is_some_and(|at| ended_and_prompted(&ev[at..]))
+        });
     }
 
     // An unclosed quote: the shell asks for more, which is not a new command or prompt mark.

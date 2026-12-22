@@ -72,6 +72,10 @@ describe('typedCommand', () => {
     expect(typedCommand('printf "a\tb"', false)).toBeNull();
     expect(typedCommand('printf "a\tb"', true)).toBe('\x1b[200~printf "a\tb"\x1b[201~');
   });
+  it('types leading spaces before the paste, so the command stays private in fish', () => {
+    expect(typedCommand('  secret x', true)).toBe('  \x1b[200~secret x\x1b[201~');
+    expect(typedCommand(' secret', false)).toBe(' secret');
+  });
   it('sends several lines only as one bracketed paste', () => {
     expect(typedCommand('for f in *; do\necho $f\ndone', true)).toBe(
       '\x1b[200~for f in *; do\recho $f\rdone\x1b[201~',

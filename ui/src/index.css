@@ -59,8 +59,10 @@ body {
   background-color: var(--box-bg);
 }
 
-/* Grown over the output above: an edge and a full background. */
-.lumen-box-lifted {
+/* Several lines cover what is below; grown over the output above, it also gets an edge. */
+.lumen-box-tall {
   background-color: var(--box-bg);
+}
+.lumen-box-lifted {
   box-shadow: 0 -1px 0 0 var(--color-line-strong);
 }
