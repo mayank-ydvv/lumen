@@ -224,4 +224,4 @@ app yet:** its window isn't drawn while another app is full screen. Use a throwa
 | 9 | File button: change `CLAUDE.md`, a rule, a hook, a server | The file changes, other fields and their order stay; an edit made elsewhere meanwhile is not overwritten | mock ✅, files: tests | | |
 | 10 | Settings → AI off, with a session open | The session ends | | | |
 | 11 | From your own terminal: `cargo test -p lumen-claude-bridge --test real_claude own_servers` | Passes. It skips itself inside a Claude Code session, where Claude Code refuses to be given servers | | | |
-| 12 | One small question on your own account (uses a little of your allowance): `cargo run -q -p lumen-claude-bridge --example one_question` | "Signed in with: your Claude account" and "It works." | | | |
+| 12 | One small question on your own account (uses a little of your allowance): `cargo run -q -p lumen-claude-bridge --example one_question` | "Signed in with: your Claude account" and "It works." | ✅ (reported by the user, 2026-12-23) | | |
