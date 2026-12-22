@@ -14,6 +14,7 @@ pub mod detect;
 pub mod event;
 pub mod markdown;
 pub mod past;
+pub mod place;
 pub mod policy;
 pub mod process;
 pub mod review;
