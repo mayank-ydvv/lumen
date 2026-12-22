@@ -169,7 +169,7 @@ bytes to every installed shell. "mock ✅" below means checked in that browser o
 | 4 | Type in the input box: click in the middle of the text, Shift+Enter, ⌘Z, Up/Down, Ctrl+C, Ctrl+D on an empty box | Mouse cursor, several lines, undo, history, a cleared line, the shell exits | ✅ except Ctrl+C and mouse | | |
 | 5 | Run `sudo -k; sudo true` and type your password | It goes to `sudo`, nothing shows, and it is not in history | ✅ (`read -s`) | | |
 | 6 | Run `sleep 3` and type `ls` + Enter while it runs | `ls` runs after it; the shell keeps that prompt, the box is back at the next one | ✅ | | |
-| 7 | With text in the box, resize the window and split the pane | The box stays on the prompt's line and the text is kept | | | |
+| 7 | With text in the box, resize the window and split the pane | The box stays on the prompt's line and the text is kept | ✅ text kept after a split; line and drawing: `pnpm e2e` | | |
 | 8 | Ctrl+Cmd+E (Ctrl+Alt+E) with text in the box | The text moves to the shell's own line editor | mock ✅ | | |
 | 9 | Your own prompt: right-side prompt, two lines, p10k / starship transient prompt | The box starts where your prompt ends. If it can't tell, the shell keeps the prompt | ✅ right prompt | | |
 | 10 | Type `git ch`, `ls ` + Tab, `git checkout ` in a repository, `npm run ` in a Node project | Subcommands with descriptions, files, branches, scripts. Tab inserts; Enter runs only what is typed | ✅ subcommands, branches; rest mock | | |
@@ -177,7 +177,7 @@ bytes to every installed shell. "mock ✅" below means checked in that browser o
 | 12 | Save a block as a workflow (hover → list icon), add `{{name}}`, run it | The preview shows the final commands; values are quoted | mock ✅ | | |
 | 13 | A workflow whose second step is `false`; one where you type while step 1 runs | Stops at step 2 with "Try again"; waits with "Continue" | ✅ failure; typing: tests | | |
 | 14 | Copy a workflow as YAML, import it again (paste, and from a file) | Opens in the preview; runs only on Run | ✅ (paste) | | |
-| 15 | Run `sleep 12` and switch to another app | macOS asks for permission the first time; then "sleep finished — After 12s" | ✅ delivered (seen in the system log; a Focus mode kept it quiet) | | |
+| 15 | Run `sleep 12` and switch to another app | macOS asks for permission the first time; then "sleep finished — After 12s" | delivered, says the system log; the banner and the permission question were not seen (a Focus mode was on) | | |
 | 16 | An SSH pane | No input box, autocomplete, error help, workflows or notifications; the terminal works as before | | | |
-| 17 | `cat` a 100 MB file with the box on | No freeze; the box is back at the prompt afterwards | ✅ 3.6 s, window hidden | | |
+| 17 | `cat` a 100 MB file with the box on | No freeze; the box is back at the prompt afterwards | ✅ typed in the box; output kept moving, the box came back | | |
 | 18 | PowerShell and Windows PowerShell 5.1 | Steps 3, 4, 10 and 12; paths complete with `\`, names with spaces are escaped with `` ` `` | | | |

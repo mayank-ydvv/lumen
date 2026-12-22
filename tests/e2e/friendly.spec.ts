@@ -87,3 +87,24 @@ test('a workflow shows its commands, runs them in order and stops at a failure',
   await expect(card).toContainText('Step 2 of 3');
   expect((await ran(page)).slice(2)).toEqual(['echo lint', 'pyhton test.py']);
 });
+
+test('text in the box survives a split and a resize, at the prompt', async ({ page }) => {
+  await page.keyboard.type('ls');
+  await page.keyboard.press('Enter');
+  await expect(box(page)).toBeFocused();
+  await page.keyboard.type('echo kept');
+  await palette(page, 'split right', 'Split right');
+  await page.setViewportSize({ width: 900, height: 500 });
+
+  const first = page.getByTestId('input-box').first();
+  await expect(first.locator('.cm-content')).toHaveText('echo kept');
+  // The shell's own (hidden) cursor and the box are on the same line.
+  const cursor = page.getByLabel('Terminal input').first();
+  await expect
+    .poll(async () => {
+      const [a, b] = [await first.boundingBox(), await cursor.boundingBox()];
+      return a && b ? Math.abs(a.y - b.y) : Infinity;
+    })
+    .toBeLessThan(3);
+  await page.screenshot({ path: 'results/split.png' });
+});

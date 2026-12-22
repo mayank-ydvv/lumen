@@ -94,7 +94,13 @@ saves the ~50 ms Lumen spends first, plus whatever your own `.zshrc` takes, whic
 core would have to read the saved layout to know which folder and profile to start in, which today only the UI does. Do it
 in the Phase 6 performance pass, relax the budget, or leave it?
 
-## 12. Phase 3 choices to confirm (made while building)
+## 12. Key latency in the input box (Phase 3)
+The budget is 10 ms from key to screen. In Chrome at 60 Hz the box takes 11–12 ms (median; 19 ms when deleting) and about
+20 ms at p95. A bare text field takes 7 and 19 ms, because every key waits for the next frame (up to 16.7 ms). Options:
+keep the box and read the budget as "at most one frame" (my recommendation), or keep 10 ms and switch the box off by
+default. WebKit, which the macOS app uses, is not measured yet; that belongs in the Phase 6 performance pass.
+
+## 13. Phase 3 choices to confirm (made while building)
 - **Workflows wait instead of ending when you type.** The plan said a run stops if you type in the pane. It does stop
   sending, but shows Continue, so answering `sudo`'s password prompt doesn't throw the rest away. OK?
 - **Workflow values are always one argument.** Slots inside quotes, backticks and here-documents are refused with an
