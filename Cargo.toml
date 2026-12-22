@@ -15,6 +15,7 @@ criterion = { version = "=0.8.2", default-features = false }
 open = "=5.4.5"
 nucleo-matcher = "=0.3.1"
 nix = { version = "=0.28.0", default-features = false, features = ["signal", "user", "process"] }
+git2 = { version = "=0.22.0", default-features = false }
 fontdb = "=0.24.0"
 portable-pty = "=0.9.0"
 rusqlite = { version = "=0.44.0", features = ["bundled"] }

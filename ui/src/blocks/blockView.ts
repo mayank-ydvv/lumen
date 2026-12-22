@@ -41,6 +41,17 @@ export interface BlockChrome {
   sticky: { id: number; command: string | null; startedAt: number } | null;
 }
 
+/** What the context bar shows. */
+export interface PaneStatus {
+  cwd: string | null;
+  venv: string | null;
+  /** Exit status of the last finished command, while it is the newest one. */
+  exit: number | null;
+  running: boolean;
+  /** Changes at every prompt: time to look at the folder again. */
+  prompts: number;
+}
+
 export interface BlockViewDeps {
   /** Types into this pane (not broadcast). */
   write(data: string): void;
@@ -57,6 +68,13 @@ export class BlockView {
   private readonly listeners = new Set<() => void>();
   private chrome: BlockChrome = { hover: null, sticky: null };
   private chromeKey = '';
+  private paneStatus: PaneStatus = {
+    cwd: null,
+    venv: null,
+    exit: null,
+    running: false,
+    prompts: 0,
+  };
   private pointerY: number | null = null;
   private frame = 0;
 
@@ -92,6 +110,7 @@ export class BlockView {
         ? { marker: NOWHERE, x: 0 }
         : { marker: term.registerMarker(0), x: term.buffer.active.cursorX };
     this.model.apply(event, at, Date.now());
+    this.updateStatus(event.kind.kind === 'promptStart');
     this.schedule();
   }
 
@@ -99,9 +118,27 @@ export class BlockView {
   reset(): void {
     this.model.dispose();
     this.model.cwd = null;
+    this.model.venv = null;
+    this.updateStatus(false);
     this.schedule();
   }
 
+  private updateStatus(prompt: boolean): void {
+    const { model, paneStatus: old } = this;
+    const next: PaneStatus = {
+      cwd: model.cwd,
+      venv: model.venv,
+      exit: model.blocks.at(-1)?.exit ?? null,
+      running: model.running !== undefined,
+      prompts: old.prompts + (prompt ? 1 : 0),
+    };
+    if ((Object.keys(next) as (keyof PaneStatus)[]).every((k) => next[k] === old[k])) return;
+    this.paneStatus = next;
+    for (const listener of this.listeners) listener();
+  }
+
+  /** The context bar's state, for `useSyncExternalStore`. */
+  readonly status = (): PaneStatus => this.paneStatus;
   /** The toolbar's state, for `useSyncExternalStore`. */
   readonly snapshot = (): BlockChrome => this.chrome;
   readonly subscribe = (listener: () => void): (() => void) => {

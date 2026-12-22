@@ -1,6 +1,7 @@
 //! Lumen desktop app: builds the Tauri application and registers the typed IPC layer.
 
 pub mod ipc;
+pub mod node;
 pub mod quake;
 
 use lumen_pty::PtyManager;
@@ -39,6 +40,7 @@ pub fn run() -> anyhow::Result<()> {
         .manage(PtyManager::new())
         .manage(ipc::lifecycle::QuitState::default())
         .manage(ipc::ssh::SshState::default())
+        .manage(ipc::context::ContextState::default())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(quake::on_shortcut)

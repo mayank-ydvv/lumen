@@ -87,6 +87,18 @@ export function TerminalPanel() {
       </Section>
       <Section title="Shell integration">
         <Row
+          label="Context bar"
+          hint="Shows the folder, git branch, changes and last exit code under each pane."
+        >
+          <Switch
+            label="Context bar"
+            checked={settings.contextBar}
+            onChange={(contextBar) => {
+              update({ contextBar });
+            }}
+          />
+        </Row>
+        <Row
           label="Mark commands"
           hint="Lets Lumen see where each command starts and ends in bash, zsh, fish and PowerShell, for command blocks and history. Your dotfiles are never changed. Applies to new tabs."
         >

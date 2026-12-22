@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { IPC_SCHEMA } from './ipc';
 import { commands } from './ipc/bindings';
 import { useAppStore } from './store/appStore';
 
@@ -35,7 +36,7 @@ describe('App', () => {
   });
 
   it('opens the terminal once the core answers with a matching IPC schema', async () => {
-    appVersion.mockResolvedValue({ version: '0.1.0', ipcSchema: 3 });
+    appVersion.mockResolvedValue({ version: '0.1.0', ipcSchema: IPC_SCHEMA });
     render(<App />);
     expect(await screen.findByText('terminal pane')).toBeInTheDocument();
     expect(screen.getByRole('main', { name: 'Lumen v0.1.0' })).toBeInTheDocument();

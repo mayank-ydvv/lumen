@@ -447,6 +447,13 @@ export function installMockCore(): void {
           return searchMockHistory(a.request as Parameters<typeof searchMockHistory>[0]);
         case 'palette_rank':
           return mockRank(a.query as string, a.items as string[]);
+        case 'pane_context':
+          return panes.get(a.pane as number)?.prompt === undefined
+            ? {
+                git: { name: 'main', detached: false, changes: { files: 2, ahead: 1, behind: 0 } },
+                node: '24.4.1',
+              }
+            : { git: null, node: null };
         case 'block_output':
           return history.find((r) => r.id === a.id)?.output ?? null;
         case 'pty_write':

@@ -71,6 +71,8 @@ export class BlockModel<M extends LineMarker> {
   /** Something was typed since the prompt was drawn (even if the cursor went back). */
   private typed = false;
   cwd: string | null = null;
+  /** The Python virtual environment the shell is in. */
+  venv: string | null = null;
   /** Any mark has arrived: the hooks work in this pane. */
   seenMark = false;
   private nextId = 1;
@@ -131,6 +133,7 @@ export class BlockModel<M extends LineMarker> {
         this.cwd = kind.path;
         break;
       case 'context':
+        this.venv = kind.venv;
         break;
     }
   }

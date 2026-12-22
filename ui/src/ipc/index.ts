@@ -13,7 +13,7 @@ import {
 } from './bindings';
 
 /** IPC contract version this UI was built against; must match the core's `IPC_SCHEMA`. */
-export const IPC_SCHEMA = 3;
+export const IPC_SCHEMA = 4;
 
 export type { AppVersion };
 /** Floats are typed `number | null` by specta (NaN serializes as null); the core clamps
@@ -41,6 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
   restoreSession: true,
   shellIntegration: true,
   historyMb: 25,
+  contextBar: true,
   quakeHotkey: 'off',
 };
 

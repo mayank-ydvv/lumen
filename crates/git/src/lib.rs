@@ -1,14 +1,9 @@
-//! Git integration: status, staging, and edit checkpoints on hidden refs.
+//! Git integration: branch and status now; staging and edit checkpoints in later phases.
 //!
 //! Part of the Lumen core. See `CLAUDE.md` (section 6) for where this crate fits.
+//! Uses libgit2, which never runs a repository's hooks, filters or configured programs, and
+//! refuses repositories owned by another user (`safe.directory`).
 
-/// Name of this crate as published in `Cargo.toml`, used in logs and diagnostics.
-pub const CRATE_NAME: &str = env!("CARGO_PKG_NAME");
+mod status;
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn crate_name_matches_package() {
-        assert_eq!(super::CRATE_NAME, "lumen-git");
-    }
-}
+pub use status::{Changes, Head, StatusReader};

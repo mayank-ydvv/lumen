@@ -1,5 +1,6 @@
 import { RotateCw, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ContextBar } from '../chrome/ContextBar';
 import { BlockChrome } from '../blocks/BlockChrome';
 import type { BlockView } from '../blocks/blockView';
 import '@xterm/xterm/css/xterm.css';
@@ -128,27 +129,30 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
 
   // Padding lives on the container: FitAddon sizes the grid to its content box.
   return (
-    <div className="relative h-full w-full">
-      <div
-        ref={container}
-        className="relative box-border h-full w-full overflow-hidden pt-2 pr-1 pb-1 pl-3"
-        data-testid="terminal"
-      />
-      {blocks && <BlockChrome view={blocks} />}
-      {noHooks && (
-        <NoHooksHint
-          onDismiss={() => {
-            setNoHooks(false);
+    <div className="flex h-full w-full flex-col">
+      <div className="relative min-h-0 w-full flex-1">
+        <div
+          ref={container}
+          className="relative box-border h-full w-full overflow-hidden pt-2 pr-1 pb-1 pl-3"
+          data-testid="terminal"
+        />
+        {blocks && <BlockChrome view={blocks} />}
+        {noHooks && (
+          <NoHooksHint
+            onDismiss={() => {
+              setNoHooks(false);
+            }}
+          />
+        )}
+        <Reconnect
+          paneId={paneId}
+          onReconnect={() => {
+            useTabs.getState().updatePane(paneId, { disconnected: false, exitCode: undefined });
+            void session.current?.connect().then(() => session.current?.focus());
           }}
         />
-      )}
-      <Reconnect
-        paneId={paneId}
-        onReconnect={() => {
-          useTabs.getState().updatePane(paneId, { disconnected: false, exitCode: undefined });
-          void session.current?.connect().then(() => session.current?.focus());
-        }}
-      />
+      </div>
+      {baseSettings.contextBar && <ContextBar paneId={paneId} view={blocks} />}
     </div>
   );
 }

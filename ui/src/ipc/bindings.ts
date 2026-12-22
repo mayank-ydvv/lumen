@@ -224,6 +224,14 @@ export const commands = {
 	blockOutput: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("block_output", { id }, options),
 	/** Ranks palette entries against what was typed, best first. */
 	paletteRank: (query: string, items: string[], options?: InvokeOptions) => __TAURI_INVOKE<PaletteMatch[]>("palette_rank", { query, items }, options),
+	/**
+	 * The context of the folder a pane's shell last reported; empty for panes without Lumen's
+	 * hooks (SSH panes too). Runs off the UI thread.
+	 * 
+	 * # Errors
+	 * Fails if the background job could not run.
+	 */
+	paneContext: (pane: number, options?: InvokeOptions) => __TAURI_INVOKE<PaneContext_Serialize>("pane_context", { pane }, options),
 };
 
 /** Events */
@@ -356,6 +364,39 @@ export type ExitStatus =
 "succeeded" | 
 /**  A known non-zero exit status. */
 "failed";
+
+/**  Differences from the last commit and the upstream branch. */
+export type GitChanges = {
+	/**  Changed, staged and untracked files. */
+	files: number,
+	/**  Commits not pushed. */
+	ahead: number,
+	/**  Commits not pulled. */
+	behind: number,
+};
+
+/**  The git state of a folder. */
+export type GitContext = GitContext_Serialize | GitContext_Deserialize;
+
+/**  The git state of a folder. */
+export type GitContext_Deserialize = {
+	/**  Branch name, or a short commit id when `detached`. */
+	name: string,
+	/**  No branch is checked out. */
+	detached: boolean,
+	/**  Counts, or `null` when the repository is too large to count quickly. */
+	changes?: GitChanges | null,
+};
+
+/**  The git state of a folder. */
+export type GitContext_Serialize = {
+	/**  Branch name, or a short commit id when `detached`. */
+	name: string,
+	/**  No branch is checked out. */
+	detached: boolean,
+	/**  Counts, or `null` when the repository is too large to count quickly. */
+	changes: GitChanges | null,
+};
 
 /**  A finished command. */
 export type HistoryItem = HistoryItem_Serialize | HistoryItem_Deserialize;
@@ -492,6 +533,25 @@ export type PaletteMatch = {
 	index: number,
 	/**  Matched characters, as string offsets. */
 	hits: number[],
+};
+
+/**  The context of a pane's folder. */
+export type PaneContext = PaneContext_Serialize | PaneContext_Deserialize;
+
+/**  The context of a pane's folder. */
+export type PaneContext_Deserialize = {
+	/**  Its git repository, if it is in one. */
+	git?: GitContext_Deserialize | null,
+	/**  Node.js version, in a Node project. */
+	node?: string | null,
+};
+
+/**  The context of a pane's folder. */
+export type PaneContext_Serialize = {
+	/**  Its git repository, if it is in one. */
+	git: GitContext_Serialize | null,
+	/**  Node.js version, in a Node project. */
+	node: string | null,
 };
 
 /**  An existing local path found in terminal output. */
@@ -713,6 +773,8 @@ export type Settings_Deserialize = {
 	shellIntegration?: boolean,
 	/**  Most saved command output kept in the history, in MB; the oldest commands go first. */
 	historyMb?: number,
+	/**  Show the folder, git branch and last exit code under each pane. */
+	contextBar?: boolean,
 	/**
 	 *  Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
 	 *  key from every other app.
@@ -755,6 +817,8 @@ export type Settings_Serialize = {
 	shellIntegration: boolean,
 	/**  Most saved command output kept in the history, in MB; the oldest commands go first. */
 	historyMb: number,
+	/**  Show the folder, git branch and last exit code under each pane. */
+	contextBar: boolean,
 	/**
 	 *  Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
 	 *  key from every other app.

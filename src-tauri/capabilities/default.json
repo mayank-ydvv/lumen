@@ -45,6 +45,7 @@
     "allow-ssh-forget-secrets",
     "allow-history-search",
     "allow-block-output",
-    "allow-palette-rank"
+    "allow-palette-rank",
+    "allow-pane-context"
   ]
 }

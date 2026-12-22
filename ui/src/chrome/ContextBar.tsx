@@ -1,0 +1,161 @@
+import { ArrowDown, ArrowUp, Folder, GitBranch, GitCommitHorizontal, Server } from 'lucide-react';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import type { BlockView } from '../blocks/blockView';
+import { shortFolder } from '../history/rows';
+import { paneContext, type PaneContext } from '../ipc/context';
+import { sshHostId } from '../ssh/hosts';
+import { useTabs } from '../store/tabs';
+import { hostName } from '../store/sshHosts';
+import { openSessions } from '../terminal/registry';
+
+const EMPTY: PaneContext = { git: null, node: null };
+/** A prompt prints several marks at once (folder, venv, prompt): look once after them. */
+const SETTLE_MS = 30;
+
+/** One slim row under a pane: folder, git branch, Python and Node versions, last exit code.
+ * Its height never changes, so nothing a command does resizes the terminal. */
+export function ContextBar({ paneId, view }: { paneId: string; view: BlockView | undefined }) {
+  const host = sshHostId(useTabs((s) => s.panes[paneId]?.profile));
+  return (
+    <div
+      role="group"
+      aria-label="Pane context"
+      className="flex h-6 shrink-0 items-center gap-3.5 overflow-hidden border-t border-line px-3 text-[11px] whitespace-nowrap text-fg-muted select-none"
+    >
+      {host !== undefined && (
+        <Part icon={<Server size={11} />} title="SSH server">
+          {hostName(host) ?? 'SSH'}
+        </Part>
+      )}
+      {view && <Status paneId={paneId} view={view} remote={host !== undefined} />}
+    </div>
+  );
+}
+
+function Status({ paneId, view, remote }: { paneId: string; view: BlockView; remote: boolean }) {
+  const status = useSyncExternalStore(view.subscribe, view.status);
+  const context = useContext(paneId, status.cwd, status.prompts, remote);
+  const failed = status.exit !== null && status.exit !== 0;
+  return (
+    <>
+      {!remote && status.cwd !== null && (
+        <Part icon={<Folder size={11} />} title={status.cwd} shrink>
+          {shortFolder(status.cwd)}
+        </Part>
+      )}
+      {context.git && <Git git={context.git} />}
+      {!remote && status.venv !== null && (
+        <Part title={`Python environment: ${status.venv}`}>
+          <span className="text-fg-faint">py</span> {lastPart(status.venv)}
+        </Part>
+      )}
+      {context.node !== null && (
+        <Part title={`Node.js ${context.node}`}>
+          <span className="text-fg-faint">node</span> {context.node}
+        </Part>
+      )}
+      <span className="ml-auto" />
+      {status.running ? (
+        <span className="text-accent">running</span>
+      ) : (
+        status.exit !== null && (
+          <span
+            title="Exit code of the last command"
+            className={`tabular-nums ${failed ? 'text-danger' : 'text-fg-faint'}`}
+          >
+            exit {status.exit}
+          </span>
+        )
+      )}
+    </>
+  );
+}
+
+function Git({ git }: { git: NonNullable<PaneContext['git']> }) {
+  const { changes } = git;
+  const title = [
+    git.detached ? `At commit ${git.name}, on no branch` : `On branch ${git.name}`,
+    ...(changes === null ? ['too many files to count changes quickly'] : []),
+    ...(changes && changes.files > 0 ? [`${String(changes.files)} changed`] : []),
+    ...(changes && changes.ahead > 0 ? [`${String(changes.ahead)} to push`] : []),
+    ...(changes && changes.behind > 0 ? [`${String(changes.behind)} to pull`] : []),
+  ].join(' · ');
+  return (
+    <Part
+      icon={git.detached ? <GitCommitHorizontal size={11} /> : <GitBranch size={11} />}
+      title={title}
+      shrink
+    >
+      <span className="truncate">{git.name}</span>
+      {changes !== null && changes.files > 0 && (
+        <span className="text-warn tabular-nums">±{changes.files}</span>
+      )}
+      {changes !== null && changes.ahead > 0 && (
+        <span className="flex items-center tabular-nums">
+          <ArrowUp size={10} aria-hidden />
+          {changes.ahead}
+        </span>
+      )}
+      {changes !== null && changes.behind > 0 && (
+        <span className="flex items-center tabular-nums">
+          <ArrowDown size={10} aria-hidden />
+          {changes.behind}
+        </span>
+      )}
+    </Part>
+  );
+}
+
+function Part(props: { icon?: ReactNode; title: string; shrink?: boolean; children: ReactNode }) {
+  return (
+    <span
+      title={props.title}
+      className={`flex items-center gap-1.5 ${props.shrink === true ? 'min-w-0' : 'shrink-0'}`}
+    >
+      {props.icon !== undefined && (
+        <span aria-hidden className="shrink-0 text-fg-faint">
+          {props.icon}
+        </span>
+      )}
+      {props.children}
+    </span>
+  );
+}
+
+const lastPart = (path: string) =>
+  path
+    .split(/[\\/]/)
+    .filter((p) => p !== '')
+    .at(-1) ?? path;
+
+/** Git and Node facts, read again at each prompt and when the window comes back to front. */
+function useContext(
+  paneId: string,
+  cwd: string | null,
+  prompts: number,
+  remote: boolean,
+): PaneContext {
+  const [found, setFound] = useState<{ cwd: string; context: PaneContext } | null>(null);
+  useEffect(() => {
+    if (remote || cwd === null) return;
+    let stale = false;
+    const read = () => {
+      const pane = openSessions.get(paneId)?.ptyPane;
+      if (pane === undefined) return;
+      paneContext(pane)
+        .then((context) => {
+          if (!stale) setFound({ cwd, context });
+        })
+        .catch(() => undefined); // the pane just closed
+    };
+    const timer = setTimeout(read, SETTLE_MS);
+    window.addEventListener('focus', read);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+      window.removeEventListener('focus', read);
+    };
+  }, [paneId, cwd, prompts, remote]);
+  // Never the old folder's branch next to the new folder's name.
+  return !remote && found?.cwd === cwd ? found.context : EMPTY;
+}

@@ -17,6 +17,7 @@ anyhow.workspace = true
 fontdb.workspace = true
 lumen-blocks = { path = "../crates/blocks" }
 lumen-complete = { path = "../crates/complete" }
+lumen-git = { path = "../crates/git" }
 lumen-pty = { path = "../crates/pty" }
 lumen-shell-integration = { path = "../crates/shell-integration" }
 lumen-storage = { path = "../crates/storage" }

@@ -90,6 +90,8 @@ pub struct Settings {
     pub shell_integration: bool,
     /// Most saved command output kept in the history, in MB; the oldest commands go first.
     pub history_mb: u32,
+    /// Show the folder, git branch and last exit code under each pane.
+    pub context_bar: bool,
     /// Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
     /// key from every other app.
     pub quake_hotkey: QuakeHotkey,
@@ -128,6 +130,7 @@ impl Default for Settings {
             restore_session: true,
             shell_integration: true,
             history_mb: 25,
+            context_bar: true,
             quake_hotkey: QuakeHotkey::Off,
         }
     }

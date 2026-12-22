@@ -4,7 +4,9 @@
 //! by the `export_bindings` test. Bump [`IPC_SCHEMA`] on any breaking change.
 //!
 //! Schema 3: pane output messages are framed (see [`pty::frame`]) and carry shell events.
+//! Schema 4: the palette, pane context and the other Phase 3 commands.
 
+pub mod context;
 pub mod fonts;
 pub mod history;
 pub mod lifecycle;
@@ -21,7 +23,7 @@ use specta::Type;
 use tauri_specta::{Builder, collect_commands, collect_events};
 
 /// Version of the IPC contract. The UI refuses to run against a different version.
-pub const IPC_SCHEMA: u32 = 3;
+pub const IPC_SCHEMA: u32 = 4;
 
 /// Path of the generated TypeScript bindings, relative to `src-tauri/`.
 pub const BINDINGS_PATH: &str = "../ui/src/ipc/bindings.ts";
@@ -109,6 +111,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             history::history_search,
             history::block_output,
             palette::palette_rank,
+            context::pane_context,
         ])
         .events(collect_events![
             pty::PtyExited,
