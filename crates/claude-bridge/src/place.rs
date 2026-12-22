@@ -23,7 +23,12 @@ fn linked(root: &Path, file: &Path) -> Option<PathBuf> {
     let text = fs::read_to_string(file).ok()?;
     let git = root.join(text.strip_prefix("gitdir:")?.trim());
     let common = git.join(fs::read_to_string(git.join("commondir")).ok()?.trim());
-    let common = common.canonicalize().unwrap_or_else(|_| tidy(&common));
+    // On Windows the real path would start with `\\?\`, which matches nothing else.
+    let common = if cfg!(windows) {
+        tidy(&common)
+    } else {
+        common.canonicalize().unwrap_or_else(|_| tidy(&common))
+    };
     (common.file_name()? == ".git").then(|| common.parent().map(Path::to_owned))?
 }
 

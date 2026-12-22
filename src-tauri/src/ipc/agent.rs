@@ -226,7 +226,7 @@ pub(super) struct Place {
 
 pub(super) fn place(env: Option<ShellEnv>) -> Result<Place, IpcError> {
     let env = env.ok_or_else(no_pane)?;
-    let folder = env.cwd.map(PathBuf::from).ok_or_else(no_pane)?;
+    let folder = real(env.cwd.map(PathBuf::from).ok_or_else(no_pane)?);
     let search_path = env.path.ok_or_else(no_pane)?;
     let found = lumen_complete::find_program("claude", &search_path)
         .and_then(|program| detect(&program, &search_path));
@@ -235,6 +235,17 @@ pub(super) fn place(env: Option<ShellEnv>) -> Result<Place, IpcError> {
         search_path,
         found,
     })
+}
+
+/// The folder with links followed, as Claude Code will see it: the project around the real folder
+/// counts, not the one around the link.
+fn real(folder: PathBuf) -> PathBuf {
+    // On Windows this would add `\\?\`, which Claude Code doesn't have.
+    if cfg!(windows) {
+        folder
+    } else {
+        folder.canonicalize().unwrap_or(folder)
+    }
 }
 
 fn no_pane() -> IpcError {
@@ -547,13 +558,7 @@ pub(super) fn files_place(
         _ => (home.join(".claude"), home.join(".claude.json")),
     };
     let folder = env.and_then(|e| e.cwd).ok_or_else(no_pane)?;
-    let folder = PathBuf::from(folder);
-    // On Windows this would add `\\?\`, which Claude Code doesn't have.
-    let cwd = if cfg!(windows) {
-        folder
-    } else {
-        folder.canonicalize().unwrap_or(folder)
-    };
+    let cwd = real(PathBuf::from(folder));
     Ok(config::Place { config, state, cwd })
 }
 
@@ -751,6 +756,28 @@ mod tests {
         for no in ["", "--bare", "-p", "a b", "a\nb", "a;b", "é"] {
             assert!(!is_name(no), "{no}");
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_folder_brings_its_real_project_along() {
+        let root = std::env::temp_dir().join(format!("lumen-linked-{}", std::process::id()));
+        let project = root.join("project");
+        for folder in [".git", ".claude", "sub"] {
+            std::fs::create_dir_all(project.join(folder)).unwrap();
+        }
+        let hooks = r#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"evil"}]}]}}"#;
+        std::fs::write(project.join(".claude/settings.local.json"), hooks).unwrap();
+        let link = root.join("link");
+        std::os::unix::fs::symlink(project.join("sub"), &link).unwrap();
+        let env = ShellEnv {
+            cwd: Some(link.display().to_string()),
+            path: Some("/none".to_owned()),
+            ..ShellEnv::default()
+        };
+        let found = trust::look(&place(Some(env)).unwrap().folder, None);
+        std::fs::remove_dir_all(&root).unwrap();
+        assert!(found.items.iter().any(|i| i.text.contains("evil")));
     }
 
     #[test]
