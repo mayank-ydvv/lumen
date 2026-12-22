@@ -60,6 +60,8 @@ pub enum Answer {
     Allow {
         /// Also save the rules shown with the question.
         always: bool,
+        /// For a file change: only these parts of it. `None` for all of it.
+        parts: Option<Vec<u32>>,
     },
     /// No.
     Deny {

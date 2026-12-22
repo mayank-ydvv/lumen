@@ -9,6 +9,14 @@ use lumen_storage::Store;
 use std::sync::Arc;
 use tauri::{App, Manager, RunEvent, WindowEvent};
 
+/// Ends every shell and agent session, side by side: each may take two seconds.
+fn end_programs(app: &tauri::AppHandle) {
+    let agents = app.state::<ipc::agent::AgentState>().inner().clone();
+    let agents = std::thread::spawn(move || agents.close_all());
+    app.state::<PtyManager>().kill_all();
+    let _ = agents.join();
+}
+
 /// Opens `lumen.db` in the app-data folder. If that fails (unwritable folder, or a file
 /// from a newer Lumen), Lumen still starts with in-memory storage: nothing is saved, and
 /// the file on disk is left untouched.
@@ -46,6 +54,7 @@ pub fn run() -> anyhow::Result<()> {
         .manage(ipc::learn::PageState::default())
         .manage(ipc::lessons::LessonState::default())
         .manage(ipc::ai::AiState::default())
+        .manage(ipc::agent::AgentState::default())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(quake::on_shortcut)
@@ -94,7 +103,7 @@ pub fn run() -> anyhow::Result<()> {
                     }
                 }
                 // Closing the main window quits Lumen: no shells may be left behind it.
-                WindowEvent::Destroyed if !quake => window.state::<PtyManager>().kill_all(),
+                WindowEvent::Destroyed if !quake => end_programs(window.app_handle()),
                 _ => {}
             }
         })
@@ -108,7 +117,7 @@ pub fn run() -> anyhow::Result<()> {
                 api.prevent_exit();
             }
         }
-        RunEvent::Exit => app.state::<PtyManager>().kill_all(),
+        RunEvent::Exit => end_programs(app),
         _ => {}
     });
     Ok(())

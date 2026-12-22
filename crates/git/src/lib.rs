@@ -9,5 +9,5 @@ mod checkpoint;
 mod status;
 
 pub use branches::branches;
-pub use checkpoint::{Checkpoint, CheckpointError, Checkpoints, FileChange};
+pub use checkpoint::{Checkpoint, CheckpointError, Checkpoints, FileChange, fingerprint, sweep};
 pub use status::{Changes, Head, StatusReader};

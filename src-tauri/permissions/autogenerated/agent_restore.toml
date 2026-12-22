@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-agent-restore"
+description = "Enables the agent_restore command without any pre-configured scope."
+commands.allow = ["agent_restore"]
+
+[[permission]]
+identifier = "deny-agent-restore"
+description = "Denies the agent_restore command without any pre-configured scope."
+commands.deny = ["agent_restore"]

@@ -355,6 +355,10 @@ pub async fn settings_set(
     if !ai && let Some(state) = app.try_state::<super::ai::AiState>() {
         state.stop_all();
     }
+    if !ai && let Some(state) = app.try_state::<super::agent::AgentState>() {
+        let state = state.inner().clone();
+        std::thread::spawn(move || state.close_all());
+    }
     if let Some(writer) = app.try_state::<HistoryWriter>() {
         writer.set_max_output(history);
     }

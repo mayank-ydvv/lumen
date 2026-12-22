@@ -1,0 +1,659 @@
+//! The Agent panel's side of the core: runs Claude Code in a pane's folder.
+//!
+//! The UI never names a program, a folder or an argument. It names a pane, and the core takes
+//! the folder and `PATH` from there. Nothing starts while AI is off, in a pane without Lumen's
+//! hooks (SSH panes too), or in a project whose own settings the person hasn't decided about.
+
+use super::IpcError;
+use super::learn::blocking;
+use super::settings::stored_settings;
+use lumen_claude_bridge::trust::{self, TrustItem};
+use lumen_claude_bridge::{
+    AgentEvent, Agents, Answer, BridgeError, Change, Claude, Detected, Host, Mode, Resume,
+    SessionId, Start, detect,
+};
+use lumen_git::{CheckpointError, Checkpoints, FileChange};
+use lumen_pty::{PaneId, PtyManager, ShellEnv};
+use lumen_storage::Store;
+use serde::{Deserialize, Serialize};
+use specta::Type;
+use std::collections::{BTreeMap, HashMap};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+use tauri::{Manager as _, State};
+use tauri_specta::Event as _;
+
+/// Where the answers to the trust question are kept: folder → fingerprint.
+const TRUST_KEY: &str = "agent.trust";
+/// Longest message to the agent, in bytes.
+const MAX_MESSAGE: usize = 1024 * 1024;
+/// How long the first look at a project and each undo point may take.
+const FIRST_LOOK: Duration = Duration::from_secs(10);
+const UNDO_POINT: Duration = Duration::from_secs(5);
+
+/// The running sessions.
+#[derive(Debug, Clone, Default)]
+pub struct AgentState {
+    agents: Agents,
+    open: Arc<Mutex<HashMap<SessionId, Arc<Open>>>>,
+}
+
+/// What the app adds to a session.
+#[derive(Debug)]
+struct Open {
+    /// The agent's id for the conversation, known once it runs.
+    conversation: Mutex<String>,
+    /// Or why there are none.
+    points: Mutex<Result<Checkpoints, String>>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl AgentState {
+    /// Ends all sessions and waits for up to two seconds. For quitting.
+    pub fn close_all(&self) {
+        self.agents.close_all();
+        lock(&self.open).clear();
+    }
+
+    fn open(&self, id: SessionId) -> Result<Arc<Open>, IpcError> {
+        lock(&self.open)
+            .get(&id)
+            .cloned()
+            .ok_or_else(|| BridgeError::Ended.into())
+    }
+}
+
+/// Something happened in a session.
+#[derive(Debug, Clone, Serialize, Type, tauri_specta::Event)]
+pub struct AgentUpdate {
+    /// The session.
+    pub session: SessionId,
+    /// What happened.
+    pub event: AgentEvent,
+}
+
+struct AppHost {
+    app: tauri::AppHandle,
+    session: SessionId,
+    open: Arc<Open>,
+}
+
+impl AppHost {
+    fn emit(&self, event: AgentEvent) {
+        let update = AgentUpdate {
+            session: self.session,
+            event,
+        };
+        // Fails only while the app quits.
+        let _ = update.emit(&self.app);
+    }
+}
+
+impl Host for AppHost {
+    fn event(&self, event: AgentEvent) {
+        if let AgentEvent::Ready { conversation, .. } = &event {
+            lock(&self.open.conversation).clone_from(conversation);
+        }
+        self.emit(event);
+    }
+
+    fn before(&self, change: Change) {
+        let mut points = lock(&self.open.points);
+        // Why there are none was said when the session started.
+        let Ok(points) = &mut *points else { return };
+        let conversation = lock(&self.open.conversation).clone();
+        let file = change.file.as_deref();
+        let made = match file {
+            Some(file) if !points.covers(file) => Err(if points.whole_project() {
+                "Lumen can’t undo this one: Git ignores the file, or it is outside the project."
+                    .to_owned()
+            } else {
+                "Lumen can’t undo this one: the file is outside the project.".to_owned()
+            }),
+            None if !points.whole_project() => {
+                Err("Lumen can’t undo what a command changes outside a Git project.".to_owned())
+            }
+            _ => points
+                .save(
+                    &conversation,
+                    &change.title,
+                    file,
+                    Instant::now() + UNDO_POINT,
+                )
+                .map_err(|error| format!("No undo point: {error}.")),
+        };
+        let (point, problem) = match made {
+            Ok(point) => (Some(point), None),
+            Err(problem) => (None, Some(problem)),
+        };
+        self.emit(AgentEvent::Undo {
+            tool: change.tool_use,
+            point,
+            problem,
+        });
+    }
+}
+
+impl From<BridgeError> for IpcError {
+    fn from(error: BridgeError) -> Self {
+        let code = match error {
+            BridgeError::Start(..) => "agent_start",
+            BridgeError::TooMany(_) => "agent_many",
+            BridgeError::Ended => "agent_ended",
+            BridgeError::NoQuestion => "agent_question",
+        };
+        bad(code, &sentence(&error.to_string()))
+    }
+}
+
+impl From<CheckpointError> for IpcError {
+    fn from(error: CheckpointError) -> Self {
+        bad("agent_undo", &sentence(&error.to_string()))
+    }
+}
+
+/// `the session has ended` → `The session has ended.`
+fn sentence(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map_or_else(String::new, |first| {
+        let end = if text.ends_with('.') { "" } else { "." };
+        format!("{}{}{end}", first.to_uppercase(), chars.as_str())
+    })
+}
+
+fn bad(code: &str, message: &str) -> IpcError {
+    IpcError {
+        code: code.to_owned(),
+        message: message.to_owned(),
+    }
+}
+
+/// Whether a session can start in a pane's folder, and what to decide first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentCheck {
+    /// The folder it would work in.
+    pub folder: String,
+    /// The installed version; `None` if Claude Code isn't installed.
+    pub version: Option<String>,
+    /// Whether the panel can talk to that version. If not, it still runs in a plain tab.
+    pub supported: bool,
+    /// What the project brings along that the person hasn't decided about.
+    pub undecided: Vec<TrustItem>,
+    /// Names exactly what is listed, for `agent_start`.
+    pub fingerprint: String,
+}
+
+/// The person's decision about a project's own settings.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum AgentTrust {
+    /// There was nothing (new) to decide.
+    Known,
+    /// Use the settings that were listed, now and later.
+    Trust {
+        /// From [`AgentCheck`], so that nothing slips in between.
+        fingerprint: String,
+    },
+    /// Start without them, this time.
+    Without,
+}
+
+/// An earlier conversation to go on with.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
+pub struct AgentResume {
+    /// Its id.
+    pub conversation: String,
+    /// Go on in a copy.
+    pub fork: bool,
+}
+
+/// A pane's folder, its `PATH` and the Claude Code found there.
+struct Place {
+    folder: PathBuf,
+    search_path: String,
+    found: Option<Detected>,
+}
+
+fn place(env: Option<ShellEnv>) -> Result<Place, IpcError> {
+    let env = env.ok_or_else(no_pane)?;
+    let folder = env.cwd.map(PathBuf::from).ok_or_else(no_pane)?;
+    let search_path = env.path.ok_or_else(no_pane)?;
+    let found = lumen_complete::find_program("claude", &search_path)
+        .and_then(|program| detect(&program, &search_path));
+    Ok(Place {
+        folder,
+        search_path,
+        found,
+    })
+}
+
+fn no_pane() -> IpcError {
+    bad(
+        "agent_pane",
+        "This needs a local pane with Lumen’s shell integration. It doesn’t work in SSH panes.",
+    )
+}
+
+/// What `folder` brings along, and whether the person trusted exactly that before.
+fn look(
+    app: &tauri::AppHandle,
+    store: &Store,
+    folder: &std::path::Path,
+) -> Result<(Vec<TrustItem>, String, bool), IpcError> {
+    let home = app.path().home_dir().ok();
+    let found = trust::look(folder, home.as_deref());
+    let fingerprint = lumen_git::fingerprint(&found.bytes)?;
+    let known: BTreeMap<String, String> = store.get(TRUST_KEY).ok().flatten().unwrap_or_default();
+    let trusted = known.get(&*folder.to_string_lossy()) == Some(&fingerprint);
+    Ok((found.items, fingerprint, trusted))
+}
+
+/// Says whether a session can start in a pane's folder. Starts nothing but `claude --version`.
+///
+/// # Errors
+/// Fails for panes without Lumen's hooks.
+#[tauri::command]
+pub async fn agent_check(
+    app: tauri::AppHandle,
+    manager: State<'_, PtyManager>,
+    store: State<'_, Arc<Store>>,
+    pane: PaneId,
+) -> Result<AgentCheck, IpcError> {
+    let (env, store) = (manager.environment(pane), Arc::clone(&store));
+    blocking(move || {
+        let place = place(env)?;
+        let (items, fingerprint, trusted) = look(&app, &store, &place.folder)?;
+        Ok(AgentCheck {
+            folder: place.folder.display().to_string(),
+            supported: place.found.as_ref().is_some_and(|f| f.supported),
+            version: place.found.map(|f| f.version),
+            undecided: if trusted { Vec::new() } else { items },
+            fingerprint,
+        })
+    })
+    .await?
+}
+
+/// Starts a session in a pane's folder and gives its id. Its events come as [`AgentUpdate`].
+///
+/// # Errors
+/// Fails while AI is off, without a supported Claude Code, and while there is something to
+/// decide about the project (`agent_trust`).
+#[tauri::command]
+#[expect(clippy::too_many_arguments, reason = "one IPC call")]
+pub async fn agent_start(
+    app: tauri::AppHandle,
+    state: State<'_, AgentState>,
+    manager: State<'_, PtyManager>,
+    store: State<'_, Arc<Store>>,
+    pane: PaneId,
+    trust: AgentTrust,
+    mode: Mode,
+    model: Option<String>,
+    resume: Option<AgentResume>,
+) -> Result<SessionId, IpcError> {
+    let (env, store) = (manager.environment(pane), Arc::clone(&store));
+    let state = state.inner().clone();
+    blocking(move || {
+        if !stored_settings(&store).ai {
+            return Err(bad("ai_off", "AI help is switched off."));
+        }
+        if !model.as_deref().is_none_or(is_name)
+            || !resume.as_ref().is_none_or(|r| is_name(&r.conversation))
+        {
+            return Err(bad("agent_start", "That isn’t a model or conversation."));
+        }
+        let place = place(env)?;
+        let found = place.found.filter(|f| f.supported).ok_or_else(|| {
+            bad(
+                "agent_missing",
+                "Claude Code isn’t installed here, or this version isn’t supported.",
+            )
+        })?;
+        let trusted = decide(&app, &store, &place.folder, &trust)?;
+        let start = Start {
+            program: found.program,
+            cwd: place.folder.clone(),
+            search_path: place.search_path,
+            trusted,
+            mode,
+            model,
+            resume: resume.map(|r| Resume {
+                conversation: r.conversation,
+                fork: r.fork,
+            }),
+        };
+        start_session(&app, &state, &start)
+    })
+    .await?
+}
+
+/// Applies the decision about the project's own settings: whether to use them.
+fn decide(
+    app: &tauri::AppHandle,
+    store: &Store,
+    folder: &std::path::Path,
+    trust: &AgentTrust,
+) -> Result<bool, IpcError> {
+    let (items, fingerprint, trusted) = look(app, store, folder)?;
+    match trust {
+        AgentTrust::Without => Ok(false),
+        AgentTrust::Known if trusted || items.is_empty() => Ok(true),
+        AgentTrust::Trust { fingerprint: shown } if *shown == fingerprint => {
+            let mut known: BTreeMap<String, String> =
+                store.get(TRUST_KEY).ok().flatten().unwrap_or_default();
+            known.insert(folder.to_string_lossy().into_owned(), fingerprint);
+            store
+                .put(TRUST_KEY, &known)
+                .map_err(|e| bad("storage", &e.to_string()))?;
+            Ok(true)
+        }
+        _ => Err(bad(
+            "agent_trust",
+            "The project’s settings changed. Look at them again.",
+        )),
+    }
+}
+
+fn start_session(
+    app: &tauri::AppHandle,
+    state: &AgentState,
+    start: &Start,
+) -> Result<SessionId, IpcError> {
+    let undo = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| bad("agent_start", &e.to_string()))?
+        .join("undo");
+    std::fs::create_dir_all(&undo).map_err(|e| bad("agent_start", &e.to_string()))?;
+    let private = undo.join(lumen_git::fingerprint(
+        start.cwd.as_os_str().as_encoded_bytes(),
+    )?);
+    let points = Checkpoints::open(&start.cwd, &private).map_err(|e| e.to_string());
+    let open = Arc::new(Open {
+        conversation: Mutex::default(),
+        points: Mutex::new(points),
+    });
+    let host = |session| AppHost {
+        app: app.clone(),
+        session,
+        open: Arc::clone(&open),
+    };
+    let adapter = Box::new(Claude::new(&start.cwd, start.mode));
+    let id = state.agents.start(start, adapter, host)?;
+    lock(&state.open).insert(id, Arc::clone(&open));
+    let host = host(id);
+    std::thread::spawn(move || {
+        let problem = {
+            let mut points = lock(&host.open.points);
+            if let Ok(ready) = &mut *points
+                && let Err(error) = ready.prepare(Instant::now() + FIRST_LOOK)
+            {
+                *points = Err(error.to_string());
+            }
+            points.as_ref().err().cloned()
+        };
+        if let Some(problem) = problem {
+            host.emit(AgentEvent::Undo {
+                tool: String::new(),
+                point: None,
+                problem: Some(format!("Undo is off: {problem}.")),
+            });
+        }
+        lumen_git::sweep(&undo);
+    });
+    Ok(id)
+}
+
+/// Models and conversation ids end up in arguments and reference names.
+fn is_name(text: &str) -> bool {
+    (1..=80).contains(&text.len())
+        && !text.starts_with('-')
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-._[]:/@".contains(&b))
+}
+
+/// Sends a message.
+///
+/// # Errors
+/// Fails if the session has ended, the message is too long, or AI was switched off.
+#[tauri::command]
+pub async fn agent_send(
+    state: State<'_, AgentState>,
+    store: State<'_, Arc<Store>>,
+    session: SessionId,
+    text: String,
+) -> Result<(), IpcError> {
+    if text.len() > MAX_MESSAGE {
+        return Err(bad("agent_send", "That message is too long."));
+    }
+    let store = Arc::clone(&store);
+    if !blocking(move || stored_settings(&store).ai).await? {
+        return Err(bad("ai_off", "AI help is switched off."));
+    }
+    Ok(state.agents.send(session, &text)?)
+}
+
+/// Answers a question of the agent.
+///
+/// # Errors
+/// Fails if the question isn't open any more or the answer doesn't fit it.
+#[tauri::command]
+pub async fn agent_answer(
+    state: State<'_, AgentState>,
+    session: SessionId,
+    ask: String,
+    answer: Answer,
+) -> Result<(), IpcError> {
+    Ok(state.agents.answer(session, &ask, &answer)?)
+}
+
+/// Stops the current work. The session goes on.
+///
+/// # Errors
+/// Fails if the session has ended.
+#[tauri::command]
+pub async fn agent_stop(state: State<'_, AgentState>, session: SessionId) -> Result<(), IpcError> {
+    Ok(state.agents.stop(session)?)
+}
+
+/// Changes how much a session asks.
+///
+/// # Errors
+/// Fails if the session has ended.
+#[tauri::command]
+pub async fn agent_set_mode(
+    state: State<'_, AgentState>,
+    session: SessionId,
+    mode: Mode,
+) -> Result<(), IpcError> {
+    Ok(state.agents.set_mode(session, mode)?)
+}
+
+/// Changes the model of a session.
+///
+/// # Errors
+/// Fails if the session has ended or the name can't be one.
+#[tauri::command]
+pub async fn agent_set_model(
+    state: State<'_, AgentState>,
+    session: SessionId,
+    model: String,
+) -> Result<(), IpcError> {
+    if !is_name(&model) {
+        return Err(bad("agent_start", "That isn’t a model."));
+    }
+    Ok(state.agents.set_model(session, &model)?)
+}
+
+/// Ends a session.
+///
+/// # Errors
+/// Never fails; the signature is what IPC needs.
+#[tauri::command]
+pub async fn agent_close(state: State<'_, AgentState>, session: SessionId) -> Result<(), IpcError> {
+    state.agents.close(session);
+    lock(&state.open).remove(&session);
+    Ok(())
+}
+
+/// The whole output of a tool use, for "Show all"; `None` if it isn't kept any more.
+///
+/// # Errors
+/// Fails if the session has ended.
+#[tauri::command]
+pub async fn agent_output(
+    state: State<'_, AgentState>,
+    session: SessionId,
+    tool: String,
+) -> Result<Option<String>, IpcError> {
+    Ok(state.agents.output(session, &tool)?)
+}
+
+/// An undo point.
+#[derive(Debug, Clone, PartialEq, Serialize, Type)]
+pub struct AgentPoint {
+    /// Its number.
+    pub number: u32,
+    /// What was about to happen.
+    pub title: String,
+    /// When, in milliseconds since 1970.
+    pub at: f64,
+}
+
+/// What going back would do to a file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct AgentFileChange {
+    /// The file, from the top of the project.
+    pub path: String,
+    /// What happens to it.
+    pub change: AgentChange,
+}
+
+/// See [`FileChange`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum AgentChange {
+    /// Its earlier contents come back.
+    Reverted,
+    /// It comes back.
+    Returned,
+    /// It is removed.
+    Removed,
+}
+
+/// Runs `job` with a session's undo points on a thread of its own.
+async fn with_points<T: Send + 'static>(
+    state: &AgentState,
+    session: SessionId,
+    job: impl FnOnce(&mut Checkpoints, &str) -> Result<T, CheckpointError> + Send + 'static,
+) -> Result<T, IpcError> {
+    let open = state.open(session)?;
+    blocking(move || {
+        let mut points = lock(&open.points);
+        let conversation = lock(&open.conversation).clone();
+        match &mut *points {
+            Ok(points) => Ok(job(points, &conversation)?),
+            Err(problem) => Err(bad("agent_undo", &sentence(problem))),
+        }
+    })
+    .await?
+}
+
+/// The undo points of a session's conversation, oldest first.
+///
+/// # Errors
+/// Fails if the session has ended or the points can't be read.
+#[tauri::command]
+#[expect(clippy::cast_precision_loss, reason = "times fit")]
+pub async fn agent_points(
+    state: State<'_, AgentState>,
+    session: SessionId,
+) -> Result<Vec<AgentPoint>, IpcError> {
+    let points = with_points(&state, session, |points, id| points.list(id)).await?;
+    Ok(points
+        .into_iter()
+        .map(|p| AgentPoint {
+            number: p.number,
+            title: p.title,
+            at: p.at as f64 * 1000.0,
+        })
+        .collect())
+}
+
+/// What going back to an undo point would change. Changes nothing.
+///
+/// # Errors
+/// Fails if the point is gone.
+#[tauri::command]
+pub async fn agent_compare(
+    state: State<'_, AgentState>,
+    session: SessionId,
+    point: u32,
+) -> Result<Vec<AgentFileChange>, IpcError> {
+    let changes = with_points(&state, session, move |points, id| {
+        points.compare(id, point, Instant::now() + FIRST_LOOK)
+    })
+    .await?;
+    Ok(changes
+        .into_iter()
+        .map(|(path, change)| AgentFileChange {
+            path: path.display().to_string(),
+            change: match change {
+                FileChange::Reverted => AgentChange::Reverted,
+                FileChange::Returned => AgentChange::Returned,
+                FileChange::Removed => AgentChange::Removed,
+            },
+        })
+        .collect())
+}
+
+/// Goes back to an undo point and gives the number of the one made just before.
+///
+/// # Errors
+/// Fails if the point is gone or a file can't be written.
+#[tauri::command]
+pub async fn agent_restore(
+    state: State<'_, AgentState>,
+    session: SessionId,
+    point: u32,
+) -> Result<u32, IpcError> {
+    with_points(&state, session, move |points, id| {
+        points.restore(id, point, Instant::now() + FIRST_LOOK)
+    })
+    .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_cannot_be_options_or_paths_out() {
+        for ok in [
+            "opus",
+            "claude-opus-5-6",
+            "sonnet[1m]",
+            "us.anthropic.claude:0",
+            "3c9b9499-1744-4810-bbba-7a94ab5dca4c",
+        ] {
+            assert!(is_name(ok), "{ok}");
+        }
+        for no in ["", "--bare", "-p", "a b", "a\nb", "a;b", "é"] {
+            assert!(!is_name(no), "{no}");
+        }
+    }
+
+    #[test]
+    fn errors_read_as_sentences() {
+        let error = IpcError::from(BridgeError::Ended);
+        assert_eq!(error.code, "agent_ended");
+        assert_eq!(error.message, "The session has ended.");
+    }
+}

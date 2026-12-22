@@ -74,6 +74,7 @@ fn world(name: &str, script: impl Fn(&Path) -> Value) -> Option<World> {
     let mut api = Command::new(node)
         .arg(server)
         .arg(root.join("script.json"))
+        .arg(root.join("log.jsonl"))
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
@@ -165,7 +166,14 @@ fn edits_ask_first_and_the_undo_point_comes_before_the_change() {
     };
     assert_eq!(fs::read_to_string(&file).unwrap(), "one\n");
     agents
-        .answer(id, &ask.id, &Answer::Allow { always: false })
+        .answer(
+            id,
+            &ask.id,
+            &Answer::Allow {
+                always: false,
+                parts: None,
+            },
+        )
         .unwrap();
     let done = next_event(&seen, |e| matches!(e, AgentEvent::TurnDone { .. }));
     assert!(
@@ -186,6 +194,55 @@ fn edits_ask_first_and_the_undo_point_comes_before_the_change() {
 }
 
 #[test]
+fn a_change_can_be_accepted_in_part_and_the_agent_hears_what_was_refused() {
+    let lines = |second: &str, eighth: &str| {
+        (1..=10)
+            .map(|n| match n {
+                2 => second.to_owned(),
+                8 => eighth.to_owned(),
+                _ => format!("line {n}"),
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let (old, new) = (lines("line 2", "line 8"), lines("SECOND", "EIGHTH"));
+    let Some(world) = world("parts", |project| {
+        let file = project.join("a.txt");
+        json!([
+            [{ "type": "tool_use", "name": "Read", "input": { "file_path": file } }],
+            [{ "type": "tool_use", "name": "Edit", "input": { "file_path": file, "old_string": old, "new_string": new } }],
+            [{ "type": "text", "text": "Done" }],
+        ])
+    }) else {
+        return;
+    };
+    let file = world.project.join("a.txt");
+    fs::write(&file, &old).unwrap();
+    let agents = Agents::default();
+    let (id, seen) = start(&world, &agents, Mode::Ask);
+    agents.send(id, "Change it").unwrap();
+    let AgentEvent::Ask { ask } = next_event(&seen, |e| matches!(e, AgentEvent::Ask { .. })) else {
+        unreachable!()
+    };
+    let answer = Answer::Allow {
+        always: false,
+        parts: Some(vec![1]),
+    };
+    agents.answer(id, &ask.id, &answer).unwrap();
+    next_event(&seen, |e| matches!(e, AgentEvent::TurnDone { .. }));
+    assert_eq!(
+        fs::read_to_string(&file).unwrap(),
+        lines("line 2", "EIGHTH")
+    );
+    let sent = fs::read_to_string(world.root.join("log.jsonl")).unwrap();
+    let last = sent
+        .lines()
+        .rfind(|l| l.contains("accepted only some"))
+        .unwrap();
+    assert!(last.contains("- line 2\\n+ SECOND"), "{last}");
+}
+
+#[test]
 fn closing_ends_the_command_it_runs_too() {
     // An unusual number, so the search below finds only this command.
     let marker = format!("sleep 31{}", std::process::id());
@@ -203,7 +260,10 @@ fn closing_ends_the_command_it_runs_too() {
     let AgentEvent::Ask { ask } = next_event(&seen, |e| matches!(e, AgentEvent::Ask { .. })) else {
         unreachable!()
     };
-    let answer = Answer::Allow { always: false };
+    let answer = Answer::Allow {
+        always: false,
+        parts: None,
+    };
     agents.answer(id, &ask.id, &answer).unwrap();
     let until = |wanted: bool| {
         (0..100).any(|_| {
@@ -277,7 +337,14 @@ fn any_agent_program_can_be_plugged_in_and_only_four_run() {
     next_event(&seen, |e| *e == AgentEvent::Note { text: long.clone() });
     assert!(
         agents
-            .answer(ids[0], "x", &Answer::Allow { always: false })
+            .answer(
+                ids[0],
+                "x",
+                &Answer::Allow {
+                    always: false,
+                    parts: None
+                }
+            )
             .is_err()
     );
     agents.close(ids[1]);

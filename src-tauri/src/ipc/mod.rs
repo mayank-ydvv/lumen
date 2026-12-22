@@ -7,6 +7,7 @@
 //! Schema 4: the palette, pane context and the other Phase 3 commands.
 //! Schema 5: learn mode.
 
+pub mod agent;
 pub mod ai;
 pub mod complete;
 pub mod context;
@@ -31,7 +32,7 @@ use specta::Type;
 use tauri_specta::{Builder, collect_commands, collect_events};
 
 /// Version of the IPC contract. The UI refuses to run against a different version.
-pub const IPC_SCHEMA: u32 = 5;
+pub const IPC_SCHEMA: u32 = 6;
 
 /// Path of the generated TypeScript bindings, relative to `src-tauri/`.
 pub const BINDINGS_PATH: &str = "../ui/src/ipc/bindings.ts";
@@ -134,6 +135,18 @@ pub fn builder() -> Builder<tauri::Wry> {
             ai::ai_key_status,
             ai::ai_key_set,
             ai::ai_ollama_models,
+            agent::agent_check,
+            agent::agent_start,
+            agent::agent_send,
+            agent::agent_answer,
+            agent::agent_stop,
+            agent::agent_set_mode,
+            agent::agent_set_model,
+            agent::agent_close,
+            agent::agent_output,
+            agent::agent_points,
+            agent::agent_compare,
+            agent::agent_restore,
             complete::complete_line,
             notify::command_ended,
             workflows::workflows_get,
@@ -147,7 +160,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             pty::PtyExited,
             lifecycle::QuitRequested,
             ssh::SshPrompt,
-            lessons::LessonProgress
+            lessons::LessonProgress,
+            agent::AgentUpdate
         ])
         // Sent inside framed channel messages, which specta can't see: exported by hand.
         .typ::<lumen_pty::ShellEvent>()

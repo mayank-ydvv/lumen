@@ -334,6 +334,91 @@ export const commands = {
 	 */
 	aiOllamaModels: (options?: InvokeOptions) => __TAURI_INVOKE<string[]>("ai_ollama_models", undefined, options),
 	/**
+	 * Says whether a session can start in a pane's folder. Starts nothing but `claude --version`.
+	 * 
+	 * # Errors
+	 * Fails for panes without Lumen's hooks.
+	 */
+	agentCheck: (pane: number, options?: InvokeOptions) => __TAURI_INVOKE<AgentCheck_Serialize>("agent_check", { pane }, options),
+	/**
+	 * Starts a session in a pane's folder and gives its id. Its events come as [`AgentUpdate`].
+	 * 
+	 * # Errors
+	 * Fails while AI is off, without a supported Claude Code, and while there is something to
+	 * decide about the project (`agent_trust`).
+	 */
+	agentStart: (pane: number, trust: AgentTrust, mode: Mode, model: string | null, resume: AgentResume | null, options?: InvokeOptions) => __TAURI_INVOKE<number>("agent_start", { pane, trust, mode, model, resume }, options),
+	/**
+	 * Sends a message.
+	 * 
+	 * # Errors
+	 * Fails if the session has ended, the message is too long, or AI was switched off.
+	 */
+	agentSend: (session: number, text: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("agent_send", { session, text }, options),
+	/**
+	 * Answers a question of the agent.
+	 * 
+	 * # Errors
+	 * Fails if the question isn't open any more or the answer doesn't fit it.
+	 */
+	agentAnswer: (session: number, ask: string, answer: Answer_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("agent_answer", { session, ask, answer }, options),
+	/**
+	 * Stops the current work. The session goes on.
+	 * 
+	 * # Errors
+	 * Fails if the session has ended.
+	 */
+	agentStop: (session: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("agent_stop", { session }, options),
+	/**
+	 * Changes how much a session asks.
+	 * 
+	 * # Errors
+	 * Fails if the session has ended.
+	 */
+	agentSetMode: (session: number, mode: Mode, options?: InvokeOptions) => __TAURI_INVOKE<null>("agent_set_mode", { session, mode }, options),
+	/**
+	 * Changes the model of a session.
+	 * 
+	 * # Errors
+	 * Fails if the session has ended or the name can't be one.
+	 */
+	agentSetModel: (session: number, model: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("agent_set_model", { session, model }, options),
+	/**
+	 * Ends a session.
+	 * 
+	 * # Errors
+	 * Never fails; the signature is what IPC needs.
+	 */
+	agentClose: (session: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("agent_close", { session }, options),
+	/**
+	 * The whole output of a tool use, for "Show all"; `None` if it isn't kept any more.
+	 * 
+	 * # Errors
+	 * Fails if the session has ended.
+	 */
+	agentOutput: (session: number, tool: string, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("agent_output", { session, tool }, options),
+	/**
+	 * The undo points of a session's conversation, oldest first.
+	 * 
+	 * # Errors
+	 * Fails if the session has ended or the points can't be read.
+	 */
+	agentPoints: (session: number, options?: InvokeOptions) => __TAURI_INVOKE<AgentPoint[]>("agent_points", { session }, options),
+	/**
+	 * What going back to an undo point would change. Changes nothing.
+	 * 
+	 * # Errors
+	 * Fails if the point is gone.
+	 */
+	agentCompare: (session: number, point: number, options?: InvokeOptions) => __TAURI_INVOKE<AgentFileChange[]>("agent_compare", { session, point }, options),
+	/**
+	 * Goes back to an undo point and gives the number of the one made just before.
+	 * 
+	 * # Errors
+	 * Fails if the point is gone or a file can't be written.
+	 */
+	agentRestore: (session: number, point: number, options?: InvokeOptions) => __TAURI_INVOKE<number>("agent_restore", { session, point }, options),
+	/**
 	 * Suggests what can come after `before` (the text up to the cursor); `asked` when the user
 	 * pressed Tab. Empty for panes without Lumen's hooks (SSH panes too). Reads names only and
 	 * runs nothing; nothing leaves this computer.
@@ -394,6 +479,7 @@ export const commands = {
 
 /** Events */
 export const events = {
+	agentUpdate: makeEvent<AgentUpdate_Serialize, AgentUpdate_Deserialize>("agent-update"),
 	lessonProgress: makeEvent<LessonProgress_Serialize, LessonProgress_Deserialize>("lesson-progress"),
 	ptyExited: makeEvent<PtyExited_Serialize, PtyExited_Deserialize>("pty-exited"),
 	quitRequested: makeEvent<QuitRequested, QuitRequested>("quit-requested"),
@@ -437,6 +523,330 @@ export const tauriEvents = {
 };
 
 /* Types */
+/**  How the agent is signed in. */
+export type Account = 
+/**  With a Claude account. */
+"plan" | 
+/**  With an API key, billed per use. */
+"apiKey" | 
+/**  Through another provider, such as a cloud platform. */
+"other" | 
+/**  Not at all. */
+"signedOut";
+
+/**  See [`FileChange`]. */
+export type AgentChange = 
+/**  Its earlier contents come back. */
+"reverted" | 
+/**  It comes back. */
+"returned" | 
+/**  It is removed. */
+"removed";
+
+/**  Whether a session can start in a pane's folder, and what to decide first. */
+export type AgentCheck = AgentCheck_Serialize | AgentCheck_Deserialize;
+
+/**  Whether a session can start in a pane's folder, and what to decide first. */
+export type AgentCheck_Deserialize = {
+	/**  The folder it would work in. */
+	folder: string,
+	/**  The installed version; `None` if Claude Code isn't installed. */
+	version?: string | null,
+	/**  Whether the panel can talk to that version. If not, it still runs in a plain tab. */
+	supported: boolean,
+	/**  What the project brings along that the person hasn't decided about. */
+	undecided: TrustItem[],
+	/**  Names exactly what is listed, for `agent_start`. */
+	fingerprint: string,
+};
+
+/**  Whether a session can start in a pane's folder, and what to decide first. */
+export type AgentCheck_Serialize = {
+	/**  The folder it would work in. */
+	folder: string,
+	/**  The installed version; `None` if Claude Code isn't installed. */
+	version: string | null,
+	/**  Whether the panel can talk to that version. If not, it still runs in a plain tab. */
+	supported: boolean,
+	/**  What the project brings along that the person hasn't decided about. */
+	undecided: TrustItem[],
+	/**  Names exactly what is listed, for `agent_start`. */
+	fingerprint: string,
+};
+
+/**  One thing that happened in a session. */
+export type AgentEvent = AgentEvent_Serialize | AgentEvent_Deserialize;
+
+/**  One thing that happened in a session. */
+export type AgentEvent_Deserialize = 
+/**  The session runs. Sent again when the model changes. */
+{ type: "ready"; 
+/**  The agent's own id for the conversation, used to resume it. */
+conversation: string; 
+/**  The model that answers. */
+model: string; 
+/**  The agent's version. */
+version: string } | 
+/**  Who pays, and which models can be chosen. */
+{ type: "account"; 
+/**  How the agent is signed in. */
+account: Account; 
+/**  The models offered. */
+models: Model[] } | 
+/**  Text from the agent. `add` is finished and never changes; `tail` replaces the last tail. */
+{ type: "text"; 
+/**  Which piece of text. */
+id: number; 
+/**  Finished blocks to append. */
+add: Block_Deserialize[]; 
+/**  The part still being written. */
+tail: Block_Deserialize[] } | 
+/**  The agent thinks. Its thoughts are not shown. */
+{ type: "thinking" } | 
+/**  The agent uses a tool. */
+{ type: "tool"; 
+/**  Names this use in later events. */
+id: string; 
+/**  The use that started the helper agent this one belongs to. */
+parent?: string | null; 
+/**  What to show. */
+card: ToolCard; 
+/**  What it would change in a file, seen from before. */
+diff?: FileDiff | null } | 
+/**  A tool finished. */
+{ type: "toolDone"; 
+/**  The use. */
+id: string; 
+/**  Whether it worked. */
+ok: boolean; 
+/**  The start of its output. */
+output: string; 
+/**  There is more: ask the core for it. */
+cut: boolean } | 
+/**  The agent waits for an answer from the person. */
+{ type: "ask"; 
+/**  The question. */
+ask: Ask_Deserialize } | 
+/**  A question no longer needs an answer. */
+{ type: "askGone"; 
+/**  The question. */
+id: string } | 
+/**  Lumen allowed a file edit, because the person chose "Accept edits" for this session. */
+{ type: "accepted"; 
+/**  The tool use. */
+id: string } | 
+/**  Whether the change can be undone. */
+{ type: "undo"; 
+/**  The tool use about to change something; empty if it is about the whole session. */
+tool: string; 
+/**  The undo point made for it. */
+point?: number | null; 
+/**  Why there is none. */
+problem?: string | null } | 
+/**  The whole to-do list. */
+{ type: "todos"; 
+/**  In the order they were made. */
+todos: Todo[] } | 
+/**  How full the conversation is. */
+{ type: "context"; 
+/**  Tokens in the conversation now. */
+used: number; 
+/**  Tokens that fit. */
+max: number } | 
+/**  The agent stopped working and waits for the next message. */
+{ type: "turnDone"; 
+/**  How it ended. */
+outcome: Outcome; 
+/**  What went wrong, in the agent's words. */
+message?: string | null; 
+/**  Tokens used by this session, with those read from the cache. */
+tokens: number; 
+/**  An estimate at API prices, by the agent. Not a bill. */
+cost: number | null } | 
+/**  A request failed and is tried again. */
+{ type: "retry"; 
+/**  Which try comes next. */
+attempt: number; 
+/**  The most tries. */
+max: number; 
+/**  Whether the sign-in was refused. */
+signIn: boolean } | 
+/**  Something worth a line. */
+{ type: "note"; 
+/**  The line. */
+text: string } | 
+/**  Something this version of Lumen doesn't know. */
+{ type: "unknown"; 
+/**  What the agent calls it. */
+kind: string } | 
+/**  The program ended. */
+{ type: "ended"; 
+/**  The last thing it said, if it ended by itself with an error. */
+error?: string | null };
+
+/**  One thing that happened in a session. */
+export type AgentEvent_Serialize = 
+/**  The session runs. Sent again when the model changes. */
+{ type: "ready"; 
+/**  The agent's own id for the conversation, used to resume it. */
+conversation: string; 
+/**  The model that answers. */
+model: string; 
+/**  The agent's version. */
+version: string } | 
+/**  Who pays, and which models can be chosen. */
+{ type: "account"; 
+/**  How the agent is signed in. */
+account: Account; 
+/**  The models offered. */
+models: Model[] } | 
+/**  Text from the agent. `add` is finished and never changes; `tail` replaces the last tail. */
+{ type: "text"; 
+/**  Which piece of text. */
+id: number; 
+/**  Finished blocks to append. */
+add: Block_Serialize[]; 
+/**  The part still being written. */
+tail: Block_Serialize[] } | 
+/**  The agent thinks. Its thoughts are not shown. */
+{ type: "thinking" } | 
+/**  The agent uses a tool. */
+{ type: "tool"; 
+/**  Names this use in later events. */
+id: string; 
+/**  The use that started the helper agent this one belongs to. */
+parent: string | null; 
+/**  What to show. */
+card: ToolCard; 
+/**  What it would change in a file, seen from before. */
+diff: FileDiff | null } | 
+/**  A tool finished. */
+{ type: "toolDone"; 
+/**  The use. */
+id: string; 
+/**  Whether it worked. */
+ok: boolean; 
+/**  The start of its output. */
+output: string; 
+/**  There is more: ask the core for it. */
+cut: boolean } | 
+/**  The agent waits for an answer from the person. */
+{ type: "ask"; 
+/**  The question. */
+ask: Ask_Serialize } | 
+/**  A question no longer needs an answer. */
+{ type: "askGone"; 
+/**  The question. */
+id: string } | 
+/**  Lumen allowed a file edit, because the person chose "Accept edits" for this session. */
+{ type: "accepted"; 
+/**  The tool use. */
+id: string } | 
+/**  Whether the change can be undone. */
+{ type: "undo"; 
+/**  The tool use about to change something; empty if it is about the whole session. */
+tool: string; 
+/**  The undo point made for it. */
+point: number | null; 
+/**  Why there is none. */
+problem: string | null } | 
+/**  The whole to-do list. */
+{ type: "todos"; 
+/**  In the order they were made. */
+todos: Todo[] } | 
+/**  How full the conversation is. */
+{ type: "context"; 
+/**  Tokens in the conversation now. */
+used: number; 
+/**  Tokens that fit. */
+max: number } | 
+/**  The agent stopped working and waits for the next message. */
+{ type: "turnDone"; 
+/**  How it ended. */
+outcome: Outcome; 
+/**  What went wrong, in the agent's words. */
+message: string | null; 
+/**  Tokens used by this session, with those read from the cache. */
+tokens: number; 
+/**  An estimate at API prices, by the agent. Not a bill. */
+cost: number | null } | 
+/**  A request failed and is tried again. */
+{ type: "retry"; 
+/**  Which try comes next. */
+attempt: number; 
+/**  The most tries. */
+max: number; 
+/**  Whether the sign-in was refused. */
+signIn: boolean } | 
+/**  Something worth a line. */
+{ type: "note"; 
+/**  The line. */
+text: string } | 
+/**  Something this version of Lumen doesn't know. */
+{ type: "unknown"; 
+/**  What the agent calls it. */
+kind: string } | 
+/**  The program ended. */
+{ type: "ended"; 
+/**  The last thing it said, if it ended by itself with an error. */
+error: string | null };
+
+/**  What going back would do to a file. */
+export type AgentFileChange = {
+	/**  The file, from the top of the project. */
+	path: string,
+	/**  What happens to it. */
+	change: AgentChange,
+};
+
+/**  An undo point. */
+export type AgentPoint = {
+	/**  Its number. */
+	number: number,
+	/**  What was about to happen. */
+	title: string,
+	/**  When, in milliseconds since 1970. */
+	at: number | null,
+};
+
+/**  An earlier conversation to go on with. */
+export type AgentResume = {
+	/**  Its id. */
+	conversation: string,
+	/**  Go on in a copy. */
+	fork: boolean,
+};
+
+/**  The person's decision about a project's own settings. */
+export type AgentTrust = 
+/**  There was nothing (new) to decide. */
+{ type: "known" } | 
+/**  Use the settings that were listed, now and later. */
+{ type: "trust"; 
+/**  From [`AgentCheck`], so that nothing slips in between. */
+fingerprint: string } | 
+/**  Start without them, this time. */
+{ type: "without" };
+
+/**  Something happened in a session. */
+export type AgentUpdate = AgentUpdate_Serialize | AgentUpdate_Deserialize;
+
+/**  Something happened in a session. */
+export type AgentUpdate_Deserialize = {
+	/**  The session. */
+	session: number,
+	/**  What happened. */
+	event: AgentEvent_Deserialize,
+};
+
+/**  Something happened in a session. */
+export type AgentUpdate_Serialize = {
+	/**  The session. */
+	session: number,
+	/**  What happened. */
+	event: AgentEvent_Serialize,
+};
+
 /**  An answer to show. */
 export type AiAnswer = AiAnswer_Serialize | AiAnswer_Deserialize;
 
@@ -532,6 +942,43 @@ output: string;
 /**  The output starts in the middle of a line. */
 cut: boolean };
 
+/**  The person's answer to a question. */
+export type Answer = Answer_Serialize | Answer_Deserialize;
+
+/**  The person's answer to a question. */
+export type Answer_Deserialize = 
+/**  Yes. */
+{ type: "allow"; 
+/**  Also save the rules shown with the question. */
+always: boolean; 
+/**  For a file change: only these parts of it. `None` for all of it. */
+parts?: number[] | null } | 
+/**  No. */
+{ type: "deny"; 
+/**  Why, for the agent. May be empty. */
+reason: string } | 
+/**  The chosen answers, one text per question, in order. */
+{ type: "answers"; 
+/**  Several choices are joined with a comma, as the agent expects. */
+answers: string[] };
+
+/**  The person's answer to a question. */
+export type Answer_Serialize = 
+/**  Yes. */
+{ type: "allow"; 
+/**  Also save the rules shown with the question. */
+always: boolean; 
+/**  For a file change: only these parts of it. `None` for all of it. */
+parts: number[] | null } | 
+/**  No. */
+{ type: "deny"; 
+/**  Why, for the agent. May be empty. */
+reason: string } | 
+/**  The chosen answers, one text per question, in order. */
+{ type: "answers"; 
+/**  Several choices are joined with a comma, as the agent expects. */
+answers: string[] };
+
 /**  Response of [`app_version`]. */
 export type AppVersion = {
 	/**  Lumen's semantic version, from `Cargo.toml`. */
@@ -539,6 +986,163 @@ export type AppVersion = {
 	/**  The IPC contract version the core speaks. */
 	ipcSchema: number,
 };
+
+/**  A question to the person. */
+export type Ask = Ask_Serialize | Ask_Deserialize;
+
+/**  What a question is about. */
+export type AskBody = AskBody_Serialize | AskBody_Deserialize;
+
+/**  What a question is about. */
+export type AskBody_Deserialize = 
+/**  May this file change? */
+{ type: "change"; 
+/**  What changes in it. */
+diff: FileDiff } | 
+/**  May this command run? */
+{ type: "command"; 
+/**  The whole command. */
+command: string } | 
+/**  The agent wants to know something. */
+{ type: "questions"; 
+/**  One to four questions. */
+questions: Question[] } | 
+/**  Is this plan good? */
+{ type: "plan"; 
+/**  The plan. */
+plan: Block_Deserialize[] } | 
+/**  May this other tool run? */
+{ type: "other" };
+
+/**  What a question is about. */
+export type AskBody_Serialize = 
+/**  May this file change? */
+{ type: "change"; 
+/**  What changes in it. */
+diff: FileDiff } | 
+/**  May this command run? */
+{ type: "command"; 
+/**  The whole command. */
+command: string } | 
+/**  The agent wants to know something. */
+{ type: "questions"; 
+/**  One to four questions. */
+questions: Question[] } | 
+/**  Is this plan good? */
+{ type: "plan"; 
+/**  The plan. */
+plan: Block_Serialize[] } | 
+/**  May this other tool run? */
+{ type: "other" };
+
+/**  A question to the person. */
+export type Ask_Deserialize = {
+	/**  Names the question in the answer. */
+	id: string,
+	/**  The tool use it is about. */
+	toolUse: string,
+	/**  The tool use, as shown in the chat. */
+	card: ToolCard,
+	/**  Why the agent asks, in its words. */
+	why?: string | null,
+	/**  The exact rules that "Always for this project" would save. Empty if it isn't offered. */
+	always: string[],
+	/**  Lumen should not make "yes" the easy answer. */
+	careful: boolean,
+	/**  What is asked. */
+	body: AskBody_Deserialize,
+};
+
+/**  A question to the person. */
+export type Ask_Serialize = {
+	/**  Names the question in the answer. */
+	id: string,
+	/**  The tool use it is about. */
+	toolUse: string,
+	/**  The tool use, as shown in the chat. */
+	card: ToolCard,
+	/**  Why the agent asks, in its words. */
+	why: string | null,
+	/**  The exact rules that "Always for this project" would save. Empty if it isn't offered. */
+	always: string[],
+	/**  Lumen should not make "yes" the easy answer. */
+	careful: boolean,
+	/**  What is asked. */
+	body: AskBody_Serialize,
+};
+
+/**  A piece of formatted text. */
+export type Block = Block_Serialize | Block_Deserialize;
+
+/**  A piece of formatted text. */
+export type Block_Deserialize = 
+/**  A paragraph. */
+{ type: "text"; 
+/**  Its text. */
+spans: Span_Deserialize[] } | 
+/**  A heading. */
+{ type: "heading"; 
+/**  1 to 6. */
+level: number; 
+/**  Its text. */
+spans: Span_Deserialize[] } | 
+/**  A block of code. */
+{ type: "code"; 
+/**  The language named, if any. */
+language: string; 
+/**  The code. */
+text: string } | 
+/**  A list. */
+{ type: "list"; 
+/**  The first number of a numbered list. */
+start?: number | null; 
+/**  Its items. */
+items: Block_Deserialize[][] } | 
+/**  A quote. */
+{ type: "quote"; 
+/**  What is quoted. */
+blocks: Block_Deserialize[] } | 
+/**  A table; the first row is its head. */
+{ type: "table"; 
+/**  Rows of cells. */
+rows: Span_Deserialize[][][] } | 
+/**  A line across. */
+{ type: "rule" };
+
+/**  A piece of formatted text. */
+export type Block_Serialize = 
+/**  A paragraph. */
+{ type: "text"; 
+/**  Its text. */
+spans: Span_Serialize[] } | 
+/**  A heading. */
+{ type: "heading"; 
+/**  1 to 6. */
+level: number; 
+/**  Its text. */
+spans: Span_Serialize[] } | 
+/**  A block of code. */
+{ type: "code"; 
+/**  The language named, if any. */
+language: string; 
+/**  The code. */
+text: string } | 
+/**  A list. */
+{ type: "list"; 
+/**  The first number of a numbered list. */
+start: number | null; 
+/**  Its items. */
+items: Block_Serialize[][] } | 
+/**  A quote. */
+{ type: "quote"; 
+/**  What is quoted. */
+blocks: Block_Serialize[] } | 
+/**  A table; the first row is its head. */
+{ type: "table"; 
+/**  Rows of cells. */
+rows: Span_Serialize[][][] } | 
+/**  A line across. */
+{ type: "rule" };
 
 /**  A flag or subcommand in the command builder. */
 export type BuilderChoice = BuilderChoice_Serialize | BuilderChoice_Deserialize;
@@ -625,6 +1229,41 @@ export type BuilderForm_Serialize = {
 	/**  Arguments that it already has. */
 	arguments: string[],
 };
+
+/**  A ready answer. */
+export type Choice = {
+	/**  The answer. */
+	label: string,
+	/**  What it means. */
+	about: string,
+};
+
+/**  A stretch of a changed file. Line numbers start at 1; 0 means unknown. */
+export type Chunk = 
+/**  Unchanged lines around a part. */
+{ type: "same"; 
+/**  First line before the change. */
+old: number; 
+/**  First line after it. */
+new: number; 
+/**  The lines. */
+lines: string[] } | 
+/**  Unchanged lines that aren't shown. */
+{ type: "skipped"; 
+/**  How many. */
+lines: number } | 
+/**  Lines that change together. */
+{ type: "part"; 
+/**  Names it in the answer. */
+part: number; 
+/**  First line before the change. */
+old: number; 
+/**  First line after it. */
+new: number; 
+/**  Lines that go. */
+removed: string[]; 
+/**  Lines that come. */
+added: string[] };
 
 /**  The Claude models offered. */
 export type ClaudeModel = 
@@ -857,6 +1496,24 @@ export type FailedCommand_Serialize = {
 	exit: number,
 	/**  The end of its output. */
 	output: string,
+};
+
+/**  A changed file. */
+export type FileDiff = {
+	/**  The file, from the project folder if it is in there. */
+	path: string,
+	/**  It doesn't exist yet. */
+	created: boolean,
+	/**  Its parts can be accepted one by one. */
+	byPart: boolean,
+	/**  Not everything is shown. */
+	cut: boolean,
+	/**  Lines added. */
+	added: number,
+	/**  Lines removed. */
+	removed: number,
+	/**  Parts and what is between them, from top to bottom. */
+	chunks: Chunk[],
 };
 
 /**  Differences from the last commit and the upstream branch. */
@@ -1156,6 +1813,39 @@ export type LineSuggestion = {
 	hits: number[],
 };
 
+/**  How much a session asks. "Skip all checks" is not offered. */
+export type Mode = 
+/**  Ask before each change and command, unless the person's own rules allow it. */
+"ask" | 
+/**
+ *  File edits inside the project go through; everything else asks. Done by Lumen, see
+ *  [`crate::policy`].
+ */
+"acceptEdits" | 
+/**  Look and plan, change nothing. */
+"plan";
+
+/**  A model that can be chosen. */
+export type Model = {
+	/**  What to send back. */
+	id: string,
+	/**  Its name. */
+	name: string,
+	/**  What it is good at. */
+	about: string,
+};
+
+/**  How a turn ended. */
+export type Outcome = 
+/**  The agent finished. */
+"done" | 
+/**  The person stopped it. */
+"stopped" | 
+/**  The agent isn't signed in. */
+"signIn" | 
+/**  Something went wrong. */
+"failed";
+
 /**  A palette entry that matched. */
 export type PaletteMatch = {
 	/**  Its position in the list that was sent. */
@@ -1305,6 +1995,18 @@ export type QuakeHotkey =
 "altSpace" | 
 /**  F12 (Guake's default). */
 "f12";
+
+/**  A question with ready answers. */
+export type Question = {
+	/**  The question. */
+	question: string,
+	/**  One or two words for it. */
+	header: string,
+	/**  More than one answer may be chosen. */
+	several: boolean,
+	/**  The ready answers. */
+	options: Choice[],
+};
 
 /**  Sent once when the user closes the window or quits: save now, then call `app_quit`. */
 export type QuitRequested = null;
@@ -1560,6 +2262,37 @@ export type Skill =
 /**  Only when asked. */
 "pro";
 
+/**  Text in one style. */
+export type Span = Span_Serialize | Span_Deserialize;
+
+/**  Text in one style. */
+export type Span_Deserialize = {
+	/**  The text. */
+	text: string,
+	/**  Bold. */
+	bold: boolean,
+	/**  Italic. */
+	italic: boolean,
+	/**  Code. */
+	code: boolean,
+	/**  Where a link leads. The UI opens only web addresses. */
+	link?: string | null,
+};
+
+/**  Text in one style. */
+export type Span_Serialize = {
+	/**  The text. */
+	text: string,
+	/**  Bold. */
+	bold: boolean,
+	/**  Italic. */
+	italic: boolean,
+	/**  Code. */
+	code: boolean,
+	/**  Where a link leads. The UI opens only web addresses. */
+	link: string | null,
+};
+
 /**  Request of [`pty_spawn`]. */
 export type SpawnRequest = SpawnRequest_Serialize | SpawnRequest_Deserialize;
 
@@ -1754,6 +2487,75 @@ export type SuggestionKind =
 "branch" | 
 /**  A script from `package.json`. */
 "script";
+
+/**  One item of the to-do list. */
+export type Todo = {
+	/**  Names it. */
+	id: string,
+	/**  What to do. */
+	text: string,
+	/**  How far it is. */
+	state: TodoState,
+};
+
+/**  How far a to-do is. */
+export type TodoState = 
+/**  Not started. */
+"waiting" | 
+/**  Being done. */
+"doing" | 
+/**  Done. */
+"done";
+
+/**  A tool use in one line, with its details. */
+export type ToolCard = {
+	/**  The agent's name for the tool. */
+	tool: string,
+	/**  What it does. */
+	kind: ToolKind,
+	/**  The file, command or search, in one line. */
+	title: string,
+	/**  All of the input, cut to size. */
+	detail: string,
+};
+
+/**  What a tool does, for its icon. */
+export type ToolKind = 
+/**  Changes a file. */
+"edit" | 
+/**  Runs a command. */
+"command" | 
+/**  Reads a file. */
+"read" | 
+/**  Looks for files or text. */
+"search" | 
+/**  Uses the internet. */
+"web" | 
+/**  Starts a helper agent. */
+"agent" | 
+/**  Anything else. */
+"other";
+
+/**  One thing a project brings along. */
+export type TrustItem = {
+	/**  What it is. */
+	kind: TrustKind,
+	/**  What it does, such as the command. */
+	text: string,
+	/**  The file that says so. */
+	file: string,
+};
+
+/**  What a project can bring along. */
+export type TrustKind = 
+/**  A command that runs by itself. */
+"command" | 
+/**  A server that is started or connected to. */
+"server" | 
+/**  Something that is allowed without asking. */
+"allowed" | 
+/**  Any other setting. */
+"setting";
 
 /**  Saved commands with blanks to fill in. */
 export type WorkflowDoc = {

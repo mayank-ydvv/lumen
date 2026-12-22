@@ -15,6 +15,8 @@ pub mod event;
 pub mod markdown;
 pub mod policy;
 pub mod process;
+pub mod review;
+pub mod trust;
 
 pub use adapter::{AgentAdapter, Answer, Change, Incoming, Mode, Resume, Start};
 pub use claude::Claude;

@@ -1,6 +1,7 @@
 //! What the Agent panel draws. Sent to the UI as they happen, already parsed and cut to size.
 
 use crate::markdown::Block;
+use crate::review::FileDiff;
 use serde::Serialize;
 use specta::Type;
 
@@ -47,6 +48,8 @@ pub enum AgentEvent {
         parent: Option<String>,
         /// What to show.
         card: ToolCard,
+        /// What it would change in a file, seen from before.
+        diff: Option<FileDiff>,
     },
     /// A tool finished.
     ToolDone {
@@ -73,6 +76,15 @@ pub enum AgentEvent {
     Accepted {
         /// The tool use.
         id: String,
+    },
+    /// Whether the change can be undone.
+    Undo {
+        /// The tool use about to change something; empty if it is about the whole session.
+        tool: String,
+        /// The undo point made for it.
+        point: Option<u32>,
+        /// Why there is none.
+        problem: Option<String>,
     },
     /// The whole to-do list.
     Todos {
@@ -213,8 +225,8 @@ pub struct Ask {
 pub enum AskBody {
     /// May this file change?
     Change {
-        /// The file.
-        path: String,
+        /// What changes in it.
+        diff: FileDiff,
     },
     /// May this command run?
     Command {

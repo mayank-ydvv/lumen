@@ -150,6 +150,9 @@ impl Checkpoints {
     /// # Errors
     /// If the project is too large to be done by `deadline`.
     pub fn prepare(&mut self, deadline: Instant) -> Result<()> {
+        if !self.store.exists() {
+            return Ok(());
+        }
         let repo = self.repo()?;
         let oldest = seconds(SystemTime::now() - MAX_AGE);
         for reference in repo.references_glob(&format!("{REFS}/*"))? {
@@ -421,6 +424,32 @@ impl Checkpoints {
             failed(e)
         })
     }
+}
+
+/// Removes private repositories in `folder` that got no undo point for 30 days.
+pub fn sweep(folder: &Path) {
+    for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+        // Every new undo point adds a file here.
+        let refs = entry.path().join("refs/lumen/checkpoints");
+        let newest = fs::read_dir(refs)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|e| e.metadata().ok()?.modified().ok())
+            .max();
+        let old = newest.is_some_and(|at| at.elapsed().is_ok_and(|age| age > MAX_AGE));
+        if old {
+            let _ = fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
+/// A short text that differs for different `bytes`.
+///
+/// # Errors
+/// If the bytes can't be hashed.
+pub fn fingerprint(bytes: &[u8]) -> Result<String> {
+    Ok(Oid::hash_object(ObjectType::Blob, bytes)?.to_string())
 }
 
 /// Makes an undo point of `tree`, unless the last one is the same, and drops the oldest.

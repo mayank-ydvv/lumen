@@ -23,10 +23,16 @@ const BUILT_IN: [&str; 24] = [
 #[must_use]
 pub fn find_program(name: &str, search_path: &str) -> Option<PathBuf> {
     folders(search_path).find_map(|dir| {
-        let file = dir.join(name);
-        #[cfg(windows)]
-        let file = file.with_extension("exe");
-        is_program(&file).then_some(file)
+        // npm installs programs as `.cmd` files on Windows.
+        let endings: &[&str] = if cfg!(windows) {
+            &[".exe", ".cmd"]
+        } else {
+            &[""]
+        };
+        endings
+            .iter()
+            .map(|ending| dir.join(format!("{name}{ending}")))
+            .find(|file| is_program(file))
     })
 }
 

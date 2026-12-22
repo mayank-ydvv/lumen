@@ -16,6 +16,7 @@ tauri-build.workspace = true
 anyhow.workspace = true
 fontdb.workspace = true
 lumen-blocks = { path = "../crates/blocks" }
+lumen-claude-bridge = { path = "../crates/claude-bridge" }
 lumen-complete = { path = "../crates/complete" }
 lumen-git = { path = "../crates/git" }
 lumen-ai = { path = "../crates/ai" }

@@ -9,6 +9,7 @@ use crate::event::{
     ToolKind,
 };
 use crate::markdown::{self, Streaming};
+use crate::review::Review;
 use crate::{head, policy};
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, VecDeque};
@@ -45,6 +46,8 @@ pub struct Claude {
     todos: Vec<Todo>,
     /// Uses of the to-do tools, waiting for their result.
     todo_uses: HashMap<String, (String, Value)>,
+    /// What to tell the agent about a change that was only partly accepted, by tool use.
+    notes: HashMap<String, String>,
     outputs: VecDeque<(String, String)>,
     outputs_size: usize,
     model: String,
@@ -57,6 +60,8 @@ struct OpenAsk {
     input: Value,
     always: Vec<Value>,
     questions: Vec<String>,
+    tool_use: String,
+    review: Option<Review>,
 }
 
 /// The text being written.
@@ -125,6 +130,7 @@ impl Claude {
             streamed: String::new(),
             todos: Vec::new(),
             todo_uses: HashMap::new(),
+            notes: HashMap::new(),
             outputs: VecDeque::new(),
             outputs_size: 0,
             model: String::new(),
@@ -244,6 +250,7 @@ impl Claude {
                     let (id, tool) = (text(block, "id"), text(block, "name"));
                     let input = block.get("input").cloned().unwrap_or_default();
                     let card = card(&self.cwd, tool, &input);
+                    let diff = Review::of(&self.cwd, tool, &input).map(|r| r.diff);
                     if parent.is_none() && self.todo_use(id, tool, input) {
                         if tool == "TodoWrite" {
                             out.push(self.todo_event());
@@ -254,6 +261,7 @@ impl Claude {
                         id: id.to_owned(),
                         parent: parent.clone(),
                         card,
+                        diff,
                     }));
                 }
                 _ => {}
@@ -457,10 +465,16 @@ impl Claude {
             "hook_callback" => {
                 let input = request.get("input").cloned().unwrap_or_default();
                 let mut out = Vec::new();
+                let mut answer = json!({});
                 if text(request, "callback_id") == "before" {
                     out.push(Incoming::Before(self.change(&input)));
+                } else if let Some(note) = self.notes.remove(text(&input, "tool_use_id")) {
+                    answer = json!({ "hookSpecificOutput": {
+                        "hookEventName": "PostToolUse",
+                        "additionalContext": note,
+                    }});
                 }
-                out.push(Incoming::Reply(success(id, &json!({}))));
+                out.push(Incoming::Reply(success(id, &answer)));
                 out
             }
             "can_use_tool" => self.permission(id, request),
@@ -526,6 +540,7 @@ impl Claude {
             .collect();
         let card = card(&self.cwd, tool, &input);
         let questions = questions(&input);
+        let review = Review::of(&self.cwd, tool, &input);
         let body = match tool {
             "AskUserQuestion" => AskBody::Questions {
                 questions: questions.clone(),
@@ -533,8 +548,8 @@ impl Claude {
             "ExitPlanMode" => AskBody::Plan {
                 plan: markdown::parse(text(&input, "plan")),
             },
-            _ if card.kind == ToolKind::Edit => AskBody::Change {
-                path: file_of(&input).unwrap_or_default().to_owned(),
+            _ if review.is_some() => AskBody::Change {
+                diff: review.as_ref().map(|r| r.diff.clone()).unwrap_or_default(),
             },
             _ if card.kind == ToolKind::Command => AskBody::Command {
                 command: text(&input, "command").to_owned(),
@@ -558,6 +573,8 @@ impl Claude {
                 input,
                 always,
                 questions: questions.into_iter().map(|q| q.question).collect(),
+                tool_use: tool_use.to_owned(),
+                review,
             },
         );
         event(AgentEvent::Ask { ask })
@@ -644,9 +661,11 @@ impl AgentAdapter for Claude {
 
     fn hello(&mut self) -> Vec<String> {
         let before = json!([{ "matcher": CHANGING, "hookCallbackIds": ["before"], "timeout": 60 }]);
+        let after =
+            json!([{ "matcher": "Edit|Write", "hookCallbackIds": ["after"], "timeout": 10 }]);
         vec![self.request(&json!({
             "subtype": "initialize",
-            "hooks": { "PreToolUse": before },
+            "hooks": { "PreToolUse": before, "PostToolUse": after },
         }))]
     }
 
@@ -697,7 +716,16 @@ impl AgentAdapter for Claude {
         let open = self.open.get(id)?;
         let body = match answer {
             Answer::Allow { .. } if !open.questions.is_empty() => return None,
-            Answer::Allow { always } => {
+            Answer::Allow {
+                parts: Some(parts), ..
+            } => {
+                let (input, note) = open.review.as_ref()?.accept(&open.input, parts)?;
+                if let Some(note) = note {
+                    self.notes.insert(open.tool_use.clone(), note);
+                }
+                allow(&input, &[])
+            }
+            Answer::Allow { always, .. } => {
                 allow(&open.input, if *always { &open.always } else { &[] })
             }
             Answer::Deny { reason } => {
@@ -820,7 +848,7 @@ fn questions(input: &Value) -> Vec<Question> {
     list(input, "questions").iter().map(question).collect()
 }
 
-fn file_of(input: &Value) -> Option<&str> {
+pub(crate) fn file_of(input: &Value) -> Option<&str> {
     ["file_path", "notebook_path"]
         .iter()
         .find_map(|key| input.get(key)?.as_str())

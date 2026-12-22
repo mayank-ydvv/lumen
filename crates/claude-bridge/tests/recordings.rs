@@ -61,7 +61,7 @@ fn an_edit_a_refused_command_and_the_answer() {
             AgentEvent::Ask { ask } => {
                 always.push(ask.always.clone());
                 order.push(match &ask.body {
-                    AskBody::Change { path } => format!("change {path}"),
+                    AskBody::Change { diff } => format!("change {}", diff.path),
                     AskBody::Command { command } => format!("command {command}"),
                     other => panic!("{other:?}"),
                 });
@@ -87,7 +87,7 @@ fn an_edit_a_refused_command_and_the_answer() {
             "tool a.txt",
             "done true",
             "tool a.txt",
-            "change /work/proj/a.txt",
+            "change a.txt",
             "done true",
             "tool touch made-by-bash",
             "command touch made-by-bash",
@@ -125,7 +125,10 @@ fn text_arrives_once() {
 fn sensitive_files_ask_and_always_never_reaches_further_than_this_project() {
     let mut careful = Vec::new();
     let played = play("rules", Mode::AcceptEdits, |_| {
-        Some(Answer::Allow { always: true })
+        Some(Answer::Allow {
+            always: true,
+            parts: None,
+        })
     });
     for event in &played.events {
         if let AgentEvent::Ask { ask } = event {
@@ -237,7 +240,16 @@ fn a_question_cannot_be_answered_with_a_plain_yes() {
     let line = r#"{"type":"control_request","request_id":"r","request":{"subtype":"can_use_tool","tool_name":"AskUserQuestion","input":{"questions":[{"question":"Q?"}]}}}"#;
     let mut claude = Claude::new(Path::new("/work"), Mode::Ask);
     claude.read(line);
-    assert_eq!(claude.answer("r", &Answer::Allow { always: false }), None);
+    assert_eq!(
+        claude.answer(
+            "r",
+            &Answer::Allow {
+                always: false,
+                parts: None
+            }
+        ),
+        None
+    );
     let wrong = Answer::Answers { answers: vec![] };
     assert_eq!(claude.answer("r", &wrong), None);
     let no = Answer::Deny { reason: " ".into() };
@@ -255,10 +267,18 @@ fn a_plan_is_shown_and_a_stop_is_no_error() {
     play("plan", Mode::Plan, |body| {
         assert!(matches!(body, AskBody::Plan { plan } if matches!(plan[0], Block::Heading { .. })));
         plans += 1;
-        Some(Answer::Allow { always: false })
+        Some(Answer::Allow {
+            always: false,
+            parts: None,
+        })
     });
     assert_eq!(plans, 1);
-    let stopped = play("stop", Mode::Ask, |_| Some(Answer::Allow { always: false }));
+    let stopped = play("stop", Mode::Ask, |_| {
+        Some(Answer::Allow {
+            always: false,
+            parts: None,
+        })
+    });
     let outcomes: Vec<_> = stopped
         .events
         .iter()
