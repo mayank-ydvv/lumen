@@ -19,7 +19,7 @@ export const useExplain = create<{ open: Explained | null }>()(() => ({ open: nu
 
 /** Shown when a command can't be put at the prompt. */
 export const NOT_INSERTED =
-  'The command can’t go there now: the pane is busy, or there is already text at its prompt. Clear that first.';
+  'The command can’t go there now. Either something is still running, or something was typed at the shell’s own prompt; Ctrl+C there clears that.';
 
 /** Until the person chooses, hints are as for Intermediate. */
 export const skill = (): Skill => useSettings.getState().settings.skill ?? 'intermediate';

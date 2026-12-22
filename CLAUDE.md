@@ -158,6 +158,7 @@ lumen/
 │   ├── storage/               # SQLite schema, migrations, FTS
 │   ├── complete/              # autocomplete, ranking, error help, workflows
 │   ├── learn/                 # parser, explain DB, danger rules, lessons
+│   ├── ai/                    # Claude and Ollama, redaction, prompts, API key
 │   ├── claude-bridge/         # Agent SDK / stream-json process + events
 │   ├── ssh/                   # russh client, host store, SFTP
 │   └── git/                   # status, staging, checkpoints

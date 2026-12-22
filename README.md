@@ -4,10 +4,10 @@ An open-source, cross-platform desktop terminal (Windows, macOS, Linux) that is 
 experts, and has built-in support for Claude Code and other CLI tools. Built with Tauri 2, a Rust core and a
 React + TypeScript UI.
 
-> **Status:** Phase 3 done: a command palette, an input box with highlighting, several lines and undo, autocomplete
-> with descriptions, plain-language error help with fixes, a context bar, saved workflows and a notification when a
-> long command ends. Built on shell integration, command blocks and searchable history (Phase 2) and tabs, splits,
-> profiles, session restore, search, SSH and more (Phase 1).
+> **Status:** Phase 4 done: Lumen explains every part of a command offline, warns before dangerous ones, builds commands
+> from a form, teaches five short lessons in a practice folder, and can ask Claude or a local Ollama model when you tell
+> it to. Built on the command palette, input box, autocomplete, error help and workflows (Phase 3), command blocks and
+> searchable history (Phase 2) and tabs, splits, profiles, session restore, search, SSH and more (Phase 1).
 > See [`docs/PLAN.md`](docs/PLAN.md) for the full roadmap.
 
 ## Prerequisites
@@ -90,6 +90,14 @@ cargo bench -p lumen-pty                                               # batcher
 VITE_LUMEN_BENCH=1 pnpm tauri build --no-bundle                        # app with the frame-time overlay
 ```
 
+## AI help
+
+Off until you switch it on in Settings → AI. You see the exact text, with secrets removed as far as Lumen recognises them,
+and nothing is sent until you press Send. Answers are put at the prompt, never run.
+
+- **Claude** uses your own API key, which is kept in the system keychain. Lumen ignores `ANTHROPIC_API_KEY`.
+- **Ollama** is reached on `127.0.0.1` only. Models that run on Ollama's own servers are refused.
+
 ## Command data for autocomplete
 
 `crates/complete/specs.db` (names, flags and descriptions of about 700 commands) is committed, so normal builds need
@@ -116,11 +124,11 @@ changes, because CI fails on stale bindings.
 
 ```
 src-tauri/   Tauri app: entry point, IPC registration (src/ipc), capabilities, config
-crates/      Rust core: pty, shell-integration, blocks, storage, complete, learn, claude-bridge, ssh, git
+crates/      Rust core: pty, shell-integration, blocks, storage, complete, learn, ai, claude-bridge, ssh, git
 ui/          React UI: src/{terminal,blocks,palette,learn,claude,settings,store,ipc}
 shell/       Shell hook scripts
-lessons/     YAML lesson packs (Phase 4)
-data/        Error-help rules and the scripts that build the command data
+lessons/     YAML lessons
+data/        Error-help and danger rules, and the scripts that build the command data
 plugin-sdk/  TypeScript plugin API (Phase 6)
 tests/e2e/   End-to-end tests
 docs/        Build plan and design notes

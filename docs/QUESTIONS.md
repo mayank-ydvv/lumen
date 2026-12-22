@@ -114,3 +114,15 @@ Settings → Billing & plans). The Rust code last passed on all three systems at
 browser test changed, checked on this Mac. Private repositories have a monthly allowance, and macOS and Windows minutes
 count for more. If it was used up: raise the limit, wait for the reset, run macOS and Windows less often, or make the
 repository public.
+
+## 15. Encryption library for Claude (Phase 4)
+The connection to Anthropic uses `ring`, which Lumen already ships for SSH. It is ordinary TLS 1.3, but `rustls` now
+recommends `aws-lc-rs`, because `ring` has no post-quantum key exchange (protection against someone recording traffic today
+and decrypting it with a future quantum computer). Switching adds a second crypto library, which needs a C compiler and
+probably more build tools on Windows, and makes the app larger (not measured). My recommendation: keep `ring` until SSH can
+move too, then switch both.
+
+## 16. Phase 4 choices to confirm (made while building)
+- **Ollama's hosted models are refused.** Ollama can pass a question on to its own servers under the same local address.
+  Lumen says "on this computer", so it hides those models. Do you want them as a third, clearly labelled choice?
+- **Lessons need shell integration,** because steps are checked when a command ends. With it switched off, they say so.
