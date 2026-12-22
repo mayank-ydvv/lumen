@@ -76,3 +76,15 @@ Enable Sixel?
 - **Without a keychain** (e.g. Linux with no Secret Service running), "Remember" does nothing and passwords
   are asked each time. Hide the checkbox in that case?
 - **Typing `exit` closes an SSH tab** like a local shell; a dropped connection keeps it open with Reconnect.
+
+## 10. Phase 2 choices to confirm (made while building)
+- **Command text only from Lumen's own hooks.** The plan said panes without Lumen's hooks (SSH, integration off)
+  would accept standard OSC 133 marks. They do, for the blocks (bars, exit codes), but the command text in those
+  marks is ignored: any program's output could otherwise name a command that Re-run would type or history would
+  keep. The cost: a remote shell that ships its own integration gets blocks but no Copy command, Re-run or
+  history. Keep it strict, or trust command text from remote shells too (it would be marked "from the server")?
+- **History size.** Capped at 100,000 commands or 100 MB of saved output, oldest first. 10,000 typical commands
+  take about 10 MB; at the cap the database would be about 140 MB. Given your disk concern, want a lower default
+  (say 25 MB) or a setting?
+- **Shortcut.** Command history is ⇧⌘H on macOS and Ctrl+Shift+H elsewhere; Ctrl+R stays with the shell's own
+  history search. OK, or should Lumen take over Ctrl+R?

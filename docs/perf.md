@@ -98,3 +98,10 @@ no ESC); the tracker only copies output while a command runs, into a head (16 KB
 stripping and SQLite writes happen on the history writer thread behind a bounded queue (4,096 commands), which
 drops rather than stalls the output thread when full. In the UI, blocks are drawn on one overlay per pane, at
 most once per frame, only for blocks in view (binary search over the block list).
+
+Shell start with the hooks (`<shell> -i -c exit`, empty HOME, median): zsh 13.6 → 14.1 ms, bash 8.5 → 10.0 ms. This
+leaves out what the hooks do at the first prompt. Launch → first shell was not re-measured in Phase 2.
+
+In the app (debug build, window in the background, hooks and history on): `cat` of the 100 MB file took 2.7 s, and
+eight in a row (800 MB, one block) kept repainting with the running bar and sticky header up. Frame times were not
+recorded. The file's line numbers repeat 0–255, so ending on "255" is the real end, not lost output.

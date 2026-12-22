@@ -72,6 +72,32 @@ describe('visibleSpans', () => {
     expect(blockSpan(nth(m.blocks, 0), 50)).toBeNull();
   });
 
+  // Regression: `cat` of a big file lost its bar and sticky header once its first line
+  // left the scrollback.
+  it('keeps a block whose start was trimmed, from the top of the buffer', () => {
+    const m = model(3, 5, true);
+    for (const b of m.blocks) {
+      b.prompt?.dispose();
+      b.input?.marker.dispose();
+      b.output.dispose();
+    }
+    nth(m.blocks, 0).end?.marker.dispose();
+    nth(m.blocks, 1).end?.marker.dispose();
+    const running = visibleSpans(m.blocks, 9000, 40, 9039);
+    expect(running).toMatchObject([{ id: 3, state: 'running', top: 0, bottom: 9039 }]);
+
+    const at = (line: number) => () => ({ marker: new Mark(line), x: 0 });
+    m.apply({ offset: 0, kind: { kind: 'commandEnd', exit: 0 } }, at(9039), 0);
+    m.apply(
+      { offset: 0, kind: { kind: 'commandStart', command: 'next', truncated: false } },
+      at(9040),
+      0,
+    );
+    // The next command drops the two that are gone, not the one still on screen.
+    expect(m.blocks.map((b) => b.id)).toEqual([3, 4]);
+    expect(blockSpan(nth(m.blocks, 0), 9050)).toMatchObject({ top: 0, bottom: 9038 });
+  });
+
   it('output without a final newline keeps its last line', () => {
     const m = new BlockModel<Mark>();
     m.apply(

@@ -54,18 +54,30 @@ export function formatDuration(ms: number): string {
   return `${String(Math.floor(s / 3600))}h ${pad(Math.floor(s / 60) % 60)}m`;
 }
 
+// Replies xterm sends on its own: cursor position, device attributes and status, focus,
+// SGR mouse reports.
+// eslint-disable-next-line no-control-regex
+const REPORTS = /^(?:\x1b\[[?>]?[\d;]*[Rcn]|\x1b\[[IO]|\x1b\[<[\d;]+[Mm])+$/;
+
+/** Whether input to the shell came from the person (keys, paste) rather than being one of
+ * the terminal's automatic replies. O(n). */
+export function isTyping(data: string): boolean {
+  return !REPORTS.test(data);
+}
+
 // Control characters other than tab and newline: they could be keystrokes (Ctrl+C, Esc…).
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f\x80-\x9f]/;
 
 /**
  * The bytes that type `command` at the prompt, or `null` when typing it back isn't safe:
- * it holds control characters, or has several lines and the shell would run each one on
- * its own (no bracketed paste). Add `\r` to run it. O(n).
+ * it holds control characters, or a newline or tab the shell would act on (run a line,
+ * complete a word) because it has no bracketed paste. With bracketed paste the text
+ * always goes as one paste. Add `\r` to run it. O(n).
  */
 export function typedCommand(command: string, bracketed: boolean): string | null {
   if (CONTROL.test(command)) return null;
   const text = command.replace(/\r?\n/g, '\r');
-  if (!text.includes('\r')) return text;
-  return bracketed ? `\x1b[200~${sanitizePaste(text)}\x1b[201~` : null;
+  if (bracketed) return `\x1b[200~${sanitizePaste(text)}\x1b[201~`;
+  return /[\r\t]/.test(text) ? null : text;
 }

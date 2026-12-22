@@ -33,6 +33,8 @@ export interface Block<M extends LineMarker> {
   input: At<M> | null;
   /** Where its output starts. */
   output: M;
+  /** Its output started at a real line (not while a full-screen program had the screen). */
+  placed: boolean;
   /** Where its output ended; `null` while running. */
   end: At<M> | null;
   startedAt: number;
@@ -49,13 +51,14 @@ export function blockState(block: Block<LineMarker>): BlockState {
   return block.exit === 0 ? 'ok' : 'failed';
 }
 
-/** First line of a block still in the buffer (its prompt, else where typing or output
- * started); -1 when all of it has been trimmed or cleared. */
+/** First line of a block still in the buffer: its prompt, else where typing or output
+ * started, else the top of the buffer when only its start has scrolled out of the
+ * scrollback (more output than the buffer holds). -1 when all of it is gone. */
 export function startLine(block: Block<LineMarker>): number {
   for (const m of [block.prompt, block.input?.marker, block.output]) {
     if (m && !m.isDisposed && m.line >= 0) return m.line;
   }
-  return -1;
+  return block.placed && !block.end?.marker.isDisposed ? 0 : -1;
 }
 
 /** Most blocks kept per pane; older ones are dropped with their markers. */
@@ -65,6 +68,8 @@ export class BlockModel<M extends LineMarker> {
   readonly blocks: Block<M>[] = [];
   /** The prompt being shown now, before any command was typed at it. */
   prompt: { start: M | null; input: At<M> | null } | null = null;
+  /** Something was typed since the prompt was drawn (even if the cursor went back). */
+  private typed = false;
   cwd: string | null = null;
   /** Any mark has arrived: the hooks work in this pane. */
   seenMark = false;
@@ -91,6 +96,7 @@ export class BlockModel<M extends LineMarker> {
         break;
       }
       case 'inputStart': {
+        this.typed = false;
         const mark = at();
         if (this.prompt?.input) this.prompt.input.marker.dispose();
         if (this.prompt) this.prompt.input = mark;
@@ -108,6 +114,7 @@ export class BlockModel<M extends LineMarker> {
           prompt: this.prompt?.start ?? null,
           input: this.prompt?.input ?? null,
           output,
+          placed: !output.isDisposed,
           end: null,
           startedAt: now,
           endedAt: null,
@@ -128,11 +135,18 @@ export class BlockModel<M extends LineMarker> {
     }
   }
 
-  /** At an empty prompt: a prompt is shown, nothing was typed at it (the cursor is still
-   * where input starts), and no command runs. Re-run is offered only then. */
+  /** Keystrokes went to the shell at this prompt. */
+  noteTyped(): void {
+    this.typed = true;
+  }
+
+  /** At an empty prompt: a prompt is shown, nothing was typed at it since (moving the
+   * cursor back with Home or Ctrl+A doesn't count as empty), the cursor is where input
+   * starts, and no command runs. Re-run is offered only then. */
   atEmptyPrompt(cursorLine: number, cursorX: number): boolean {
     const input = this.prompt?.input;
     return (
+      !this.typed &&
       input !== undefined &&
       input !== null &&
       !input.marker.isDisposed &&
@@ -164,9 +178,13 @@ export class BlockModel<M extends LineMarker> {
   /** Drops blocks scrolled out of the buffer, and the oldest beyond {@link MAX_BLOCKS}. */
   private trim(): void {
     let drop = Math.max(0, this.blocks.length - MAX_BLOCKS);
-    while (drop < this.blocks.length && this.blocks[drop]?.output.isDisposed) drop++;
+    while (drop < this.blocks.length && isGone(this.blocks[drop])) drop++;
     for (const block of this.blocks.splice(0, drop)) disposeBlock(block);
   }
+}
+
+function isGone(block: Block<LineMarker> | undefined): boolean {
+  return block !== undefined && startLine(block) < 0;
 }
 
 function disposeBlock(block: Block<LineMarker>): void {

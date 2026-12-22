@@ -69,6 +69,13 @@ describe('BlockModel', () => {
     feed(m, 0, 2, B);
     expect(m.atEmptyPrompt(0, 2)).toBe(true);
     expect(m.atEmptyPrompt(0, 5)).toBe(false); // something typed
+    m.noteTyped();
+    expect(m.atEmptyPrompt(0, 2)).toBe(false); // typed, then the cursor went back (Home)
+    feed(m, 1, 0, A);
+    feed(m, 1, 2, B);
+    expect(m.atEmptyPrompt(1, 2)).toBe(true); // a new prompt starts clean
+    feed(m, 0, 0, A);
+    feed(m, 0, 2, B);
     feed(m, 1, 0, C('sleep 5'));
     expect(m.atEmptyPrompt(0, 2)).toBe(false); // running
   });
@@ -84,10 +91,11 @@ describe('BlockModel', () => {
     const m = new BlockModel<Mark>();
     feed(m, 0, 0, A, B, C('old'), D(0));
     const old = nth(m.blocks, 0);
-    old.output.dispose(); // trimmed by xterm
+    // Trimmed by xterm, end included (with its end still in the buffer it is kept).
+    for (const mark of [old.prompt, old.input?.marker, old.output, old.end?.marker])
+      mark?.dispose();
     feed(m, 1, 0, A, B, C('new'), D(0));
     expect(m.blocks.map((b) => b.command)).toEqual(['new']);
-    expect(old.end?.marker.isDisposed).toBe(true);
     for (let i = 0; i < MAX_BLOCKS + 5; i++) feed(m, i, 0, C(`c${String(i)}`), D(0));
     expect(m.blocks).toHaveLength(MAX_BLOCKS);
     const markers = new Set(m.blocks.flatMap((b) => [b.output, b.end?.marker]));

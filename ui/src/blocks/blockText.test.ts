@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, linesText, shareMarkdown, typedCommand, type TextLine } from './blockText';
+import {
+  formatDuration,
+  isTyping,
+  linesText,
+  shareMarkdown,
+  typedCommand,
+  type TextLine,
+} from './blockText';
 
 describe('formatDuration', () => {
   it('reads naturally at each scale', () => {
@@ -35,6 +42,17 @@ describe('linesText', () => {
   });
 });
 
+describe('isTyping', () => {
+  it("tells keys from the terminal's own replies", () => {
+    expect(['a', '\x1b[H', '\x01', '\r', 'ls\r'].every(isTyping)).toBe(true);
+    expect(
+      ['\x1b[12;5R', '\x1b[?1;2c', '\x1b[>0;276;0c', '\x1b[0n', '\x1b[I', '\x1b[<0;3;4M'].some(
+        isTyping,
+      ),
+    ).toBe(false);
+  });
+});
+
 describe('shareMarkdown', () => {
   it('fences longer than any backtick run and notes a failure', () => {
     expect(shareMarkdown('ls', 'a\nb', 0)).toBe('```console\n$ ls\na\nb\n```');
@@ -46,8 +64,13 @@ describe('shareMarkdown', () => {
 });
 
 describe('typedCommand', () => {
-  it('types single lines as they are', () => {
+  it('types plain lines as they are, or as one paste when the shell brackets pastes', () => {
     expect(typedCommand('git status', false)).toBe('git status');
+    expect(typedCommand('git status', true)).toBe('\x1b[200~git status\x1b[201~');
+  });
+  it('never sends a tab unbracketed (it would complete a word)', () => {
+    expect(typedCommand('printf "a\tb"', false)).toBeNull();
+    expect(typedCommand('printf "a\tb"', true)).toBe('\x1b[200~printf "a\tb"\x1b[201~');
   });
   it('sends several lines only as one bracketed paste', () => {
     expect(typedCommand('for f in *; do\necho $f\ndone', true)).toBe(

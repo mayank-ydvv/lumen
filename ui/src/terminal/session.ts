@@ -30,7 +30,7 @@ import { bench } from './frameStats';
 import { debounce, GridSize } from './resize';
 import { nextFrame, WriteScheduler } from './writeScheduler';
 import { BlockView } from '../blocks/blockView';
-import { typedCommand } from '../blocks/blockText';
+import { isTyping, typedCommand } from '../blocks/blockText';
 
 /** How long after the first Enter the hooks may still be starting. */
 const INTEGRATION_GRACE_MS = 2000;
@@ -212,6 +212,7 @@ export class TerminalSession {
     const typed = typedCommand(command, this.term.modes.bracketedPasteMode);
     if (typed === null) return false;
     void writePane(this.pane, { kind: 'text', data: typed }).catch(() => undefined);
+    this.blocks?.model.noteTyped();
     this.term.focus();
     return true;
   }
@@ -423,6 +424,7 @@ export class TerminalSession {
       let armed = integration;
       const onData = term.onData((data) => {
         bench?.markInput();
+        if (isTyping(data)) this.blocks?.model.noteTyped();
         if (armed && data.includes('\r')) {
           armed = false;
           this.watchIntegration();
