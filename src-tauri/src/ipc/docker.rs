@@ -137,6 +137,44 @@ impl Docker {
         let rows = text.lines().filter_map(|l| serde_json::from_str(l).ok());
         Ok(rows.take(MAX_ROWS).collect())
     }
+
+    fn everything(&self) -> Result<DockerList, IpcError> {
+        let containers = ["ps", "-a", "--no-trunc", "--format", CONTAINERS];
+        let containers = self.list(&containers)?.into_iter();
+        let images = self.list(&["images", "--format", IMAGES])?.into_iter();
+        Ok(DockerList {
+            containers: containers.filter_map(for_screen).collect(),
+            images: images
+                .map(|mut image: Image| {
+                    image.name = visible(&image.name).into_owned();
+                    image.tag = visible(&image.tag).into_owned();
+                    image
+                })
+                .collect(),
+        })
+    }
+
+    fn log(&self, id: &str) -> Result<ContainerLog, IpcError> {
+        let args = ["logs", "--tail", LOG_LINES, valid(id)?];
+        let keep = Keep::End(MAX_LOG);
+        let answer = checked(self.0.run_together(&args, ENVS, keep, LOOK_LIMIT))?;
+        Ok(ContainerLog {
+            text: visible(&plain_text(&answer.output)).into_owned(),
+            cut: answer.cut,
+        })
+    }
+
+    fn act(&self, id: &str, action: ContainerAction) -> Result<(), IpcError> {
+        let verb = match action {
+            ContainerAction::Start => "start",
+            ContainerAction::Stop => "stop",
+            ContainerAction::Restart => "restart",
+        };
+        let args = [verb, valid(id)?];
+        let keep = Keep::End(16 * 1024);
+        checked(self.0.run(&args, ENVS, b"", keep, ACT_LIMIT))?;
+        Ok(())
+    }
 }
 
 /// No advertisements after an answer.
@@ -198,23 +236,7 @@ pub async fn docker_list(
     pane: PaneId,
 ) -> Result<DockerList, IpcError> {
     let env = manager.environment(pane);
-    blocking(move || {
-        let docker = Docker::of(env)?;
-        let containers = ["ps", "-a", "--no-trunc", "--format", CONTAINERS];
-        let containers = docker.list(&containers)?.into_iter();
-        let images = docker.list(&["images", "--format", IMAGES])?.into_iter();
-        Ok(DockerList {
-            containers: containers.filter_map(for_screen).collect(),
-            images: images
-                .map(|mut image: Image| {
-                    image.name = visible(&image.name).into_owned();
-                    image.tag = visible(&image.tag).into_owned();
-                    image
-                })
-                .collect(),
-        })
-    })
-    .await?
+    blocking(move || Docker::of(env)?.everything()).await?
 }
 
 /// The end of a container's log, at most 2 MB.
@@ -228,19 +250,7 @@ pub async fn docker_log(
     id: String,
 ) -> Result<ContainerLog, IpcError> {
     let env = manager.environment(pane);
-    blocking(move || {
-        let docker = Docker::of(env)?;
-        let args = ["logs", "--tail", LOG_LINES, valid(&id)?];
-        let answer = docker
-            .0
-            .run_together(&args, ENVS, Keep::End(MAX_LOG), LOOK_LIMIT);
-        let answer = checked(answer)?;
-        Ok(ContainerLog {
-            text: visible(&plain_text(&answer.output)).into_owned(),
-            cut: answer.cut,
-        })
-    })
-    .await?
+    blocking(move || Docker::of(env)?.log(&id)).await?
 }
 
 /// Starts, stops or restarts a container.
@@ -255,22 +265,7 @@ pub async fn docker_act(
     action: ContainerAction,
 ) -> Result<(), IpcError> {
     let env = manager.environment(pane);
-    blocking(move || {
-        let docker = Docker::of(env)?;
-        let verb = match action {
-            ContainerAction::Start => "start",
-            ContainerAction::Stop => "stop",
-            ContainerAction::Restart => "restart",
-        };
-        let args = [verb, valid(&id)?];
-        checked(
-            docker
-                .0
-                .run(&args, ENVS, b"", Keep::End(16 * 1024), ACT_LIMIT),
-        )?;
-        Ok(())
-    })
-    .await?
+    blocking(move || Docker::of(env)?.act(&id, action)).await?
 }
 
 #[cfg(test)]
@@ -278,6 +273,34 @@ mod tests {
     use super::*;
 
     const ID: &str = "bd4fea834f306d395379dfd3c81c7bb63eac4257f0ea501f81f1c274804d5cbc";
+
+    /// Stops and starts the container it is given, so it needs one made for this. See
+    /// `docs/manual-tests.md`.
+    #[test]
+    #[ignore = "needs Docker and LUMEN_TEST_CONTAINER, the full id of a running container"]
+    fn a_real_container_is_listed_read_stopped_and_started() {
+        let id = std::env::var("LUMEN_TEST_CONTAINER").unwrap();
+        let env = ShellEnv {
+            path: std::env::var("PATH").ok(),
+            ..ShellEnv::default()
+        };
+        let docker = Docker::of(Some(env)).unwrap();
+        let state = || {
+            let all = docker.everything().unwrap().containers;
+            let found = all.into_iter().find(|c| c.id == id).unwrap();
+            (found.state, found.shell.is_some())
+        };
+        assert_eq!(state(), ("running".to_owned(), true));
+        let log = docker.log(&id).unwrap();
+        assert!(!log.text.is_empty() && !log.text.contains('\u{1b}'));
+        docker.act(&id, ContainerAction::Stop).unwrap();
+        assert_eq!(state(), ("exited".to_owned(), false));
+        docker.act(&id, ContainerAction::Start).unwrap();
+        docker.act(&id, ContainerAction::Restart).unwrap();
+        assert_eq!(state(), ("running".to_owned(), true));
+        let gone = docker.act(&"0".repeat(64), ContainerAction::Start);
+        assert_eq!(gone.unwrap_err().code, "docker_refused");
+    }
 
     #[test]
     fn only_ids_reach_docker() {
