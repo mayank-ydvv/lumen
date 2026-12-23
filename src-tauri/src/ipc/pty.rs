@@ -11,6 +11,7 @@
 use super::IpcError;
 use super::lessons::LessonSink;
 use super::settings::Settings;
+use crate::early::{EarlyShell, FirstPane};
 use lumen_pty::{Output, OutputSink, PaneId, PtyManager, SpawnOptions, Trust};
 use lumen_shell_integration::{ShellKind, inject, install};
 use lumen_storage::Store;
@@ -86,6 +87,7 @@ impl ChannelSink {
 
 impl OutputSink for ChannelSink {
     fn on_output(&self, out: Output) {
+        crate::trace::sent(&out);
         // A send fails only when the webview is gone; the pane is being torn down then.
         let _ = self.output.send(InvokeResponseBody::Raw(frame(&out)));
     }
@@ -172,8 +174,44 @@ pub struct SpawnedPane {
     pub integration: bool,
 }
 
+/// Starts the program for `profile` in a new pane, with its folder, environment and hooks.
+///
+/// # Errors
+/// Fails for an unknown profile, or if a PTY cannot be opened or the shell cannot start.
+pub(crate) fn launch(
+    app: &AppHandle,
+    profile: Option<&str>,
+    cwd: Option<&str>,
+    size: (u16, u16),
+    make_sink: impl FnOnce(PaneId) -> Arc<dyn OutputSink>,
+) -> Result<SpawnedPane, IpcError> {
+    let store = app.state::<Arc<Store>>();
+    let opts = super::shells::resolve_launch(&store, profile, cwd, size.0, size.1)?;
+    launch_with(app, opts, make_sink)
+}
+
+fn launch_with(
+    app: &AppHandle,
+    mut opts: SpawnOptions,
+    make_sink: impl FnOnce(PaneId) -> Arc<dyn OutputSink>,
+) -> Result<SpawnedPane, IpcError> {
+    opts.env.push((
+        "TERM_PROGRAM_VERSION".to_owned(),
+        env!("CARGO_PKG_VERSION").to_owned(),
+    ));
+    add_hooks(app, &app.state::<Arc<Store>>(), &mut opts);
+    let shell = shell_name(&opts.command.program);
+    let pane = app.state::<PtyManager>().spawn(&opts, make_sink)?;
+    Ok(SpawnedPane {
+        pane,
+        shell,
+        integration: matches!(opts.trust, Trust::Nonce(_)),
+    })
+}
+
 /// Starts a shell in a new pane: the requested profile or shell, else the default.
-/// Output arrives on the request's channel as raw bytes.
+/// Output arrives on the request's channel as raw bytes. The first pane after a launch may get
+/// the shell that was started early ([`EarlyShell`]).
 ///
 /// # Errors
 /// Fails for an unknown profile, or if a PTY cannot be opened or the shell cannot start.
@@ -183,38 +221,35 @@ pub fn pty_spawn(
     webview: Webview,
     manager: State<'_, PtyManager>,
     store: State<'_, Arc<Store>>,
+    early: State<'_, EarlyShell>,
     request: SpawnRequest,
 ) -> Result<SpawnedPane, IpcError> {
+    crate::trace::mark("shell wanted");
     let size = (request.cols, request.rows);
     let (profile, cwd) = (request.profile.as_deref(), request.cwd.as_deref());
-    let mut run = profile.and_then(|p| p.strip_prefix("lesson:"));
-    let practice = run.and_then(|run| super::lessons::launch(&app, &store, run, cwd, size));
-    let mut opts = if let Some(opts) = practice {
-        opts
-    } else {
-        // A practice folder that is gone leaves a normal shell.
-        let profile = profile.filter(|_| run.take().is_none());
-        super::shells::resolve_launch(&store, profile, cwd, size.0, size.1)?
-    };
+    let main = webview.label() == "main";
     let output: Channel<InvokeResponseBody> = request.output.channel_on(webview);
-    opts.env.push((
-        "TERM_PROGRAM_VERSION".to_owned(),
-        env!("CARGO_PKG_VERSION").to_owned(),
-    ));
-    add_hooks(&app, &store, &mut opts);
-    let shell = shell_name(&opts.command.program);
-    let pane = manager.spawn(&opts, |pane| {
-        let sink = ChannelSink::new(pane, output, app.clone());
-        match run {
-            Some(run) => Arc::new(LessonSink::new(&app, pane, run, sink)),
-            None => Arc::new(sink),
+    let plain = |pane| ChannelSink::new(pane, output.clone(), app.clone());
+
+    if let Some(run) = profile.and_then(|p| p.strip_prefix("lesson:")) {
+        if let Some(opts) = super::lessons::launch(&app, &store, run, cwd, size) {
+            return launch_with(&app, opts, |pane| {
+                Arc::new(LessonSink::new(&app, pane, run, plain(pane)))
+            });
         }
-    })?;
-    Ok(SpawnedPane {
-        pane,
-        shell,
-        integration: matches!(opts.trust, Trust::Nonce(_)),
-    })
+        // A practice folder that is gone leaves a normal shell.
+        return launch(&app, None, cwd, size, |pane| Arc::new(plain(pane)));
+    }
+    let wanted = FirstPane {
+        profile: request.profile.clone(),
+        cwd: request.cwd.clone(),
+        cols: size.0,
+        rows: size.1,
+    };
+    if main && let Some(pane) = early.claim(&manager, &wanted, |pane| Arc::new(plain(pane))) {
+        return Ok(pane);
+    }
+    launch(&app, profile, cwd, size, |pane| Arc::new(plain(pane)))
 }
 
 /// `/bin/zsh` → `zsh`, `C:\...\pwsh.exe` → `pwsh`.
@@ -296,6 +331,7 @@ pub fn pty_resize(
 /// Fails for an unknown pane.
 #[tauri::command]
 pub fn pty_ack(manager: State<'_, PtyManager>, pane: PaneId, bytes: u32) -> Result<(), IpcError> {
+    crate::trace::acked(bytes as usize);
     Ok(manager.ack(pane, bytes as usize)?)
 }
 

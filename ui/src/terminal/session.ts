@@ -257,6 +257,11 @@ export class TerminalSession {
     this.box?.handOver();
   }
 
+  /** Its size in character cells. */
+  get size(): { cols: number; rows: number } {
+    return { cols: this.term.cols, rows: this.term.rows };
+  }
+
   /** The core's id for this pane's PTY, once the shell started. */
   get ptyPane(): number | undefined {
     return this.pane;

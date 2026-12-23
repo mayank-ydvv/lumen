@@ -1,15 +1,18 @@
 //! Lumen desktop app: builds the Tauri application and registers the typed IPC layer.
 
+pub mod early;
 pub mod ipc;
 pub mod node;
 pub mod quake;
 #[cfg(target_os = "macos")]
 pub mod siri_badge;
+pub mod trace;
 
 use lumen_pty::PtyManager;
 use lumen_storage::Store;
 use std::sync::Arc;
-use tauri::{App, Manager, RunEvent, WindowEvent};
+use tauri::webview::PageLoadEvent;
+use tauri::{App, Manager, RunEvent, WebviewWindowBuilder, WindowEvent};
 
 /// Ends every shell and agent session, side by side: each may take two seconds.
 fn end_programs(app: &tauri::AppHandle) {
@@ -40,14 +43,27 @@ fn open_store(app: &App) -> anyhow::Result<Store> {
     }
 }
 
+/// Opens the main window as `tauri.conf.json` describes it. The configuration says
+/// `create: false`, because Tauri would otherwise open it before `setup`, and making it takes
+/// about 100 ms in which the first shell can already start.
+fn create_main_window(app: &App) -> anyhow::Result<()> {
+    let config = app.config().app.windows.first();
+    let config = config.ok_or_else(|| anyhow::anyhow!("no window in tauri.conf.json"))?;
+    WebviewWindowBuilder::from_config(app.handle(), config)?.build()?;
+    trace::mark("window made");
+    Ok(())
+}
+
 /// Builds and runs the Tauri application until the last window closes.
 ///
 /// # Errors
 /// Returns an error if the Tauri runtime fails to start.
 pub fn run() -> anyhow::Result<()> {
+    trace::mark("main");
     let ipc = ipc::builder();
     let app = tauri::Builder::default()
         .manage(PtyManager::new())
+        .manage(early::EarlyShell::default())
         .manage(ipc::lifecycle::QuitState::default())
         .manage(ipc::ssh::SshState::default())
         .manage(ipc::context::ContextState::default())
@@ -69,7 +85,16 @@ pub fn run() -> anyhow::Result<()> {
                 ipc::lifecycle::quit_from_menu(app);
             }
         })
+        .on_page_load(|webview, payload| {
+            if webview.label() == "main" {
+                trace::mark(match payload.event() {
+                    PageLoadEvent::Started => "page started",
+                    PageLoadEvent::Finished => "page loaded",
+                });
+            }
+        })
         .setup(move |app| {
+            trace::mark("setup");
             ipc.mount_events(app)?;
             let store = Arc::new(open_store(app)?);
             let settings = ipc::settings::stored_settings(&store);
@@ -83,6 +108,8 @@ pub fn run() -> anyhow::Result<()> {
             }
             quake::set_hotkey(app.handle(), settings.quake_hotkey);
             app.manage(store);
+            early::start(app.handle());
+            create_main_window(app)?;
             #[cfg(target_os = "macos")]
             {
                 app.set_menu(ipc::lifecycle::app_menu(app.handle())?)?;

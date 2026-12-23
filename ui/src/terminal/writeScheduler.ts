@@ -70,7 +70,7 @@ export class WriteScheduler {
   constructor(private readonly deps: WriteSchedulerDeps) {}
 
   /**
-   * Queues output; the first chunk of a frame schedules the flush. `events` have offsets
+   * Writes output at once, or queues it if there was a write in this frame. `events` have offsets
    * into `chunk`; `consumed` is what to ack (the core's raw byte count, markers included).
    * A chunk can be empty and still carry events or bytes to ack. O(events).
    */
@@ -83,12 +83,23 @@ export class WriteScheduler {
     this.chunks.push(chunk);
     this.queuedBytes += chunk.byteLength;
     this.consumed += consumed;
+    // The first output after a quiet frame goes out at once: xterm draws on the next frame
+    // after a write, so waiting for one here would show every typed key a frame later.
     if (!this.scheduled) {
-      this.scheduled = true;
-      this.deps.requestFrame(() => {
-        this.flush();
-      });
+      this.flush();
+      this.waitForFrame();
     }
+  }
+
+  /** Holds output back until the next frame, for as long as more keeps coming. */
+  private waitForFrame(): void {
+    this.scheduled = true;
+    this.deps.requestFrame(() => {
+      this.scheduled = false;
+      if (this.chunks.length === 0) return;
+      this.flush();
+      this.waitForFrame();
+    });
   }
 
   /** Writes what is queued now instead of at the next frame, so text written straight to the
@@ -108,7 +119,6 @@ export class WriteScheduler {
   /** One write when there are no events; otherwise one per event position (an empty write
    * keeps an event at the very start in order behind earlier writes). O(bytes + events). */
   private flush(): void {
-    this.scheduled = false;
     if (this.disposed || this.chunks.length === 0) return;
     const data = concatChunks(this.chunks, this.queuedBytes);
     const { events, consumed } = this;

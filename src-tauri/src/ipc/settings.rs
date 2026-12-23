@@ -5,6 +5,7 @@
 #![allow(clippy::needless_pass_by_value)] // Tauri commands take their arguments by value
 
 use super::IpcError;
+use crate::early::FirstPane;
 use lumen_blocks::HistoryWriter;
 use lumen_storage::{SessionPane, StorageError, Store};
 use serde::{Deserialize, Serialize};
@@ -259,6 +260,20 @@ pub struct SavedPane {
     pub scrollback: String,
 }
 
+/// The pane that has the keyboard, so the next launch can start its shell early.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NextLaunch {
+    /// The UI's pane id.
+    pub pane_id: String,
+    /// What it runs; `None` = the default.
+    pub profile: Option<String>,
+    /// Width in character cells.
+    pub cols: u16,
+    /// Height in character cells.
+    pub rows: u16,
+}
+
 /// The session to restore on the next launch.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -407,8 +422,20 @@ pub async fn session_save(
     store: State<'_, Arc<Store>>,
     layout: String,
     panes: Vec<SavedPane>,
+    next: NextLaunch,
 ) -> Result<(), IpcError> {
+    let cwd = panes
+        .iter()
+        .find(|p| p.pane_id == next.pane_id)
+        .and_then(|p| p.cwd.clone());
+    let first = FirstPane {
+        profile: next.profile,
+        cwd,
+        cols: next.cols,
+        rows: next.rows,
+    };
     blocking(&store, move |s| {
+        first.save(s)?;
         let panes: Vec<SessionPane> = panes
             .into_iter()
             .map(|p| SessionPane {
@@ -453,7 +480,11 @@ pub async fn session_load(store: State<'_, Arc<Store>>) -> Result<Option<SavedSe
 /// Fails if the database cannot be written.
 #[tauri::command]
 pub async fn session_clear(store: State<'_, Arc<Store>>) -> Result<(), IpcError> {
-    blocking(&store, Store::clear_session).await
+    blocking(&store, |s| {
+        FirstPane::forget_pane(s)?;
+        s.clear_session()
+    })
+    .await
 }
 
 #[cfg(test)]

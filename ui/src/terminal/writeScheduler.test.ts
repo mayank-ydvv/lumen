@@ -23,24 +23,35 @@ const bytes = (s: string) => new TextEncoder().encode(s);
 const text = (b: Uint8Array) => new TextDecoder().decode(b);
 
 describe('WriteScheduler', () => {
-  it('writes everything queued in a frame as one write, in order', () => {
+  it('writes the first output at once and the rest of the frame as one write, in order', () => {
     const { scheduler, frames, writes, runFrame } = setup();
+    scheduler.push(bytes('key'));
+    expect(writes.map((w) => text(w.data))).toEqual(['key']);
     scheduler.push(bytes('ab'));
     scheduler.push(bytes('cd'));
     scheduler.push(bytes('é'));
     expect(frames).toHaveLength(1);
-    runFrame();
     expect(writes).toHaveLength(1);
-    expect(text(writes[0]?.data ?? new Uint8Array())).toBe('abcdé');
+    runFrame();
+    expect(writes.map((w) => text(w.data))).toEqual(['key', 'abcdé']);
+    // That was a write in this frame, so the next output waits for another one.
+    scheduler.push(bytes('more'));
+    expect(writes).toHaveLength(2);
+    runFrame();
+    runFrame();
+    expect(frames).toHaveLength(0);
+    scheduler.push(bytes('later'));
+    expect(writes.map((w) => text(w.data))).toEqual(['key', 'abcdé', 'more', 'later']);
   });
 
   it('flushNow writes what is queued at once, and the pending frame then does nothing', () => {
     const { scheduler, writes, runFrame } = setup();
+    scheduler.push(bytes('first'));
     scheduler.push(bytes('last words'));
     scheduler.flushNow();
-    expect(writes.map((w) => text(w.data))).toEqual(['last words']);
+    expect(writes.map((w) => text(w.data))).toEqual(['first', 'last words']);
     runFrame();
-    expect(writes).toHaveLength(1);
+    expect(writes).toHaveLength(2);
   });
 
   it('acks the byte count only after xterm has parsed the write', () => {
@@ -52,25 +63,16 @@ describe('WriteScheduler', () => {
     expect(ack).toHaveBeenCalledWith(5);
   });
 
-  it('schedules a new frame for output that arrives after a flush', () => {
-    const { scheduler, frames, writes, runFrame } = setup();
-    scheduler.push(bytes('1'));
-    runFrame();
-    scheduler.push(bytes('2'));
-    expect(frames).toHaveLength(1);
-    runFrame();
-    expect(writes.map((w) => text(w.data))).toEqual(['1', '2']);
-  });
-
   it('ignores empty chunks and stops after dispose', () => {
     const { scheduler, frames, writes, runFrame } = setup();
     scheduler.push(new Uint8Array());
     expect(frames).toHaveLength(0);
     scheduler.push(bytes('x'));
+    scheduler.push(bytes('waiting'));
     scheduler.dispose();
     runFrame();
     scheduler.push(bytes('y'));
-    expect(writes).toHaveLength(0);
+    expect(writes.map((w) => text(w.data))).toEqual(['x']);
     expect(frames).toHaveLength(0);
   });
 });
@@ -120,6 +122,8 @@ describe('WriteScheduler with shell events', () => {
 
   it('splits the frame at events and fires each after the bytes before it are parsed', () => {
     const { scheduler, writes, ack, runFrame, fired } = setup();
+    scheduler.push(bytes('x'));
+    writes.pop();
     scheduler.push(bytes('out\r\n'), [end(5)], 30);
     scheduler.push(bytes('$ '), [prompt(0)], 20);
     runFrame();

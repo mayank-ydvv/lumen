@@ -10,7 +10,8 @@ export const commands = {
 	appVersion: (options?: InvokeOptions) => __TAURI_INVOKE<AppVersion>("app_version", undefined, options),
 	/**
 	 * Starts a shell in a new pane: the requested profile or shell, else the default.
-	 * Output arrives on the request's channel as raw bytes.
+	 * Output arrives on the request's channel as raw bytes. The first pane after a launch may get
+	 * the shell that was started early ([`EarlyShell`]).
 	 * 
 	 * # Errors
 	 * Fails for an unknown profile, or if a PTY cannot be opened or the shell cannot start.
@@ -86,7 +87,7 @@ export const commands = {
 	 * # Errors
 	 * Fails if the database cannot be written.
 	 */
-	sessionSave: (layout: string, panes: SavedPane_Deserialize[], options?: InvokeOptions) => __TAURI_INVOKE<null>("session_save", { layout, panes }, options),
+	sessionSave: (layout: string, panes: SavedPane_Deserialize[], next: NextLaunch_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<null>("session_save", { layout, panes, next }, options),
 	/**
 	 * The saved session, if any.
 	 * 
@@ -2574,6 +2575,33 @@ export type NamedServer_Serialize = {
 	more: boolean,
 	/**  Its arguments or address look secret. */
 	secret: boolean,
+};
+
+/**  The pane that has the keyboard, so the next launch can start its shell early. */
+export type NextLaunch = NextLaunch_Serialize | NextLaunch_Deserialize;
+
+/**  The pane that has the keyboard, so the next launch can start its shell early. */
+export type NextLaunch_Deserialize = {
+	/**  The UI's pane id. */
+	paneId: string,
+	/**  What it runs; `None` = the default. */
+	profile?: string | null,
+	/**  Width in character cells. */
+	cols: number,
+	/**  Height in character cells. */
+	rows: number,
+};
+
+/**  The pane that has the keyboard, so the next launch can start its shell early. */
+export type NextLaunch_Serialize = {
+	/**  The UI's pane id. */
+	paneId: string,
+	/**  What it runs; `None` = the default. */
+	profile: string | null,
+	/**  Width in character cells. */
+	cols: number,
+	/**  Height in character cells. */
+	rows: number,
 };
 
 /**  How a turn ended. */

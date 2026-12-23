@@ -9,12 +9,13 @@ import {
   errorMessage,
   loadSession,
   storeSession,
+  type NextLaunch,
   type SavedPane,
   type SavedSession,
 } from '../ipc';
 import { leaves } from '../layout/tree';
 import { flushSettings, useSettings } from '../store/settings';
-import { useTabs } from '../store/tabs';
+import { useTabs, type TabsState } from '../store/tabs';
 import { openSessions, pendingRestores } from '../terminal/registry';
 import { restoreLayout, snapshotLayout } from './layout';
 import { sshHostId } from '../ssh/hosts';
@@ -52,6 +53,15 @@ async function savePane(paneId: string, version: number): Promise<SavedPane> {
   return pane;
 }
 
+/** The pane that has the keyboard: the core starts its shell first next time. */
+function nextLaunch({ tabs, activeId, panes }: TabsState): NextLaunch {
+  const tab = tabs.find((t) => t.id === activeId) ?? tabs[0];
+  const paneId = tab?.focusedPaneId ?? '';
+  // Unknown size (never opened): the core then doesn't start early.
+  const { cols, rows } = openSessions.get(paneId)?.size ?? { cols: 0, rows: 0 };
+  return { paneId, profile: panes[paneId]?.profile ?? null, cols, rows };
+}
+
 async function saveNow(): Promise<void> {
   const state = useTabs.getState();
   if (!useSettings.getState().settings.restoreSession || state.tabs.length === 0) {
@@ -65,7 +75,7 @@ async function saveNow(): Promise<void> {
   if (layout === lastLayout && ids.every((id) => lastVersions.get(id) === version(id))) return;
 
   const panes = await Promise.all(ids.map((id) => savePane(id, version(id))));
-  await storeSession(layout, panes);
+  await storeSession(layout, panes, nextLaunch(state));
   lastLayout = layout;
   lastVersions.clear();
   for (const id of ids) lastVersions.set(id, version(id));

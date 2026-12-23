@@ -2,6 +2,7 @@
 import {
   commands,
   events,
+  type NextLaunch_Deserialize,
   type SavedPane_Deserialize,
   type SavedSession_Serialize,
   type AppVersion,
@@ -102,11 +103,12 @@ export const loadProfiles = (): Promise<Profile[]> => commands.profilesGet();
 export const saveProfiles = (profiles: Profile[]): Promise<null> => commands.profilesSet(profiles);
 
 export type SavedPane = SavedPane_Deserialize;
+export type NextLaunch = NextLaunch_Deserialize;
 export type SavedSession = SavedSession_Serialize;
 
 export const loadSession = (): Promise<SavedSession | null> => commands.sessionLoad();
-export const storeSession = (layout: string, panes: SavedPane[]): Promise<null> =>
-  commands.sessionSave(layout, panes);
+export const storeSession = (layout: string, panes: SavedPane[], next: NextLaunch): Promise<null> =>
+  commands.sessionSave(layout, panes, next);
 export const clearSession = (): Promise<null> => commands.sessionClear();
 /** Quits the app (call after saving). */
 export const appQuit = (): Promise<void> => commands.appQuit();

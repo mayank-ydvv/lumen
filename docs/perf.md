@@ -188,3 +188,24 @@ while an answer streams in.
 | The panel's own code, loaded when a tab is first opened | Git 18 KB, Docker 6 KB, scripts 2 KB, frame 3 KB | |
 
 Compare only within a row. The Mac's screen was locked while startup was measured, both builds alike.
+
+## 2026-12-23: Phase 6, startup and typing (same Mac, release build)
+
+`LUMEN_TRACE_STARTUP=<file>` makes Lumen write one line per milestone, up to "prompt drawn": the terminal has taken in the
+first prompt. That is later than what earlier phases measured (the shell's first output), so compare only within this table.
+
+| What | Before | Now | Budget |
+|---|---|---|---|
+| Launch → prompt drawn, empty `.zshrc` (8 runs each, taking turns, medians) | 417 ms | 406 ms | 300 ms ❌ |
+| Launch → prompt drawn, a `.zshrc` that takes 300 ms (7 runs each) | 720 ms | 495 ms | |
+| Key → drawn at the shell's own prompt (headless Chrome, mock core, 150 keys; without the shell's own time), median / p95 | 45.7 / 57.9 ms | 8.7–10.5 / 24–25 ms | 10 ms, at the limit |
+
+**The shell now starts before the window** (`src-tauri/src/early.rs`), so a slow shell configuration mostly runs while the
+window loads. "Before" is the same build without the note that names the first shell.
+**Where the rest goes** (medians): macOS starts the process 63, Tauri 75, the window 70, WebKit's process 45, loading and
+running the window's code 80 (1 MB, of which half is React and xterm.js), drawing the terminal 40, the prompt 28. Nothing
+left in there is both large and ours, so 300 ms is out of reach with a web view.
+**Typing:** output used to wait for the next frame, and xterm.js then drew it one frame later. The first output after a
+quiet frame is now written at once; what follows in the same frame is still joined.
+
+The Mac's screen was locked during these runs, both variants alike.

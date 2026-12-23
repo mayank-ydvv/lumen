@@ -94,6 +94,11 @@ saves the ~50 ms Lumen spends first, plus whatever your own `.zshrc` takes, whic
 core would have to read the saved layout to know which folder and profile to start in, which today only the UI does. Do it
 in the Phase 6 performance pass, relax the budget, or leave it?
 
+**Phase 6:** done. The shell starts before the window. With a `.zshrc` that takes 300 ms, launch to prompt went from 720 to
+495 ms; with an empty one only from 417 to 406 ms. The remaining 400 ms are macOS, WebKit and the window's own code
+(`docs/perf.md`). **Your call:** set the budget to what a web view can do (I suggest 450 ms), or keep 300 as a wish. The
+checks in CI use "no worse than today" until you decide.
+
 ## 12. Key latency in the input box (Phase 3)
 The budget is 10 ms from key to screen. In Chrome at 60 Hz the box takes 11–12 ms (median; 19 ms when deleting) and about
 20 ms at p95. A bare text field takes 7 and 19 ms, because every key waits for the next frame (up to 16.7 ms). Options:
@@ -101,6 +106,8 @@ keep the box and read the budget as "at most one frame" (my recommendation), or 
 default. WebKit, which the macOS app uses, is not measured yet; that belongs in the Phase 6 performance pass.
 Phase 4: no change at Intermediate. At Beginner, where a hint follows the cursor, the median was 1.2 ms higher, which is
 within the noise of the measurement, so I can't promise it costs nothing.
+Phase 6: typing at the shell's own prompt was a frame or more slower than it had to be; fixed (46 → about 10 ms in the same
+test). The box is unchanged, and WebKit is still not measured.
 
 ## 13. Phase 3 choices to confirm (made while building)
 - **Workflows wait instead of ending when you type.** The plan said a run stops if you type in the pane. It does stop

@@ -25,7 +25,12 @@ const empty: TabsState = { tabs: [], activeId: undefined, panes: {}, nextId: 1 }
  * mark new output. */
 function fakeSession(paneId: string, output: string, cwd: string) {
   const serialize = vi.fn(() => output);
-  const fake = { outputVersion: 1, serialize, cwd: () => Promise.resolve(cwd) };
+  const fake = {
+    outputVersion: 1,
+    size: { cols: 90, rows: 20 },
+    serialize,
+    cwd: () => Promise.resolve(cwd),
+  };
   openSessions.set(paneId, fake as unknown as TerminalSession);
   return {
     serialize,
@@ -51,7 +56,8 @@ describe('session saver', () => {
     fakeSession('pane-2', 'two', '/b');
     await saveSession();
     expect(save).toHaveBeenCalledTimes(1);
-    const [layout, panes] = save.mock.calls[0] ?? [];
+    const [layout, panes, next] = save.mock.calls[0] ?? [];
+    expect(next).toEqual({ paneId: 'pane-2', profile: null, cols: 90, rows: 20 });
     expect(layout).toBe(JSON.stringify(snapshotLayout(useTabs.getState())));
     expect(panes).toEqual([
       { paneId: 'pane-1', cwd: '/a', scrollback: 'one' },
