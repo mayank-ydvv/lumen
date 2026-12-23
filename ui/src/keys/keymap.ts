@@ -31,6 +31,7 @@ export type Action =
   | { type: 'askAiFailure' }
   | { type: 'toggleInputBox' }
   | { type: 'nextRegion' }
+  | { type: 'tour' }
   | { type: 'sshServers' };
 
 export type Preset = 'lumen' | 'vscode' | 'iterm';
@@ -129,6 +130,7 @@ export const ACTIONS = {
     group: 'App',
     action: { type: 'nextRegion' },
   },
+  tour: { label: 'Welcome tour', group: 'App', action: { type: 'tour' } },
   palette: { label: 'Command palette', group: 'App', action: { type: 'palette' } },
   openSettings: { label: 'Open settings', group: 'App', action: { type: 'openSettings' } },
 } satisfies Record<string, ActionInfo>;

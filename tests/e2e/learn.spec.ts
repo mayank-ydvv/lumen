@@ -83,11 +83,10 @@ test('every part of a command is explained, on hover, in the card and in the con
   page,
 }) => {
   // Asked once, without taking the keyboard.
-  const level = page.getByRole('region', { name: /know the terminal/ });
-  await expect(level).toBeVisible();
-  await page.screenshot({ path: 'results/skill.png', animations: 'disabled' });
-  await level.getByRole('button', { name: /new to this/ }).click();
-  await expect(level).toHaveCount(0);
+  const tour = page.getByRole('region', { name: 'Welcome to Lumen' });
+  await tour.getByRole('radio', { name: /new to this/ }).click();
+  await tour.getByRole('button', { name: 'Skip the tour' }).click();
+  await expect(tour).toHaveCount(0);
   await expect(box(page)).toBeFocused();
 
   // Beginner: the part at the cursor.

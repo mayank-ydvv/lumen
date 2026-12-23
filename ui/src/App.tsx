@@ -17,7 +17,7 @@ import { CommandBuilder } from './learn/CommandBuilder';
 import { ExplainCard } from './learn/ExplainCard';
 import { AskPanel } from './learn/AskPanel';
 import { LearnDrawer } from './learn/LearnDrawer';
-import { SkillCard } from './learn/SkillCard';
+import { Tour } from './learn/Tour';
 import { PaneGrid } from './layout/PaneGrid';
 import { loadSession, onQuitRequested } from './ipc';
 import { restoreSession, saveAndQuit, startAutosave } from './session/saver';
@@ -124,7 +124,7 @@ function Workspace({ version }: { version: string }) {
       <ExplainCard />
       <AskPanel />
       <CommandBuilder />
-      <SkillCard />
+      <Tour />
       <LinkHint />
       <SearchAll />
       <HistoryPanel />
@@ -164,6 +164,10 @@ export function App() {
     ])
       .then(() => restoreSession(session)) // needs the "restore session" setting
       .finally(() => {
+        // Nobody chose a level yet: the first launch.
+        if (useSettings.getState().settings.skill === null) {
+          useUi.getState().setTour({ step: 0, byHand: false });
+        }
         setSettingsReady(true);
       });
   }, [loadVersion]);

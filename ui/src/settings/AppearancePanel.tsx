@@ -1,3 +1,4 @@
+import { RadioGroup } from 'radix-ui';
 import { useEffect, useState } from 'react';
 import { listFonts, type Settings } from '../ipc';
 import { useSettings } from '../store/settings';
@@ -48,18 +49,18 @@ export function AppearancePanel() {
   return (
     <>
       <Section title="Theme">
-        <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-2.5 pt-2">
+        <RadioGroup.Root
+          aria-label="Theme"
+          value={settings.theme}
+          onValueChange={(theme) => {
+            update({ theme });
+          }}
+          className="grid grid-cols-3 gap-2.5 pt-2"
+        >
           {THEMES.map((t) => (
-            <ThemeCard
-              key={t.id}
-              theme={t}
-              selected={t.id === settings.theme}
-              onSelect={() => {
-                update({ theme: t.id });
-              }}
-            />
+            <ThemeCard key={t.id} theme={t} selected={t.id === settings.theme} />
           ))}
-        </div>
+        </RadioGroup.Root>
       </Section>
       <Section title="Text">
         <Row label="Font" hint="Monospace fonts installed on this computer.">

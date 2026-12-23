@@ -46,6 +46,9 @@ interface UiStore {
   /** Opens the project panel at a tab. */
   showTool: (tool: Tool) => void;
   closeTools: () => void;
+  /** The first-launch tour's step, if it is open. `byHand`: opened from the palette. */
+  tour: Tour | null;
+  setTour: (tour: Tour | null) => void;
   /** The command history panel. */
   historyOpen: boolean;
   setHistoryOpen: (open: boolean) => void;
@@ -59,6 +62,11 @@ interface UiStore {
   /** The link under the pointer, for the hint and the right-click menu. */
   hoveredLink: HoveredLink | null;
   setHoveredLink: (link: HoveredLink | null) => void;
+}
+
+export interface Tour {
+  step: number;
+  byHand: boolean;
 }
 
 export interface HoveredLink {
@@ -107,6 +115,10 @@ export const useUi = create<UiStore>()((set) => ({
   },
   closeTools: () => {
     set({ toolsOpen: false });
+  },
+  tour: null,
+  setTour: (tour) => {
+    set({ tour });
   },
   historyOpen: false,
   setHistoryOpen: (historyOpen) => {

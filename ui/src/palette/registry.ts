@@ -141,6 +141,13 @@ export function runAction(action: Action): void {
     case 'palette':
       useUi.getState().setPaletteOpen(true);
       break;
+    case 'tour': {
+      const { closeTools, setAgentOpen, setTour } = useUi.getState();
+      closeTools(); // it would be hidden behind them
+      setAgentOpen(false);
+      setTour({ step: 0, byHand: true });
+      break;
+    }
     case 'nextRegion':
       focusNextRegion();
       break;
@@ -184,6 +191,7 @@ export function isAvailable(action: Action): boolean {
     case 'openSettings':
     case 'sshServers':
     case 'nextRegion':
+    case 'tour':
     case 'agentPanel':
     case 'gitPanel':
     case 'scriptsPanel':
