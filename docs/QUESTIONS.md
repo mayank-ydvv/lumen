@@ -149,12 +149,14 @@ those messages may be relied on. **To do before Phase 6 publishes anything.**
 - **`DOCKER_HOST` set only in your `.zshrc` isn't seen by the Docker tab,** as with `CLAUDE_CONFIG_DIR` in 18. The tab would
   then show another Docker than the terminal does. `docker context use …` works in both.
 
-## 20. macOS 27's Siri badge covers text in the terminal
-macOS draws a small round badge ("Siri Waveform Orb") at the text cursor. Seen in Lumen in a container's shell: it covered
-the `#` prompt. It wasn't there at Lumen's own input box when I looked, but I didn't test that on purpose.
-- **Likely fix:** tell macOS that Lumen's web view doesn't use Writing Tools (`writingToolsBehavior = none`, macOS 15+).
-  Apple's headers say the system then ignores the view. Not tried yet, so not shown to remove the badge.
-- **What it costs:** `objc2` and `objc2-web-kit` as direct dependencies on macOS (MIT, active, already in the app through Tauri,
-  so next to no size), one `unsafe` call (the workspace forbids `unsafe`, so an exception for one small file), and the main
-  window created in Rust instead of in `tauri.conf.json`.
-- **My recommendation:** do it. Without it, macOS 27 users can't read the start of the line they type on.
+## 20. macOS 27's Siri badge covered text in the terminal (fixed 2026-12-23)
+macOS draws a small round badge at the text cursor of an empty text field. A terminal's own hidden field is always empty, so
+the badge stayed and covered the start of the line in a running program.
+- **What I suggested here didn't work.** With Writing Tools switched off for the web view the badge still came, and so it did with
+  `writingsuggestions="false"` on the field. WebKit looks at neither.
+- **What does:** macOS first asks the web view whether the badge is allowed (`allowsWritingToolsAffordance`), and Lumen's web
+  view now answers no (`src-tauri/src/siri_badge.rs`).
+- **What it cost:** one direct dependency on macOS (`objc2`, MIT, active, already in the app through Tauri), not two, and one small
+  file with `unsafe` code. The main window is still created from `tauri.conf.json`.
+- **The catch:** Apple documents that name for its own text fields, not for web views. If a later macOS stops asking, the badge
+  comes back; nothing else would break.

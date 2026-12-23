@@ -3,6 +3,8 @@
 pub mod ipc;
 pub mod node;
 pub mod quake;
+#[cfg(target_os = "macos")]
+pub mod siri_badge;
 
 use lumen_pty::PtyManager;
 use lumen_storage::Store;
@@ -82,7 +84,12 @@ pub fn run() -> anyhow::Result<()> {
             quake::set_hotkey(app.handle(), settings.quake_hotkey);
             app.manage(store);
             #[cfg(target_os = "macos")]
-            app.set_menu(ipc::lifecycle::app_menu(app.handle())?)?;
+            {
+                app.set_menu(ipc::lifecycle::app_menu(app.handle())?)?;
+                if let Some(window) = app.get_webview_window("main") {
+                    siri_badge::switch_off(&window)?;
+                }
+            }
             Ok(())
         })
         .on_window_event(|window, event| {

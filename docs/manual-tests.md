@@ -244,4 +244,11 @@ the real app on macOS 27 (2026-12-23). Use a throwaway project, and in Docker a 
 | 7 | Scripts tab in a Node project, from a subfolder | The right package manager; a click runs the command in the terminal | app ✅ (npm, from the project folder), mock ✅, commands: tests | | |
 | 8 | `docker run -d --name lumen-check alpine sh -c 'while :; do date; sleep 2; done'`, then the Docker tab: log, stop, start, restart, shell | Each does what it says; other containers are untouched | app ✅, mock ✅ | | |
 | 9 | The core alone on that container: `LUMEN_TEST_CONTAINER=$(docker inspect -f '{{.Id}}' lumen-check) cargo test -p lumen --lib docker -- --ignored` | Passes | ✅ | | |
+
+## macOS 27: no Siri badge at the cursor
+
+| # | Step | Expected | macOS |
+|---|---|---|---|
+| 1 | Type `sh`, press Enter, wait 3 seconds | No round badge over the `sh-3.2$` prompt | app ✅ 2026-12-23 (window list, Lumen in the background) |
+| 2 | The same in the drop-down window | The same | |
 | 10 | Quit Docker, "Look again" | "Docker isn’t running", with what to do | mock ✅, message: tests | | |

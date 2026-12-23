@@ -75,7 +75,7 @@ pub fn toggle(app: &AppHandle) -> tauri::Result<()> {
 }
 
 fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
-    WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
+    let window = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("index.html".into()))
         .title("Lumen")
         .decorations(false)
         .always_on_top(true)
@@ -83,7 +83,10 @@ fn create(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .resizable(false)
         .visible(false)
         .visible_on_all_workspaces(true)
-        .build()
+        .build()?;
+    #[cfg(target_os = "macos")]
+    crate::siri_badge::switch_off(&window)?;
+    Ok(window)
 }
 
 /// Full width of the work area (menu bar and dock/taskbar excluded) of the screen under the
