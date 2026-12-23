@@ -256,3 +256,15 @@ Not measured: frames in WebKit (it draws none while the Mac's screen is locked) 
 
 - **Memory:** a program started without its app bundle shows 160–220 MB, old and new alike. Compare bundles with bundles.
 - `LUMEN_PERF_SETTINGS='{"look":"classic"}' pnpm perf:ui` measures another look or level.
+
+## 2026-12-24: the Claude Code course (same Mac, screen locked, release builds taking turns)
+
+| What | Notebook build | With the course | Budget |
+|---|---|---|---|
+| Launch → first prompt, 8 runs each, median (range) | 400 ms (353–446) | 404 ms (351–455): the same within the noise | 300 ms ❌ |
+| Idle memory, level Beginner, 2 runs each | 133, 134 MB | 132, 133 MB | 80 MB ❌ |
+| Key → screen, shell's prompt / input box (Chrome, mock core) | 11.6–14.3 / 14.8–17.0 ms | 11.9 / 13.4 ms | 10 ms ❌ |
+| Work per frame while scrolling, 100 MB / 60 commands with notes, p95 | 8.0 / 8.6 ms | 9.2 / 10.7 ms | 16 ms ✅ |
+| App, compressed (`tar -cz`) | 13.8 MB | 14.2 MB | 20 MB ✅ |
+
+- The scrolling figures of the older build are from the day before, not taken in turns, so the small difference says little.

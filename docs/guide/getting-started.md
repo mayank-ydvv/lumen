@@ -30,6 +30,16 @@ Type a command on the framed line and press Enter:
 | Search everything you ever ran | ⇧⌘H | Ctrl+Shift+H |
 | Settings | ⌘, | Ctrl+, |
 
+## New to computers' insides, or to Claude Code?
+*Lessons → Claude Code from zero* starts with what a file and a folder are, and ends with a web page you made. Eight lessons,
+5 to 20 minutes each; you can stop at any time and go on another day.
+
+- **Lessons 1 to 7 are practice.** The answers in the Agent panel are prepared. Nothing is sent, you need no account, and AI
+  can stay switched off. Your pages are really written, but only into a practice folder.
+- **Lesson 8 is for real, and optional.** It installs Claude Code, helps you sign in and makes the page with it. You run every command
+  yourself, and Lumen never sees your password. It needs a paid plan from Anthropic.
+- **A dotted word** can be clicked, and says what it means.
+
 ## Learn by doing
 Open *Lessons* from the palette. Each lesson has its own practice folder, so nothing can happen to your files. Lumen checks
 each step by looking at what your command did, not at what you typed, so any right answer counts.

@@ -52,6 +52,11 @@ that any right answer counts.
 
 `output`, `without` and `has` are regular expressions. In YAML, put them in quotes.
 
+## Other kinds of steps
+Lumen's own course for beginners also has steps to read, questions, practice in the Agent panel with prepared answers, and
+steps that look at the computer. `lessons/computer.yaml`, `page.yaml` and `real.yaml` show them, and `crates/learn/src/lessons.rs`
+describes them. Plugins can't use them yet.
+
 ## Good lessons
 - One new thing per step, and one short sentence for it. Words in backticks are shown as code.
 - Say why, not only how. Tell people when silence is normal.

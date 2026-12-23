@@ -191,7 +191,17 @@ In the order that makes sense:
   build; "no worse than" limits do. I suggest changing the budgets to 450 ms and 250 MB, which a web view can keep.
 - **The code of conduct** sends reports through GitHub's private form. If you'd rather give an address, tell me which.
 
-## 23. A Claude Code tutor for complete beginners (asked for 2026-12-23, not planned yet)
-You want Lumen to teach Claude Code to people who know nothing about computers' insides or terminals. It gets a plan of its own
-once you have tried the new screen. To settle there: whether practice costs money (a real account) or uses a stand-in, and
-whether it is part of Lessons (my suggestion) or a place of its own.
+## 23. The Claude Code course: only you can do these (built 2026-12-24)
+The plan you approved is built. What is left needs a person:
+- **Give it to one person who has never used a terminal,** and watch without helping. Where they stop is the most useful thing we
+  can learn. Start: *Lessons → Files, folders, programs*.
+- **Lesson 8 on your own account.** I tried it only with stand-ins for the installer, the sign-in and Anthropic. Quit Lumen and open it from
+  the Finder first. As you have Claude Code already, it will skip to the folder `my-page`.
+- **Look at the lessons in the real app.** The screen was locked, so I looked at pictures from a browser and measured the real window.
+
+Choices I made while building:
+- **Lesson 8 begins its page anew if you come back another day,** because it can't know which tab was in `my-page`. What is on the
+  computer already is skipped.
+- **"Go on anyway"** appears when Lumen thinks a step isn't done. Lumen can be wrong, and nobody should get stuck.
+- **The invitation "New to this?"** in the Agent panel shows until the course is finished, and never at level Pro.
+- **Question 17** (whether Lumen may use a claude.ai sign-in) touches lesson 8 only.

@@ -291,3 +291,22 @@ the real app on macOS 27 (2026-12-23). Use a throwaway project, and in Docker a 
 | 11 | Your own prompt (Starship, Powerlevel10k, two lines, right side) | Covered by the heading, or shown as it is; never half | app ✅ for two lines and right side; themes not tried | | |
 | 12 | fish and PowerShell | As in zsh | not installed here | | |
 | 13 | The drop-down window | The same page | | | |
+
+## The Claude Code course
+
+"App ✅" was played by a script inside the real app on macOS 27 (2026-12-24) with a throwaway home and the screen locked, so nobody has looked at
+it there yet; "mock ✅" is `pnpm e2e`.
+
+| # | Step | Expected | macOS | Linux | Windows |
+|---|---|---|---|---|---|
+| 1 | First start, "I'm new to this", through the tour | It ends with "Start the first lesson" | mock ✅ | | |
+| 2 | Lesson 1, only with the keyboard; a wrong answer; a dotted word | An explanation instead of a red cross; the meaning of the word | mock ✅ | | |
+| 3 | Lesson 2: a wrong command, then the right one | It says what was different, and nothing breaks | mock ✅ | | |
+| 4 | Lessons 4 to 7 with AI switched off and no network | They work; "Practice" stands at the top; each lesson can be finished | app ✅ (network on) | | |
+| 5 | In lesson 4, `<script>` as the name | It is shown as text on the page | app ✅ | | |
+| 6 | Close Lumen in the middle of lesson 5, start again, take it up | It goes on at that step, and the page is as it was | app ✅ | | |
+| 7 | Lesson 7: accept the command it is right to refuse | It isn't run; the lesson says why no is better | app ✅ | | |
+| 8 | Lesson 8 with Claude Code missing | Install (with the warning), path, sign in, folder; then the Agent panel | app ✅ with stand-ins | | |
+| 9 | Lesson 8 with Claude Code there and signed in | Those steps are skipped | app ✅ with stand-ins | | |
+| 10 | Lesson 8 on a real account to the end | Your own page in the browser | | | |
+| 11 | Lessons 1 to 8 by eye, Notebook and Notebook Night, window 1100×700 | Everything can be read and reached | pictures of the mock ✅ | | |

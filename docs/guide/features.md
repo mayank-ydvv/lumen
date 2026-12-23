@@ -29,7 +29,7 @@ also has the ones of VS Code and iTerm.
 - **Danger warnings** before commands that delete or open up more than you may mean. They teach; they are not a protection
   against malicious programs, because Lumen can't see inside scripts.
 - **Workflows:** several commands with blanks to fill in, saved and shared as text.
-- **Lessons:** short courses in a practice folder.
+- **Lessons:** short courses in a practice folder. *Claude Code from zero* is for people who have never used a terminal.
 
 ## AI help (off until you turn it on)
 Turn plain English into a command, or ask why something failed. You see the exact text before it is sent, with secrets
