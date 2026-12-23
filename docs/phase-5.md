@@ -104,6 +104,9 @@ several of its assumptions are out of date, so this plan replaces them.
 8. **Hardening, then stop for you.** Security review, Windows audit by reading, measurements, screenshots, docs.
 
 ## 5B: Git, Docker, scripts
+
+**Built on 2026-12-23;** what differs from the steps below is in the decisions log in `CLAUDE.md`.
+
 9. **Git panel.** `crates/git/src/{diff,stage,conflict}.rs`, `ui/src/git/`.
    - Status, stage and unstage by file or part, commit and amend, create and switch branches (Git itself refuses when work
      would be lost, and its reason is shown).

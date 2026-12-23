@@ -174,3 +174,17 @@ also leaves out the real call to Rust. Still not measured: key times in WebKit, 
 Compare only within a row. The app was started in the background while another app was full screen, both builds alike.
 Not measured: memory with four sessions (each is a Claude Code process of its own, outside Lumen's 80 MB budget), and typing
 while an answer streams in.
+
+## 2026-12-23: Phase 5B, Project panel (same Mac, release build)
+
+| What | Measured | Budget |
+|---|---|---|
+| Launch → first prompt, 9 runs each, 5A and current builds alternating | 5A: median 372 ms (367–377, and 971 for the very first run); now: 372 ms (367–405) | 300 ms ❌, unchanged by this phase |
+| Key → painted in the input box (Chrome, 60 Hz, mock core), median / p95, both UIs taking turns, 368 keys each | 5A: 15.4 / 20.9 ms; now: 15.5 / 21.3 ms | 10 ms ❌, unchanged |
+| State of a Git project with 10,000 files, 500 of them changed | median 24 ms (24–28) | |
+| One file's changes in that project | 3.4 ms | |
+| App, compressed (`tar.gz`) | 13.1 → 13.5 MB | 20 MB installer ✅ (own target 14 MB ✅) |
+| App binary | 33.5 → 34.2 MB | |
+| The panel's own code, loaded when a tab is first opened | Git 18 KB, Docker 6 KB, scripts 2 KB, frame 3 KB | |
+
+Compare only within a row. The Mac's screen was locked while startup was measured, both builds alike.

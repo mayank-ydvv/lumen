@@ -141,3 +141,10 @@ those messages may be relied on. **To do before Phase 6 publishes anything.**
   `PATH` from the pane. Should Lumen also take this one from the pane?
 - **Your own MCP servers are changed through `claude mcp`,** not by writing `~/.claude.json`, because Claude Code writes that
   file all the time. The cost: servers with settings Lumen doesn't know can only be changed in Claude Code.
+
+## 19. Phase 5B choices to confirm (made while building)
+- **One Project panel with three tabs,** in the Agent panel's place, so only one of the two is open. Would you rather see both?
+- **No button to throw changes away.** The plan didn't have one, and it can't be undone. Lumen's undo points could make it
+  safe. Do you want it?
+- **`DOCKER_HOST` set only in your `.zshrc` isn't seen by the Docker tab,** as with `CLAUDE_CONFIG_DIR` in 18. The tab would
+  then show another Docker than the terminal does. `docker context use …` works in both.

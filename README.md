@@ -4,8 +4,8 @@ An open-source, cross-platform desktop terminal (Windows, macOS, Linux) that is 
 experts, and has built-in support for Claude Code and other CLI tools. Built with Tauri 2, a Rust core and a
 React + TypeScript UI.
 
-> **Status:** Phase 5, first half: the Agent panel, which runs your own Claude Code with reviewable changes and undo. The
-> Git and Docker panels come next. Phase 4 before it: Lumen explains every part of a command offline, warns before dangerous ones, builds commands
+> **Status:** Phase 5: the Agent panel, which runs your own Claude Code with reviewable changes and undo, and the Project
+> panel with Git, project scripts and Docker. Phase 4 before it: Lumen explains every part of a command offline, warns before dangerous ones, builds commands
 > from a form, teaches five short lessons in a practice folder, and can ask Claude or a local Ollama model when you tell
 > it to. Built on the command palette, input box, autocomplete, error help and workflows (Phase 3), command blocks and
 > searchable history (Phase 2) and tabs, splits, profiles, session restore, search, SSH and more (Phase 1).
@@ -117,6 +117,18 @@ folder of the current pane. Lumen never sees your Claude sign-in.
 `cargo test -p lumen-claude-bridge` drives the installed `claude` against a stand-in service on this computer, without an
 account or cost.
 
+## Project panel (Git, scripts, Docker)
+
+The folder button at the top right opens it for the project in the current pane.
+
+- **Git.** Stage files or single parts of them, commit, change the last commit, make and switch branches, and resolve
+  conflicts part by part. Changes go through your own `git`, so your hooks, signing and large-file rules apply. Push and pull
+  run in the terminal, where you can see them and answer Git's questions. There is no button that throws changes away.
+- **Scripts.** What `package.json`, `pyproject.toml` and `Cargo.toml` offer, each with the exact command. A click runs it in
+  the terminal.
+- **Docker.** Containers and images through your own `docker` command: start, stop, restart, read the log, open a shell.
+- **Not in SSH panes,** and only with Lumen's shell integration.
+
 ## Command data for autocomplete
 
 `crates/complete/specs.db` (names, flags and descriptions of about 700 commands) is committed, so normal builds need
@@ -143,8 +155,9 @@ changes, because CI fails on stale bindings.
 
 ```
 src-tauri/   Tauri app: entry point, IPC registration (src/ipc), capabilities, config
-crates/      Rust core: pty, shell-integration, blocks, storage, complete, learn, ai, claude-bridge, ssh, git
-ui/          React UI: src/{terminal,blocks,palette,learn,claude,settings,store,ipc}
+crates/      Rust core: pty, shell-integration, blocks, storage, complete, learn, ai, claude-bridge, ssh, git,
+             diff, tools
+ui/          React UI: src/{terminal,blocks,palette,learn,claude,git,docker,scripts,tools,settings,store,ipc}
 shell/       Shell hook scripts
 tests/agent/ Stand-in for Anthropic's service, for tests
 lessons/     YAML lessons
