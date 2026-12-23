@@ -158,11 +158,14 @@ function Row(props: {
 
 /** The first lesson that isn't finished. */
 export function NextLesson() {
-  const lesson = useLessons((s) => nextLesson(s.list?.lessons ?? []));
+  const beginner = useSettings((s) => s.settings.skill === 'beginner');
+  const lesson = useLessons((s) => nextLesson(s.list?.lessons ?? [], beginner));
   useEffect(() => {
     if (useLessons.getState().list === null) void useLessons.getState().load();
   }, []);
-  if (!lesson) return null;
+  // The open list or lesson says it already.
+  const open = useLessons((s) => s.open);
+  if (!lesson || open) return null;
   return (
     <section aria-label="Your next lesson" className="shrink-0">
       <h2 className="flex items-center gap-2 text-[14.5px] font-semibold text-fg">
@@ -174,13 +177,10 @@ export function NextLesson() {
       </p>
       <button
         type="button"
-        onClick={() => {
-          useLessons.setState({ open: true });
-          void useLessons.getState().start(lesson.id);
-        }}
+        onClick={() => void useLessons.getState().take(lesson.id)}
         className="mt-2 rounded-control border border-accent px-3 py-1 font-semibold text-accent transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
       >
-        {lesson.done > 0 ? 'Start it again' : 'Start lesson'}
+        {lesson.done === 0 ? 'Start lesson' : lesson.terminal ? 'Start it again' : 'Go on with it'}
       </button>
     </section>
   );

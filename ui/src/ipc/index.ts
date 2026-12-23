@@ -15,7 +15,7 @@ import {
 } from './bindings';
 
 /** IPC contract version this UI was built against; must match the core's `IPC_SCHEMA`. */
-export const IPC_SCHEMA = 9;
+export const IPC_SCHEMA = 10;
 
 export type { AppVersion };
 /** Floats are typed `number | null` by specta (NaN serializes as null); the core clamps

@@ -23,12 +23,26 @@ describe('start page', () => {
 
   it('offers the lesson already begun, else the first open one that works here', () => {
     const lesson = (id: string, done: number, problem: string | null = null) => ({
-      ...{ id, title: id, about: '', minutes: 5, steps: 3, plugin: null },
+      ...{
+        id,
+        title: id,
+        about: '',
+        minutes: 5,
+        steps: 3,
+        plugin: null,
+        course: null as string | null,
+        terminal: true,
+      },
       ...{ done, problem },
     });
-    const next = (...l: ReturnType<typeof lesson>[]) => nextLesson(l)?.id;
+    const next = (...l: ReturnType<typeof lesson>[]) => nextLesson(l, true)?.id;
     expect(next(lesson('a', 3), lesson('b', 0, 'no'), lesson('c', 0), lesson('d', 0))).toBe('c');
     expect(next(lesson('a', 0), lesson('b', 2))).toBe('b');
     expect(next(lesson('a', 3))).toBeUndefined();
+
+    const course = { ...lesson('zero', 0), course: 'claude' };
+    expect(nextLesson([course, lesson('a', 0)], true)?.id).toBe('zero');
+    expect(nextLesson([course, lesson('a', 0)], false)?.id).toBe('a');
+    expect(nextLesson([course, lesson('a', 3)], false)?.id).toBe('zero');
   });
 });

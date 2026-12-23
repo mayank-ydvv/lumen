@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { errorMessage } from '../ipc';
 import {
+  lessonNext,
   lessonsList,
   lessonStart,
   onLessonProgress,
@@ -36,14 +37,20 @@ interface LessonsStore {
   open: boolean;
   list: LessonList | null;
   current: Current | null;
+  /** The list is shown, while a lesson may still be going on. */
+  listing: boolean;
   error: string | null;
   toggle: () => void;
   close: () => void;
-  /** Back to the list; the pane stays. */
+  /** Back to the list. A lesson that isn't finished can be gone on with. */
   leave: () => void;
   load: () => Promise<void>;
-  /** Starts a lesson, or starts it over, in a new tab. */
-  start: (id: string) => Promise<void>;
+  /** Shows a lesson: the one going on, or a new start. */
+  take: (id: string) => Promise<void>;
+  /** Starts a lesson, in a new tab if it has commands. `again`: from its first step. */
+  start: (id: string, again?: boolean) => Promise<void>;
+  /** On from a step that is read, or answered with the option `choice`. */
+  next: (choice?: number) => Promise<void>;
   /** Puts a command at the lesson's prompt; `false` if it can't go there. */
   type: (command: string) => boolean;
 }
@@ -55,6 +62,7 @@ export const useLessons = create<LessonsStore>()((set, get) => ({
   open: false,
   list: null,
   current: null,
+  listing: false,
   error: null,
   toggle: () => {
     const open = !get().open;
@@ -65,7 +73,9 @@ export const useLessons = create<LessonsStore>()((set, get) => ({
     set({ open: false });
   },
   leave: () => {
-    set({ current: null, error: null });
+    const { current } = get();
+    const over = current !== null && current.step >= current.run.steps.length;
+    set({ listing: true, error: null, ...(over ? { current: null } : {}) });
     void get().load();
   },
   load: async () => {
@@ -84,15 +94,24 @@ export const useLessons = create<LessonsStore>()((set, get) => ({
       set({ error: errorMessage(err) });
     }
   },
-  start: async (id) => {
+  take: async (id) => {
+    const { current, start } = get();
+    if (current?.run.lesson === id && current.step < current.run.steps.length) {
+      set({ open: true, listing: false });
+    } else {
+      set({ open: true });
+      await start(id);
+    }
+  },
+  start: async (id, again = false) => {
     if (starting) return;
     starting = true;
     try {
       const old = get().current;
-      const run = await lessonStart(id);
-      set({ current: { run, step: 0, miss: null }, error: null });
+      const run = await lessonStart(id, again);
+      set({ current: { run, step: run.step, miss: null }, listing: false, error: null });
       const tabs = useTabs.getState();
-      tabs.add(`${PREFIX}${run.run}`);
+      if (run.terminal) tabs.add(`${PREFIX}${run.run}`);
       // After opening the new one: closing the last tab would close the window.
       if (old) {
         panesOf(old.run.run).forEach((id) => {
@@ -103,6 +122,23 @@ export const useLessons = create<LessonsStore>()((set, get) => ({
       set({ error: errorMessage(err) });
     } finally {
       starting = false;
+    }
+  },
+  next: async (choice) => {
+    const run = get().current?.run;
+    if (!run) return;
+    try {
+      const progress = await lessonNext(run.run, choice ?? null);
+      const current = advance(get().current, progress);
+      set({ current, error: null });
+      if (progress.miss === null && run.steps[progress.step]?.todo.type === 'command') {
+        const pane = panesOf(run.run)[0];
+        if (pane === undefined) return;
+        useTabs.getState().focusPane(pane);
+        openSessions.get(pane)?.focus();
+      }
+    } catch (err) {
+      set({ error: errorMessage(err) });
     }
   },
   type: (command) => {

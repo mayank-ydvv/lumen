@@ -12,7 +12,10 @@ use super::pty::ChannelSink;
 use super::settings::stored_settings;
 use lumen_blocks::text::plain_text;
 use lumen_blocks::{Finished, Tracker};
-use lumen_learn::{Lesson, Miss, Outcome, Practice, Shell, lesson, lesson_of, lessons, prune};
+use lumen_learn::{
+    Lesson, Miss, Outcome, Practice, Shell, Step, Term, Todo, lesson, lesson_of, lessons, prune,
+    words,
+};
 use lumen_pty::{Output, OutputSink, PaneId, PaneObserver, PtyManager, SpawnOptions};
 use lumen_shell_integration::ShellKind;
 use lumen_storage::Store;
@@ -44,6 +47,10 @@ pub struct LessonInfo {
     pub about: String,
     /// About how long it takes.
     pub minutes: u32,
+    /// The course it belongs to; `null` for the terminal lessons.
+    pub course: Option<String>,
+    /// It has commands, so it begins at its first step each time.
+    pub terminal: bool,
     /// How many steps it has.
     pub steps: u32,
     /// The most steps ever done in one go.
@@ -66,21 +73,67 @@ pub struct LessonList {
     pub streak: u32,
 }
 
-/// One thing to do. The texts may hold `code` in backticks.
+/// One step. The texts may hold `code` in backticks.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
 pub struct LessonStep {
     /// A few words.
     pub title: String,
     /// What there is to learn.
     pub text: String,
+    /// The drawing to show with it.
+    pub picture: Option<String>,
+    /// The words it explains itself.
+    pub words: Vec<String>,
+    /// A page to read more.
+    pub link: Option<LessonLink>,
     /// What to do.
-    pub task: String,
-    /// Shown when asked for.
-    pub hint: String,
-    /// A command that does it.
-    pub solution: String,
+    pub todo: LessonTodo,
     /// Shown once it is done; may be empty.
     pub after: String,
+}
+
+/// A page on the internet.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct LessonLink {
+    /// What to click.
+    pub label: String,
+    /// Its address.
+    pub url: String,
+}
+
+/// What a step asks for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum LessonTodo {
+    /// Only reading.
+    Read,
+    /// Choosing an answer.
+    Choose {
+        /// The question.
+        ask: String,
+        /// The answers, in order.
+        options: Vec<String>,
+    },
+    /// Running a command.
+    Command {
+        /// What to do.
+        task: String,
+        /// Shown when asked for.
+        hint: String,
+        /// A command that does it.
+        solution: String,
+    },
+}
+
+/// A word that can be looked up.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+pub struct LessonWord {
+    /// The word.
+    pub word: String,
+    /// Its other forms.
+    pub also: Vec<String>,
+    /// One or two sentences.
+    pub means: String,
 }
 
 /// A lesson that was just started.
@@ -92,11 +145,55 @@ pub struct LessonRun {
     pub lesson: String,
     /// The lesson's name.
     pub title: String,
+    /// It needs a pane.
+    pub terminal: bool,
+    /// How many steps are done already.
+    pub step: u32,
     /// What to do, in order.
     pub steps: Vec<LessonStep>,
+    /// The word list.
+    pub words: Vec<LessonWord>,
 }
 
-/// Emitted when a command in a lesson's pane was checked.
+fn word_list() -> Vec<LessonWord> {
+    let word = |w: &Term| LessonWord {
+        word: w.word.clone(),
+        also: w.also.clone(),
+        means: w.means.clone(),
+    };
+    words().iter().map(word).collect()
+}
+
+impl From<&Step> for LessonStep {
+    fn from(step: &Step) -> Self {
+        let todo = match &step.todo {
+            Todo::Read => LessonTodo::Read,
+            Todo::Choose { ask, options } => LessonTodo::Choose {
+                ask: ask.clone(),
+                options: options.iter().map(|o| o.label.clone()).collect(),
+            },
+            Todo::Command(e) => LessonTodo::Command {
+                task: e.task.clone(),
+                hint: e.hint.clone(),
+                solution: e.solution.clone(),
+            },
+        };
+        Self {
+            title: step.title.clone(),
+            text: step.text.clone(),
+            picture: step.picture.clone(),
+            words: step.words.clone(),
+            link: step.link.as_ref().map(|l| LessonLink {
+                label: l.label.clone(),
+                url: l.url.clone(),
+            }),
+            todo,
+            after: step.after.clone(),
+        }
+    }
+}
+
+/// How far a run is. Emitted when a command in its pane was checked.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Type, Event)]
 pub struct LessonProgress {
     /// The run.
@@ -140,26 +237,57 @@ impl LessonState {
 
     /// Checks a finished command against the current step of its run. `None` for a run that
     /// is over or from before a restart.
-    fn check(&self, run: &str, outcome: &Outcome<'_>) -> Option<Checked> {
+    fn check(&self, run: &str, outcome: &Outcome<'_>) -> Option<Checked<Miss>> {
         let mut live = self.live();
         let run = live.runs.get_mut(run)?;
-        let step = run.lesson.steps.get(run.step)?;
-        let miss = step.check.test(&run.practice.path(), outcome).err();
-        if miss.is_none() {
-            run.step += 1;
-        }
-        Some(Checked {
-            lesson: run.lesson.id.clone(),
-            step: u32::try_from(run.step).unwrap_or(u32::MAX),
-            miss,
-        })
+        let Todo::Command(exercise) = &run.lesson.steps.get(run.step)?.todo else {
+            return None; // trying things out between two exercises
+        };
+        let miss = exercise.check.test(&run.practice.path(), outcome).err();
+        Some(run.checked(miss))
+    }
+
+    /// Goes on from a step that is read or answered with the option `choice`. `None` if the
+    /// run is over or its step asks for something else.
+    fn next(&self, run: &str, choice: Option<usize>) -> Option<Checked<String>> {
+        let mut live = self.live();
+        let run = live.runs.get_mut(run)?;
+        let miss = match &run.lesson.steps.get(run.step)?.todo {
+            Todo::Read => None,
+            Todo::Choose { options, .. } => {
+                let chosen = options.get(choice?)?;
+                (!chosen.right).then(|| chosen.say.clone())
+            }
+            Todo::Command(_) => return None,
+        };
+        Some(run.checked(miss))
     }
 }
 
-struct Checked {
+/// What a check found. `M` says why the step isn't done.
+struct Checked<M> {
     lesson: String,
     step: u32,
-    miss: Option<Miss>,
+    miss: Option<M>,
+}
+
+impl Run {
+    fn checked<M>(&mut self, miss: Option<M>) -> Checked<M> {
+        if miss.is_none() {
+            self.step += 1;
+        }
+        Checked {
+            lesson: self.lesson.id.clone(),
+            step: u32::try_from(self.step).unwrap_or(u32::MAX),
+            miss,
+        }
+    }
+}
+
+fn save(store: &Store, lesson: &str, step: u32) {
+    if let Err(err) = store.save_lesson_steps(lesson, step) {
+        eprintln!("lumen: lesson progress not saved: {err}");
+    }
 }
 
 fn failed(message: impl Into<String>) -> IpcError {
@@ -193,6 +321,9 @@ fn launch_options(
     lesson: &Lesson,
     size: (u16, u16),
 ) -> Result<SpawnOptions, IpcError> {
+    if !lesson.uses_terminal() {
+        return Err(failed("This lesson has no commands."));
+    }
     if !stored_settings(store).shell_integration {
         return Err(failed(
             "Lessons need shell integration. Turn it on in Settings → Terminal.",
@@ -220,6 +351,14 @@ fn launch_options(
                 "This lesson needs bash, zsh or fish."
             })
         })
+}
+
+/// Why a lesson can't be started here.
+fn problem(store: &Store, lesson: &Lesson) -> Option<IpcError> {
+    let shell = lesson
+        .uses_terminal()
+        .then(|| launch_options(store, lesson, (80, 24)));
+    shell?.err()
 }
 
 /// The lesson `id`, Lumen's own or a plugin's.
@@ -255,12 +394,12 @@ pub async fn lessons_list(
                     title: l.title.clone(),
                     about: l.about.clone(),
                     minutes: l.minutes,
+                    course: l.course.clone(),
+                    terminal: l.uses_terminal(),
                     steps,
                     // A lesson may get shorter in an update.
                     done: done.get(&l.id).copied().unwrap_or(0).min(steps),
-                    problem: launch_options(&store, &l, (80, 24))
-                        .err()
-                        .map(|e| e.message),
+                    problem: problem(&store, &l).map(|e| e.message),
                     plugin,
                 }
             })
@@ -274,8 +413,9 @@ pub async fn lessons_list(
     .await?
 }
 
-/// Starts a lesson from its first step, in a new practice folder. Folders of earlier runs
-/// that no pane uses are deleted.
+/// Starts a lesson in a new practice folder. One without commands goes on where it was left,
+/// unless `again` is set; the others begin at their first step, because what the earlier ones
+/// made is gone. Folders of earlier runs that no pane uses are deleted.
 ///
 /// # Errors
 /// Fails for an unknown lesson, one that can't run here, or if the folder can't be made.
@@ -285,11 +425,27 @@ pub async fn lesson_start(
     store: State<'_, Arc<Store>>,
     state: State<'_, LessonState>,
     id: String,
+    again: bool,
 ) -> Result<LessonRun, IpcError> {
     let (store, state, root) = (Arc::clone(&store), state.inner().clone(), root(&app)?);
     super::learn::blocking(move || {
         let lesson = find(&app, &store, &id).ok_or_else(|| failed("There is no such lesson."))?;
-        launch_options(&store, &lesson, (80, 24))?;
+        if let Some(problem) = problem(&store, &lesson) {
+            return Err(problem);
+        }
+        let terminal = lesson.uses_terminal();
+        let step = if terminal || again {
+            0
+        } else {
+            let done = store.lesson_steps()?.into_iter().find(|(l, _)| *l == id);
+            let done = done.map_or(0, |(_, n)| n);
+            // A finished one is taken again from the start.
+            if usize::try_from(done).is_ok_and(|n| n < lesson.steps.len()) {
+                done
+            } else {
+                0
+            }
+        };
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default();
@@ -314,29 +470,49 @@ pub async fn lesson_start(
             Run {
                 lesson: lesson.clone(),
                 practice,
-                step: 0,
-                opened: false,
+                step: usize::try_from(step).unwrap_or_default(),
+                // Without a pane, nothing has to be kept for later.
+                opened: !terminal,
             },
         );
         Ok(LessonRun {
             run,
             lesson: lesson.id.clone(),
             title: lesson.title.clone(),
-            steps: lesson
-                .steps
-                .iter()
-                .map(|s| LessonStep {
-                    title: s.title.clone(),
-                    text: s.text.clone(),
-                    task: s.task.clone(),
-                    hint: s.hint.clone(),
-                    solution: s.solution.clone(),
-                    after: s.after.clone(),
-                })
-                .collect(),
+            terminal,
+            step,
+            steps: lesson.steps.iter().map(LessonStep::from).collect(),
+            words: word_list(),
         })
     })
     .await?
+}
+
+/// Goes on from a step that only had to be read, or answers a question with the option
+/// `choice`.
+///
+/// # Errors
+/// Fails if the run is over or its step asks for something else.
+#[tauri::command]
+pub async fn lesson_next(
+    store: State<'_, Arc<Store>>,
+    state: State<'_, LessonState>,
+    run: String,
+    choice: Option<u32>,
+) -> Result<LessonProgress, IpcError> {
+    let choice = choice.and_then(|c| usize::try_from(c).ok());
+    let checked = state
+        .next(&run, choice)
+        .ok_or_else(|| failed("This lesson has ended. Start it again."))?;
+    if checked.miss.is_none() {
+        let (store, lesson) = (Arc::clone(&store), checked.lesson);
+        super::learn::blocking(move || save(&store, &lesson, checked.step)).await?;
+    }
+    Ok(LessonProgress {
+        run,
+        step: checked.step,
+        miss: checked.miss,
+    })
 }
 
 /// How to start the pane of `run`: the lesson's shell in its practice folder (`cwd`, a
@@ -456,12 +632,7 @@ fn check_commands(
         };
         let Some(checked) = checked else { continue };
         if checked.miss.is_none() {
-            let saved = app
-                .state::<Arc<Store>>()
-                .save_lesson_steps(&checked.lesson, checked.step);
-            if let Err(err) = saved {
-                eprintln!("lumen: lesson progress not saved: {err}");
-            }
+            save(&app.state::<Arc<Store>>(), &checked.lesson, checked.step);
         }
         let _ = LessonProgress {
             run: run.to_owned(),
@@ -511,6 +682,67 @@ mod tests {
         assert!(!state.live().uses(&run));
         state.live().panes.insert(7, run.clone());
         assert!(state.live().uses(&run));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// The course for the UI's mock core, so that the browser tests go through the real one.
+    #[test]
+    fn export_course() {
+        let course: Vec<_> = lessons()
+            .iter()
+            .filter(|l| l.course.is_some())
+            .map(|l| {
+                let says = |s: &Step| match &s.todo {
+                    Todo::Choose { options, .. } => options
+                        .iter()
+                        .map(|o| (!o.right).then(|| o.say.clone()))
+                        .collect(),
+                    _ => Vec::new(),
+                };
+                serde_json::json!({
+                    "id": l.id, "title": l.title, "about": l.about, "minutes": l.minutes,
+                    "course": l.course, "terminal": l.uses_terminal(),
+                    "steps": l.steps.iter().map(LessonStep::from).collect::<Vec<_>>(),
+                    // Why each option is wrong; `null` for the right one.
+                    "wrong": l.steps.iter().map(says).collect::<Vec<_>>(),
+                })
+            })
+            .collect();
+        let file = serde_json::json!({ "lessons": course, "words": word_list() });
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../ui/src/dev/course.json");
+        std::fs::write(path, format!("{file:#}\n")).unwrap();
+    }
+
+    #[test]
+    fn reading_and_answering_go_on_without_a_command() {
+        let root = std::env::temp_dir().join(format!("lumen-ipc-read-{}", std::process::id()));
+        let lesson = lesson("computer").unwrap();
+        let practice = Practice::create(&root, lesson, 1).unwrap();
+        let run = practice.run.clone();
+        let state = LessonState::default();
+        state.live().runs.insert(
+            run.clone(),
+            Run {
+                lesson: lesson.clone(),
+                practice,
+                step: 0,
+                opened: true,
+            },
+        );
+        let next = |choice| state.next(&run, choice).map(|c| (c.step, c.miss));
+        assert_eq!(next(None), Some((1, None)));
+        assert_eq!(next(None), None, "a question needs an answer");
+        assert_eq!(next(Some(9)), None);
+        let (step, miss) = next(Some(0)).unwrap();
+        assert!(step == 1 && miss.unwrap().contains("screen"));
+        assert_eq!(next(Some(1)), Some((2, None)));
+        let outcome = Outcome {
+            exit: Some(0),
+            output: "",
+            cwd: None,
+        };
+        assert!(state.check(&run, &outcome).is_none(), "no command is asked");
+        assert!(problem(&Store::open_in_memory().unwrap(), lesson).is_none());
         std::fs::remove_dir_all(root).unwrap();
     }
 

@@ -115,6 +115,14 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `notebook/app-night.jpg` | Notebook Night: a command of several lines, two failures, after a restart |
 | `notebook/app-restart.jpg` | Two panes after a restart: numbers and headings are back |
 
+## The course “Claude Code from zero” (browser, mock core, real texts)
+
+| File | What |
+|---|---|
+| `course/list.jpg` | Lessons, with the course on top |
+| `course/question.jpg` | A drawing, a question, and a wrong answer explained |
+| `course/commands.jpg` | The first commands, in Notebook Night |
+
 ## Redesign proposals (pictures only, nothing built)
 `redesign/make.mjs` draws them; pick one before any of it goes into the app.
 

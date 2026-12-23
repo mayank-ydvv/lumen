@@ -2,7 +2,11 @@
 
 #![allow(clippy::unwrap_used)]
 
-use lumen_learn::{Lesson, Miss, Outcome, Practice, Shell, check, lesson_of, lessons, prune};
+use lumen_learn::{
+    Exercise, Lesson, Miss, Outcome, Practice, Shell, Step, Todo, check, lesson, lesson_of,
+    lessons, prune, words,
+};
+use regex::Regex;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -49,11 +53,19 @@ fn example() -> Lesson {
     Lesson::parse(yaml.split("```").next().unwrap()).unwrap()
 }
 
+fn exercise(step: &Step) -> Option<&Exercise> {
+    match &step.todo {
+        Todo::Command(exercise) => Some(exercise),
+        _ => None,
+    }
+}
+
 fn go_through(lesson: &Lesson, shell: &str, flags: &[&str], ending: &str, root: &Path) {
     let practice = Practice::create(root, lesson, 1).unwrap();
     let saved = root.join("cwd");
     let mut cwd = practice.path();
-    for step in &lesson.steps {
+    let exercises = lesson.steps.iter().filter_map(|s| Some((s, exercise(s)?)));
+    for (step, exercise) in exercises {
         let at = format!("{} in {shell}: {}", lesson.id, step.title);
         let idle = Outcome {
             exit: Some(0),
@@ -61,13 +73,13 @@ fn go_through(lesson: &Lesson, shell: &str, flags: &[&str], ending: &str, root: 
             cwd: Some(&cwd),
         };
         assert!(
-            step.check.test(&practice.path(), &idle).is_err(),
+            exercise.check.test(&practice.path(), &idle).is_err(),
             "{at}: done before it began"
         );
 
         let run = Command::new(shell)
             .args(flags)
-            .arg(format!("{}{ending}", step.solution))
+            .arg(format!("{}{ending}", exercise.solution))
             .current_dir(&cwd)
             .envs(practice.env())
             .env("LUMEN_CWD", &saved)
@@ -81,7 +93,7 @@ fn go_through(lesson: &Lesson, shell: &str, flags: &[&str], ending: &str, root: 
             output: &output,
             cwd: Some(&cwd),
         };
-        let done = step.check.test(&practice.path(), &outcome);
+        let done = exercise.check.test(&practice.path(), &outcome);
         assert_eq!(done, Ok(()), "{at}: {output}");
     }
 }
@@ -104,26 +116,32 @@ fn the_solutions_solve_every_lesson() {
         assert!(prune(&root.0, |_| false) > 0);
     }
     if cfg!(unix) {
-        assert_eq!(tried.len(), lessons().len() + 1);
+        let with_commands = lessons().iter().filter(|l| l.uses_terminal()).count();
+        assert_eq!(tried.len(), with_commands + 1);
     }
 }
 
 #[test]
 fn lessons_are_complete_and_safe() {
     let all = lessons();
-    assert_eq!(all.len(), 5, "a lesson file is broken");
+    assert_eq!(all.len(), 8, "a lesson file is broken");
     let ids: HashSet<_> = all.iter().map(|l| &l.id).collect();
     assert_eq!(ids.len(), all.len());
     for lesson in all {
         assert!(
-            !lesson.steps.is_empty() && !lesson.shells.is_empty(),
+            !lesson.steps.is_empty() && lesson.uses_terminal() != lesson.shells.is_empty(),
             "{}",
             lesson.id
         );
         for step in &lesson.steps {
-            let dangers = check(&step.solution, false);
-            assert!(dangers.is_empty(), "{}: {}", lesson.id, step.solution);
-            for text in [&step.text, &step.task, &step.hint, &step.after] {
+            if let Some(Exercise { solution, .. }) = exercise(step) {
+                let dangers = check(solution, false);
+                assert!(dangers.is_empty(), "{}: {solution}", lesson.id);
+            }
+            if let Some(link) = &step.link {
+                assert!(link.url.starts_with("https://"), "{}", link.url);
+            }
+            for text in step.texts() {
                 assert_eq!(text.matches('`').count() % 2, 0, "{}: {text}", lesson.id);
             }
         }
@@ -131,8 +149,37 @@ fn lessons_are_complete_and_safe() {
 }
 
 #[test]
+fn the_course_explains_every_word_before_it_uses_it() {
+    let list = words();
+    assert!(!list.is_empty(), "the word list is broken");
+    let mut known = HashSet::new();
+    for lesson in lessons().iter().filter(|l| l.course.is_some()) {
+        for step in &lesson.steps {
+            for word in &step.words {
+                assert!(list.iter().any(|w| w.word == *word), "{word} isn't listed");
+                assert!(known.insert(word), "{word} is explained twice");
+            }
+            let text = step.texts().join("\n");
+            for term in list.iter().filter(|w| !known.contains(&w.word)) {
+                let forms: Vec<_> = [&term.word].into_iter().chain(&term.also).collect();
+                for form in forms {
+                    // “Claude” is also the start of “Claude Code”.
+                    let found = Regex::new(&format!(r"(?i)\b{form}\b"))
+                        .unwrap()
+                        .is_match(&text);
+                    let at = format!("{}: {}", lesson.id, step.title);
+                    assert!(!found, "“{form}” comes too early in {at}");
+                }
+            }
+        }
+    }
+    let never: Vec<_> = list.iter().filter(|w| !known.contains(&w.word)).collect();
+    assert!(never.is_empty(), "never explained: {never:?}");
+}
+
+#[test]
 fn says_what_is_missing() {
-    let step = &lessons()[1].steps[0];
+    let step = exercise(&lesson("files").unwrap().steps[0]).unwrap();
     let nowhere = Path::new("/nonexistent");
     let outcome = |exit| Outcome {
         exit: Some(exit),
@@ -167,6 +214,31 @@ fn a_plugins_lesson_cant_bring_hidden_files_or_a_git_project() {
     for id in ["Hello", "a.b", "../a", "\"\""] {
         assert!(with(id, "{ folder: a }").is_err(), "{id}");
     }
+}
+
+#[test]
+fn a_step_is_one_of_three_kinds() {
+    let own =
+        |fields: &str| serde_saphyr::from_str::<Step>(&format!("title: t\ntext: t\n{fields}"));
+    assert!(matches!(own("").unwrap().todo, Todo::Read));
+    let question =
+        "ask: q\noptions:\n  - { label: a, say: Yes., right: true }\n  - { label: b, say: No. }\n";
+    let step = own(question).unwrap();
+    assert!(matches!(step.todo, Todo::Choose { .. }));
+    assert_eq!(step.after, "Yes.");
+    for bad in [
+        "task: x",
+        "ask: q",
+        "ask: q\noptions: [{ label: a, say: s }]",
+        "ask: q\noptions: [{ label: a, say: s, right: true }, { label: b, say: s, right: true }]",
+        &format!("{question}after: x"),
+        &format!("{question}task: x"),
+    ] {
+        assert!(own(bad).is_err(), "{bad}");
+    }
+    let plugin =
+        "id: a\ntitle: t\nabout: a\nminutes: 1\nshells: [posix]\nsteps: [{ title: t, text: t }]";
+    assert!(Lesson::parse(plugin).is_err(), "not for plugins yet");
 }
 
 #[test]

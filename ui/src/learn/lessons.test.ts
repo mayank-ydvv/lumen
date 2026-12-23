@@ -2,7 +2,15 @@ import { expect, it } from 'vitest';
 import { advance, lessonRun, type Current } from './lessons';
 
 const current: Current = {
-  run: { run: 'files-1', lesson: 'files', title: 'Files', steps: [] },
+  run: {
+    run: 'files-1',
+    lesson: 'files',
+    title: 'Files',
+    terminal: true,
+    step: 0,
+    steps: [],
+    words: [],
+  },
   step: 1,
   miss: null,
 };

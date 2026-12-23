@@ -176,7 +176,8 @@ test('a lesson from start to finish, beside the terminal', async ({ page }) => {
   await palette(page, 'lessons', 'Lessons');
   const drawer = page.getByRole('complementary', { name: 'Lessons' });
   await expect(drawer.getByRole('button', { name: /^Permissions/ })).toBeDisabled();
-  await expect(drawer.getByRole('button', { name: /Finding your way/ })).toBeFocused();
+  await expect(drawer.getByRole('button', { name: /^1? ?Files, folders/ })).toBeFocused();
+  await drawer.getByRole('button', { name: /Finding your way/ }).focus();
   await page.screenshot({ path: 'results/lessons.png', animations: 'disabled' });
   await page.keyboard.press('Enter');
   await expect(page.getByRole('tab')).toHaveCount(2);

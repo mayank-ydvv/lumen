@@ -87,6 +87,7 @@
     "allow-ai-ollama-models",
     "allow-lessons-list",
     "allow-lesson-start",
+    "allow-lesson-next",
     "allow-plugins-list",
     "allow-plugin-look",
     "allow-plugin-install",

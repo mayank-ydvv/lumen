@@ -1,3 +1,4 @@
 dist
 node_modules
 src/ipc/bindings.ts
+src/dev/course.json

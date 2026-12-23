@@ -1,0 +1,81 @@
+id: computer
+course: claude
+title: Files, folders, programs
+about: The few ideas everything else needs. No typing.
+minutes: 4
+steps:
+  - title: Everything is kept in files
+    text: >-
+      A computer keeps things in files. A photo is a file. A letter is a file. A song is a file. Every file has a
+      name, and often a short ending that says what kind it is, such as `beach.jpg` for a photo.
+    picture: files
+    words: [file]
+  - title: Your turn
+    text: You can't break anything here, and a wrong answer only tells you more.
+    ask: Which of these is a file?
+    options:
+      - label: The screen
+        say: The screen is a part you can touch. A file is something the computer keeps, such as a photo.
+      - label: A holiday photo on your computer
+        say: Yes. The photo is kept under a name, so it is a file.
+        right: true
+      - label: The keyboard
+        say: The keyboard is a part you can touch. A file is something the computer keeps, such as a photo.
+  - title: Folders keep files together
+    text: >-
+      A folder holds files, like a drawer with a name on it. A folder can also hold other folders. That way
+      thousands of files stay in order.
+    picture: folders
+    words: [folder]
+  - title: Find the photo
+    text: Look at the picture. Things further to the right are inside the folder above them.
+    picture: folders
+    ask: Where is `beach.jpg`?
+    options:
+      - label: In the folder “holiday”, which is in “photos”
+        say: Yes. First comes “photos”, inside it “holiday”, and there is the file.
+        right: true
+      - label: In the folder “music”
+        say: Look at what is below “music” and a little to the right. That is only `song.mp3`.
+      - label: In no folder at all
+        say: It stands below “holiday” and further to the right, so it is inside that folder.
+  - title: Programs do the work
+    text: >-
+      Files just lie there. A program does something with them: it shows a photo, plays a song or lets you write. Apps
+      are programs. Lumen, where you are reading this, is one. A browser is a program too: Safari, Chrome, Edge and
+      Firefox are browsers.
+    picture: programs
+    words: [program, browser]
+  - title: Which one works?
+    text: One of these does a job, the others are only kept.
+    ask: Which of these is a program?
+    options:
+      - label: A letter called `letter.txt`
+        say: That is a file. A program is what opens it, so that you can read it.
+      - label: A folder called “photos”
+        say: A folder only holds things. A program does something with them.
+      - label: Chrome
+        say: Yes. Chrome is a browser, and a browser is a program.
+        right: true
+  - title: One program runs them all
+    text: >-
+      When a computer starts, one program starts first and runs all the others: the operating system. On a Mac it is
+      macOS, on most other computers Windows, on some Linux. The ideas are the same on all three.
+    words: [operating system]
+  - title: A web page is a file too
+    text: >-
+      What you see in a browser is a web page. It is a file with text in it, and the browser turns that text
+      into colours, pictures and links. In this course you will make one about yourself.
+    picture: page
+    words: [web page]
+  - title: Last question
+    text: A web page can be on your own computer, just like a photo.
+    ask: What do you need to look at a web page called `me.html` in your folder?
+    options:
+      - label: A browser
+        say: Yes. The browser reads the file and draws the page. That is all there is to it.
+        right: true
+      - label: A special computer
+        say: Any computer will do. You only need the program that shows web pages.
+      - label: A camera
+        say: A camera makes photos. To look at a web page you need the program that shows web pages.

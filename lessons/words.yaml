@@ -1,0 +1,32 @@
+# The word list. In lessons, these words can be clicked. The course must explain a word (`words` of a step)
+# before it uses it; a test checks that. In the order the course explains them.
+- word: file
+  also: [files]
+  means: One thing kept on a computer under a name, such as a photo, a letter or a song.
+- word: folder
+  also: [folders]
+  means: A place that holds files and other folders, like a drawer with a name on it.
+- word: program
+  also: [programs, app, apps]
+  means: Something the computer can run to do a job. Apps are programs.
+- word: browser
+  also: [browsers]
+  means: A program that shows web pages, such as Safari, Chrome, Edge or Firefox.
+- word: operating system
+  also: [operating systems]
+  means: The program that starts first and runs all the others. macOS, Windows and Linux are operating systems.
+- word: web page
+  also: [web pages]
+  means: A file that a browser can show. Most come over the internet, but one can also be on your own computer.
+- word: terminal
+  also: [terminals]
+  means: A window where you type what the computer should do, and it answers in text.
+- word: command
+  also: [commands]
+  means: One line you type in a terminal. It runs when you press Enter.
+- word: Claude
+  means: An AI made by the company Anthropic. You write to it in normal sentences.
+- word: Claude Code
+  means: A program with Claude in it that can work with the files on your computer.
+- word: internet
+  means: What connects your computer to other computers all over the world.

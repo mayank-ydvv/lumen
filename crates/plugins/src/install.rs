@@ -35,12 +35,9 @@ pub struct Contents {
     pub lessons: Vec<Lesson>,
 }
 
-fn lesson_texts(lesson: &Lesson) -> impl Iterator<Item = &String> {
-    let steps = lesson
-        .steps
-        .iter()
-        .flat_map(|s| [&s.title, &s.text, &s.task, &s.hint, &s.solution, &s.after]);
-    steps.chain([&lesson.title, &lesson.about])
+fn lesson_texts(lesson: &Lesson) -> impl Iterator<Item = &str> {
+    let steps = lesson.steps.iter().flat_map(lumen_learn::Step::texts);
+    steps.chain([&*lesson.title, &*lesson.about])
 }
 
 /// Checks a plugin's data, reading files with `read`.
@@ -52,7 +49,7 @@ fn check(manifest: Manifest, read: impl Fn(&str) -> Result<String>) -> Result<Co
     let mut lessons: Vec<Lesson> = Vec::new();
     for file in &manifest.lessons {
         let lesson = Lesson::parse(&read(file)?).map_err(|e| PluginError::invalid(file, e))?;
-        if !lesson_texts(&lesson).all(|t| shows_all(t)) {
+        if !lesson_texts(&lesson).all(shows_all) {
             return Err(PluginError::invalid(file, "It holds invisible characters."));
         }
         lessons.push(lesson);

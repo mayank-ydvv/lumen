@@ -1,0 +1,74 @@
+id: terminal
+course: claude
+title: Your first commands
+about: What a terminal is, and three commands to get around.
+minutes: 6
+shells: [posix, fish, powershell]
+setup:
+  - { file: hello.txt, text: "Hello! You found me.\n" }
+  - { folder: music }
+  - { file: photos/holiday/beach.txt, text: "Imagine a beach here.\n" }
+steps:
+  - title: Typing instead of clicking
+    text: >-
+      Most programs have buttons to click. In a terminal you type what you want: one line, called a command. The
+      computer answers in text below it. The big part of this window is a terminal.
+    picture: terminal
+    words: [terminal, command]
+  - title: Nothing happens before Enter
+    text: >-
+      A command does nothing while you type it. Only when you press the Enter key does the computer do it. So take
+      your time, read the line again, and use the backspace key if something is wrong.
+  - title: Where am I?
+    text: >-
+      A terminal is always in one folder, and commands work on that folder. Lumen made a practice folder for you, so
+      nothing here touches your own files.
+    task: "Type `pwd` and press Enter. It asks: which folder is this?"
+    hint: "Click into the framed line, type the three letters `pwd`, then press Enter."
+    solution: pwd
+    check: { output: [practice] }
+    after: >-
+      That long line is the answer. It names every folder on the way, from the outermost to yours, which is called
+      “practice”.
+  - title: What is in here?
+    text: "The terminal shows what is in a folder only when you ask. `ls` is short for “list”."
+    task: "Type `ls` and press Enter."
+    hint: "It is a small L, as in “list”, and then an S."
+    solution: ls
+    check: { output: [hello, music, photos] }
+    after: One file and two folders. The same things you would see if you opened the folder with the mouse.
+  - title: Go into a folder
+    text: "`cd` is short for “change directory”. Directory is an older word for folder. After it comes the folder's name."
+    task: "Type `cd photos` and press Enter."
+    hint: "Between `cd` and `photos` there is one space."
+    solution: cd photos
+    check: { folder: photos }
+    after: >-
+      The computer answered nothing, and that is good news. In a terminal, silence means that it worked. The line
+      below the frame shows the folder you are in now.
+  - title: Make a mistake on purpose
+    text: Everyone mistypes commands, every day. It is worth seeing once what happens then.
+    task: "Type `helo` and press Enter. There is no such command."
+    hint: "Just the four letters `helo`, then Enter."
+    solution: helo
+    check: { fails: true }
+    after: >-
+      It says that it doesn't know this command. That is all. Nothing broke, and you can simply type the next one.
+  - title: Go back
+    text: "Two dots, `..`, always mean “the folder around this one”."
+    task: "Type `cd ..` and press Enter to leave `photos`."
+    hint: "`cd`, one space, then two dots without a space between them."
+    solution: cd ..
+    check: { folder: . }
+    after: You are back where you started.
+  - title: One question
+    text: You know three commands now, and you will need no more for this course.
+    ask: You typed a command, but you aren't sure about it. What now?
+    options:
+      - label: Quickly close the window
+        say: No need. Nothing has happened yet, because you haven't pressed Enter.
+      - label: Read it again, or delete it. Nothing has happened yet
+        say: Yes. A command only runs when you press Enter.
+        right: true
+      - label: It is too late, it already ran
+        say: Not yet. A command only runs when you press Enter.

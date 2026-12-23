@@ -325,13 +325,22 @@ export const commands = {
 	 */
 	lessonsList: (options?: InvokeOptions) => __TAURI_INVOKE<LessonList_Serialize>("lessons_list", undefined, options),
 	/**
-	 * Starts a lesson from its first step, in a new practice folder. Folders of earlier runs
-	 * that no pane uses are deleted.
+	 * Starts a lesson in a new practice folder. One without commands goes on where it was left,
+	 * unless `again` is set; the others begin at their first step, because what the earlier ones
+	 * made is gone. Folders of earlier runs that no pane uses are deleted.
 	 * 
 	 * # Errors
 	 * Fails for an unknown lesson, one that can't run here, or if the folder can't be made.
 	 */
-	lessonStart: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<LessonRun>("lesson_start", { id }, options),
+	lessonStart: (id: string, again: boolean, options?: InvokeOptions) => __TAURI_INVOKE<LessonRun_Serialize>("lesson_start", { id, again }, options),
+	/**
+	 * Goes on from a step that only had to be read, or answers a question with the option
+	 * `choice`.
+	 * 
+	 * # Errors
+	 * Fails if the run is over or its step asks for something else.
+	 */
+	lessonNext: (run: string, choice: number | null, options?: InvokeOptions) => __TAURI_INVOKE<LessonProgress_Serialize>("lesson_next", { run, choice }, options),
 	/**
 	 * The installed plugins, in the order they were installed.
 	 * 
@@ -2503,6 +2512,10 @@ export type LessonInfo_Deserialize = {
 	about: string,
 	/**  About how long it takes. */
 	minutes: number,
+	/**  The course it belongs to; `null` for the terminal lessons. */
+	course?: string | null,
+	/**  It has commands, so it begins at its first step each time. */
+	terminal: boolean,
 	/**  How many steps it has. */
 	steps: number,
 	/**  The most steps ever done in one go. */
@@ -2523,6 +2536,10 @@ export type LessonInfo_Serialize = {
 	about: string,
 	/**  About how long it takes. */
 	minutes: number,
+	/**  The course it belongs to; `null` for the terminal lessons. */
+	course: string | null,
+	/**  It has commands, so it begins at its first step each time. */
+	terminal: boolean,
 	/**  How many steps it has. */
 	steps: number,
 	/**  The most steps ever done in one go. */
@@ -2531,6 +2548,14 @@ export type LessonInfo_Serialize = {
 	problem: string | null,
 	/**  The plugin it comes from; `null` for Lumen's own. */
 	plugin: string | null,
+};
+
+/**  A page on the internet. */
+export type LessonLink = {
+	/**  What to click. */
+	label: string,
+	/**  Its address. */
+	url: string,
 };
 
 /**  The lessons and what was learned so far. */
@@ -2556,10 +2581,10 @@ export type LessonList_Serialize = {
 	streak: number,
 };
 
-/**  Emitted when a command in a lesson's pane was checked. */
+/**  How far a run is. Emitted when a command in its pane was checked. */
 export type LessonProgress = LessonProgress_Serialize | LessonProgress_Deserialize;
 
-/**  Emitted when a command in a lesson's pane was checked. */
+/**  How far a run is. Emitted when a command in its pane was checked. */
 export type LessonProgress_Deserialize = {
 	/**  The run. */
 	run: string,
@@ -2569,7 +2594,7 @@ export type LessonProgress_Deserialize = {
 	miss?: string | null,
 };
 
-/**  Emitted when a command in a lesson's pane was checked. */
+/**  How far a run is. Emitted when a command in its pane was checked. */
 export type LessonProgress_Serialize = {
 	/**  The run. */
 	run: string,
@@ -2580,31 +2605,110 @@ export type LessonProgress_Serialize = {
 };
 
 /**  A lesson that was just started. */
-export type LessonRun = {
+export type LessonRun = LessonRun_Serialize | LessonRun_Deserialize;
+
+/**  A lesson that was just started. */
+export type LessonRun_Deserialize = {
 	/**  Names its practice folder; its pane has the profile `lesson:<run>`. */
 	run: string,
 	/**  The lesson's id. */
 	lesson: string,
 	/**  The lesson's name. */
 	title: string,
+	/**  It needs a pane. */
+	terminal: boolean,
+	/**  How many steps are done already. */
+	step: number,
 	/**  What to do, in order. */
-	steps: LessonStep[],
+	steps: LessonStep_Deserialize[],
+	/**  The word list. */
+	words: LessonWord[],
 };
 
-/**  One thing to do. The texts may hold `code` in backticks. */
-export type LessonStep = {
+/**  A lesson that was just started. */
+export type LessonRun_Serialize = {
+	/**  Names its practice folder; its pane has the profile `lesson:<run>`. */
+	run: string,
+	/**  The lesson's id. */
+	lesson: string,
+	/**  The lesson's name. */
+	title: string,
+	/**  It needs a pane. */
+	terminal: boolean,
+	/**  How many steps are done already. */
+	step: number,
+	/**  What to do, in order. */
+	steps: LessonStep_Serialize[],
+	/**  The word list. */
+	words: LessonWord[],
+};
+
+/**  One step. The texts may hold `code` in backticks. */
+export type LessonStep = LessonStep_Serialize | LessonStep_Deserialize;
+
+/**  One step. The texts may hold `code` in backticks. */
+export type LessonStep_Deserialize = {
 	/**  A few words. */
 	title: string,
 	/**  What there is to learn. */
 	text: string,
+	/**  The drawing to show with it. */
+	picture?: string | null,
+	/**  The words it explains itself. */
+	words: string[],
+	/**  A page to read more. */
+	link?: LessonLink | null,
 	/**  What to do. */
-	task: string,
-	/**  Shown when asked for. */
-	hint: string,
-	/**  A command that does it. */
-	solution: string,
+	todo: LessonTodo,
 	/**  Shown once it is done; may be empty. */
 	after: string,
+};
+
+/**  One step. The texts may hold `code` in backticks. */
+export type LessonStep_Serialize = {
+	/**  A few words. */
+	title: string,
+	/**  What there is to learn. */
+	text: string,
+	/**  The drawing to show with it. */
+	picture: string | null,
+	/**  The words it explains itself. */
+	words: string[],
+	/**  A page to read more. */
+	link: LessonLink | null,
+	/**  What to do. */
+	todo: LessonTodo,
+	/**  Shown once it is done; may be empty. */
+	after: string,
+};
+
+/**  What a step asks for. */
+export type LessonTodo = 
+/**  Only reading. */
+{ type: "read" } | 
+/**  Choosing an answer. */
+{ type: "choose"; 
+/**  The question. */
+ask: string; 
+/**  The answers, in order. */
+options: string[] } | 
+/**  Running a command. */
+{ type: "command"; 
+/**  What to do. */
+task: string; 
+/**  Shown when asked for. */
+hint: string; 
+/**  A command that does it. */
+solution: string };
+
+/**  A word that can be looked up. */
+export type LessonWord = {
+	/**  The word. */
+	word: string,
+	/**  Its other forms. */
+	also: string[],
+	/**  One or two sentences. */
+	means: string,
 };
 
 /**  Suggestions, best first. */

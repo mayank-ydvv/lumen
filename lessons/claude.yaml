@@ -1,0 +1,80 @@
+id: claude
+course: claude
+title: Meet Claude Code
+about: What it can do, where it goes wrong, and what it costs. No typing.
+minutes: 5
+steps:
+  - title: A helper you write to
+    text: >-
+      Claude is an AI: a program that learned from a great amount of text and can answer in normal sentences. The company
+      Anthropic makes it. Claude Code is Claude with hands: it can read the files in a folder, write new ones and
+      run commands there.
+    words: [Claude, Claude Code]
+  - title: You don't need special words
+    text: >-
+      You tell Claude Code what you want the way you would tell a person. The clearer you are about what you want
+      to see at the end, the better the result.
+    ask: Which message will work best?
+    options:
+      - label: "“page”"
+        say: Claude would have to guess nearly everything. Say what the page is for and what should be on it.
+      - label: "“Make me a web page about my dog Bruno, with his name in big letters.”"
+        say: Yes. It says what you want and what should be on it. You don't need to know how it is done.
+        right: true
+      - label: "“EXECUTE CREATE PAGE NOW”"
+        say: It isn't a machine language, and capitals don't help. A normal sentence is best.
+  - title: Who does what
+    text: >-
+      You ask. Claude suggests a change. You look at it and decide. Only then is it made, and you can go back
+      afterwards. In Lumen this happens in the Agent panel, on the right.
+    picture: turns
+  - title: It can be wrong
+    text: >-
+      Claude sounds sure, even when it is mistaken. It can misunderstand you, forget something, or say that a thing works
+      when it doesn't. That is normal, and it is why you check.
+    ask: Claude writes, “Done, your web page is finished.” What do you do?
+    options:
+      - label: Believe it and go on
+        say: It may well be right. But looking takes a few seconds, and sometimes it isn't.
+      - label: Open the page and look at it
+        say: Yes. Your own eyes are the best check, and you don't need to understand how the page is made.
+        right: true
+      - label: Ask it whether it is really sure
+        say: It can be sure and still be wrong. Looking at the page tells you more.
+  - title: It asks before it acts
+    text: >-
+      In Lumen's Agent panel, Claude Code starts by asking first: before it changes a file, and before it runs a command
+      that could change something. You can always say no. It will not be offended.
+    ask: Claude wants to run a command that you don't understand. What is a good answer?
+    options:
+      - label: Yes, it will know best
+        say: Often that goes well. But a yes to something you don't understand is a guess, and it's your computer.
+      - label: No, and ask what the command would do
+        say: Yes. Say no, and write “What would that do?” Claude explains it, and then you decide.
+        right: true
+      - label: Switch the computer off
+        say: No need. While it asks, it waits, and nothing happens.
+  - title: What leaves your computer
+    text: >-
+      Claude doesn't think on your computer, but on Anthropic's, over the internet. So what you write is sent there, and so
+      is what Claude Code reads in your folder to help you.
+    words: [internet]
+    ask: Which folder should you not use it in?
+    options:
+      - label: A new, empty folder for your web page
+        say: That is the best place to start. There is nothing private in it.
+      - label: A folder with recipes that you want to sort
+        say: That is fine. Nobody is harmed if someone else sees a recipe.
+      - label: The folder where you keep your passwords and bank letters
+        say: Right, not there. Give it a folder of its own, with only the things it needs.
+        right: true
+  - title: What it costs
+    text: >-
+      Claude Code needs a paid plan from Anthropic, or an account where you pay for what you use. The free plan doesn't
+      include it. Each plan allows a certain amount of work, and then you wait or pay more.
+    link: { label: See the plans and prices, url: "https://claude.com/pricing" }
+  - title: First, practice for free
+    text: >-
+      In the next lessons you use the real Agent panel, but the answers are prepared. Nothing is sent, and you need no
+      account. The real Claude is slower, answers a little differently each time and makes mistakes of its own. The last
+      lesson shows how to get it, if you want to.

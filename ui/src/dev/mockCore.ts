@@ -11,7 +11,8 @@ import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { IPC_SCHEMA, type Settings } from '../ipc';
 import type { BuilderChosen, BuilderForm, CommandExplanation } from '../ipc/learn';
 import type { AiAnswer, AiPreview, AiQuestion } from '../ipc/ai';
-import type { LessonList, LessonStep } from '../ipc/lessons';
+import type { LessonList, LessonProgress, LessonStep, LessonTodo } from '../ipc/lessons';
+import course from './course.json';
 import type { ShellEvent } from '../ipc/pty';
 import { mockAgent } from './mockAgent';
 import { mockGit } from './mockGit';
@@ -43,6 +44,9 @@ function sampleImage(): string {
 }
 
 const RESPONSES: Record<string, string> = {
+  pwd: '/Users/me/lessons/practice',
+  'cd photos': '',
+  'cd ..': '',
   ls: '\x1b[1;34mcrates\x1b[0m  \x1b[1;34mdocs\x1b[0m  \x1b[1;34mui\x1b[0m  Cargo.toml  README.md  \x1b[32mbuild.sh\x1b[0m',
   'git status':
     'On branch \x1b[1mmain\x1b[0m\r\nChanges not staged for commit:\r\n\t\x1b[31mmodified:   ui/src/App.tsx\x1b[0m\r\n\t\x1b[31mmodified:   ui/src/chrome/TabStrip.tsx\x1b[0m',
@@ -492,75 +496,113 @@ function run(pane: Pane, id: number, line: string): void {
   if (pane.lesson !== undefined) checkLesson(pane.lesson, cmd);
 }
 
+const command = (task: string, hint: string, solution: string): LessonTodo => ({
+  type: 'command',
+  task,
+  hint,
+  solution,
+});
+const bare = { picture: null, words: [], link: null };
 const NAVIGATION: LessonStep[] = [
   {
+    ...bare,
     title: 'Where am I?',
     text: 'A terminal is always in a folder, the same kind you see in your file manager. Commands work on that folder unless you say otherwise.',
-    task: 'Ask the terminal which folder you are in.',
-    hint: '`pwd` is short for “print working directory”.',
-    solution: 'pwd',
+    todo: command(
+      'Ask the terminal which folder you are in.',
+      '`pwd` is short for “print working directory”.',
+      'pwd',
+    ),
     after: 'That is the path to your practice folder.',
   },
   {
+    ...bare,
     title: 'What is here?',
     text: 'A folder can hold files and other folders. The terminal shows them only when you ask.',
-    task: 'List what is in this folder.',
-    hint: '`ls` is short for “list”.',
-    solution: 'ls',
+    todo: command('List what is in this folder.', '`ls` is short for “list”.', 'ls'),
     after: 'Two folders and a file. Nothing you do here touches your own files.',
   },
   {
+    ...bare,
     title: 'Go into a folder',
     text: '`cd` means “change directory”. Put the name of the folder after it, with a space between.',
-    task: 'Go into the `photos` folder.',
-    hint: '`cd`, a space, then `photos`.',
-    solution: 'cd photos',
+    todo: command('Go into the `photos` folder.', '`cd`, a space, then `photos`.', 'cd photos'),
     after: '',
   },
 ];
+/** The course is the real one, written by the core's `export_course` test. */
+const LESSONS = [
+  ...course.lessons.map((l) => ({ ...l, steps: l.steps as LessonStep[] })),
+  {
+    id: 'navigation',
+    title: 'Finding your way around',
+    about: 'See where you are, and move about.',
+    minutes: 5,
+    course: null,
+    terminal: true,
+    steps: NAVIGATION,
+    wrong: [],
+  },
+];
+const lessonOf = (run: string) => LESSONS.find((l) => l.id === run.replace(/-\d+$/, ''));
 const lessonSteps = new Map<string, number>();
-let lessonBest = 0;
+const lessonBest = new Map<string, number>();
 
-function checkLesson(run: string, command: string): void {
-  const step = lessonSteps.get(run) ?? 0;
-  if (step >= NAVIGATION.length) return;
-  const done = NAVIGATION[step]?.solution === command;
-  lessonSteps.set(run, done ? step + 1 : step);
-  lessonBest = Math.max(lessonBest, done ? step + 1 : step);
-  void emit('lesson-progress', {
-    run,
-    step: done ? step + 1 : step,
-    miss: done ? null : 'That printed something else than this step is looking for.',
-  });
+function lessonAt(run: string, step: number, miss: string | null): LessonProgress {
+  lessonSteps.set(run, step);
+  const id = lessonOf(run)?.id ?? '';
+  lessonBest.set(id, Math.max(lessonBest.get(id) ?? 0, step));
+  return { run, step, miss };
 }
 
-/** `lessons_list`: the first one works here, the last can't run. */
+function checkLesson(run: string, typed: string): void {
+  const at = lessonSteps.get(run) ?? 0;
+  const todo = lessonOf(run)?.steps[at]?.todo;
+  if (todo?.type !== 'command') return;
+  const done = todo.solution === typed;
+  const miss = done ? null : 'That printed something else than this step is looking for.';
+  void emit('lesson-progress', lessonAt(run, done ? at + 1 : at, miss));
+}
+
+/** `lesson_next` */
+function nextStep(run: string, choice: number | null): LessonProgress {
+  const at = lessonSteps.get(run) ?? 0;
+  const miss = choice === null ? null : (lessonOf(run)?.wrong[at]?.[choice] ?? null);
+  return lessonAt(run, miss === null ? at + 1 : at, miss);
+}
+
+/** `lessons_list`: the last one can't run. */
 function mockLessons(): LessonList {
-  const info = (id: string, title: string, about: string, steps: number, problem = '') => ({
+  const info = (id: string, title: string, about: string, steps: number) => ({
     id,
     title,
     about,
     steps,
     minutes: 5,
-    done: id === 'navigation' ? lessonBest : 0,
-    problem: problem || null,
+    course: null as string | null,
+    terminal: true,
+    done: 0,
+    problem: null as string | null,
     plugin: null,
   });
   return {
     lessons: [
-      info('navigation', 'Finding your way around', 'See where you are, and move about.', 3),
+      ...LESSONS.map(({ id, title, about, minutes, course, terminal, steps }) => ({
+        ...info(id, title, about, steps.length),
+        minutes,
+        course,
+        terminal,
+        done: lessonBest.get(id) ?? 0,
+      })),
       info('files', 'Working with files', 'Make, copy, rename and delete files.', 8),
       info('pipes', 'Pipes and redirects', 'Join small commands into bigger ones.', 8),
-      info(
-        'permissions',
-        'Permissions',
-        'Read who may do what with a file, and change it.',
-        6,
-        'This lesson needs bash, zsh or fish.',
-      ),
+      {
+        ...info('permissions', 'Permissions', 'Read who may do what with a file.', 6),
+        problem: 'This lesson needs bash, zsh or fish.',
+      },
     ],
-    xp: lessonBest * 10,
-    streak: lessonBest > 0 ? 1 : 0,
+    xp: [...lessonBest.values()].reduce((sum, n) => sum + n * 10, 0),
+    streak: lessonBest.size > 0 ? 1 : 0,
   };
 }
 
@@ -977,14 +1019,17 @@ export function installMockCore(): void {
         case 'lessons_list':
           return mockLessons();
         case 'lesson_start': {
-          const id = a.id as string;
-          return {
-            run: `${id}-${String(nextId++)}`,
-            lesson: id,
-            title: 'Finding your way around',
-            steps: NAVIGATION,
-          };
+          const lesson = LESSONS.find((l) => l.id === a.id) ?? LESSONS.at(-1);
+          if (!lesson) return null;
+          const { id, title, terminal, steps } = lesson;
+          const done = lessonBest.get(id) ?? 0;
+          const step = terminal || a.again === true || done >= steps.length ? 0 : done;
+          const run = `${id}-${String(nextId++)}`;
+          lessonSteps.set(run, step);
+          return { run, lesson: id, title, terminal, step, steps, words: course.words };
         }
+        case 'lesson_next':
+          return nextStep(a.run as string, a.choice as number | null);
         case 'builder_form':
           return mockForm(a.command as string);
         case 'builder_line':

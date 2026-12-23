@@ -36,7 +36,11 @@ pub struct Lesson {
     pub about: String,
     /// About how long it takes.
     pub minutes: u32,
-    /// The shells its commands work in.
+    /// The course it belongs to, if it isn't one of the terminal lessons.
+    #[serde(default)]
+    pub course: Option<String>,
+    /// The shells its commands work in. Empty if it has none.
+    #[serde(default)]
     pub shells: Vec<Shell>,
     /// It works on Windows, given one of its shells.
     #[serde(default = "yes")]
@@ -62,25 +66,162 @@ pub(crate) struct Item {
     pub text: String,
 }
 
-/// One thing to do. The texts may hold `code` in backticks.
+/// One step. The texts may hold `code` in backticks.
 #[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(try_from = "StepFile")]
 pub struct Step {
     /// A few words.
     pub title: String,
     /// What there is to learn.
     pub text: String,
+    /// The name of a drawing to show with it.
+    pub picture: Option<String>,
+    /// The words of the word list that this step explains.
+    pub words: Vec<String>,
+    /// A page to read more.
+    pub link: Option<Link>,
+    /// What to do to get on.
+    pub todo: Todo,
+    /// Shown once it is done; may be empty.
+    pub after: String,
+}
+
+/// A page on the internet.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Link {
+    /// What to click.
+    pub label: String,
+    /// Its address.
+    pub url: String,
+}
+
+/// What a step asks for.
+#[derive(Debug, Clone)]
+pub enum Todo {
+    /// Only reading.
+    Read,
+    /// Answering a question. One of the answers is right.
+    Choose {
+        /// The question.
+        ask: String,
+        /// The answers, in order.
+        options: Vec<Reply>,
+    },
+    /// Running a command.
+    Command(Box<Exercise>),
+}
+
+/// An answer to choose.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reply {
+    /// The answer.
+    pub label: String,
+    /// What to say when it is chosen: why it is right, or what is wrong with it.
+    pub say: String,
+    /// Whether it is the right one.
+    #[serde(default)]
+    pub right: bool,
+}
+
+/// A command to run.
+#[derive(Debug, Clone)]
+pub struct Exercise {
     /// What to do.
     pub task: String,
     /// Shown when asked for.
     pub hint: String,
     /// A command that does it.
     pub solution: String,
-    /// Shown once it is done; may be empty.
-    #[serde(default)]
-    pub after: String,
     /// When it is done.
     pub check: Check,
+}
+
+/// A step as it is written in a file.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StepFile {
+    title: String,
+    text: String,
+    picture: Option<String>,
+    #[serde(default)]
+    words: Vec<String>,
+    link: Option<Link>,
+    ask: Option<String>,
+    options: Option<Vec<Reply>>,
+    task: Option<String>,
+    hint: Option<String>,
+    solution: Option<String>,
+    check: Option<Check>,
+    #[serde(default)]
+    after: String,
+}
+
+impl Step {
+    /// Every text the learner gets to see.
+    #[must_use]
+    pub fn texts(&self) -> Vec<&str> {
+        let mut all: Vec<&str> = vec![&self.title, &self.text, &self.after];
+        match &self.todo {
+            Todo::Read => {}
+            Todo::Choose { ask, options } => {
+                all.push(ask);
+                all.extend(options.iter().flat_map(|o| [&*o.label, &*o.say]));
+            }
+            Todo::Command(e) => all.extend([&*e.task, &*e.hint, &*e.solution]),
+        }
+        all.extend(self.link.iter().map(|l| &*l.label));
+        all
+    }
+}
+
+impl TryFrom<StepFile> for Step {
+    type Error = String;
+
+    fn try_from(file: StepFile) -> Result<Self, String> {
+        let mut after = file.after;
+        let command = (file.task, file.hint, file.solution, file.check);
+        let todo = match (file.ask, file.options, command) {
+            (None, None, (None, None, None, None)) => Todo::Read,
+            (None, None, (Some(task), Some(hint), Some(solution), Some(check))) => {
+                Todo::Command(Box::new(Exercise {
+                    task,
+                    hint,
+                    solution,
+                    check,
+                }))
+            }
+            (Some(ask), Some(options), (None, None, None, None)) => {
+                let mut right = options.iter().filter(|o| o.right);
+                let (Some(answer), None, true) = (right.next(), right.next(), after.is_empty())
+                else {
+                    return Err(format!(
+                        "“{}” needs one right answer, whose `say` is shown instead of `after`.",
+                        file.title
+                    ));
+                };
+                after.clone_from(&answer.say);
+                Todo::Choose { ask, options }
+            }
+            _ => {
+                return Err(format!(
+                    "“{}” needs `task`, `hint`, `solution` and `check`, or `ask` and `options`, \
+                     or none of them.",
+                    file.title
+                ));
+            }
+        };
+        Ok(Self {
+            title: file.title,
+            text: file.text,
+            picture: file.picture,
+            words: file.words,
+            link: file.link,
+            todo,
+            after,
+        })
+    }
 }
 
 /// What must be true after a command. Everything that is set must hold.
@@ -275,7 +416,10 @@ fn permissions(_: &fs::Metadata) -> Option<u32> {
     None
 }
 
-const SOURCES: [&str; 5] = [
+const SOURCES: [&str; 8] = [
+    include_str!("../../../lessons/computer.yaml"),
+    include_str!("../../../lessons/terminal.yaml"),
+    include_str!("../../../lessons/claude.yaml"),
     include_str!("../../../lessons/navigation.yaml"),
     include_str!("../../../lessons/files.yaml"),
     include_str!("../../../lessons/pipes.yaml"),
@@ -296,6 +440,13 @@ pub fn lessons() -> &'static [Lesson] {
 }
 
 impl Lesson {
+    /// Whether it has commands to run, so it needs a terminal.
+    #[must_use]
+    pub fn uses_terminal(&self) -> bool {
+        let command = |s: &Step| matches!(s.todo, Todo::Command(_));
+        self.steps.iter().any(command)
+    }
+
     /// Reads a lesson that didn't come with Lumen. Its practice files can't be hidden ones or
     /// make a Git project: a `.git/config` can name programs that Git then runs by itself, also
     /// from a shell's prompt.
@@ -311,6 +462,15 @@ impl Lesson {
         }
         if lesson.steps.is_empty() || lesson.shells.is_empty() {
             return Err("A lesson needs `steps` and `shells`.".to_owned());
+        }
+        if lesson.course.is_some() || lesson.steps.iter().any(|s| s.link.is_some()) {
+            return Err("Only Lumen's own lessons can have `course` and `link`.".to_owned());
+        }
+        if let Some(step) = (lesson.steps.iter()).find(|s| !matches!(s.todo, Todo::Command(_))) {
+            return Err(format!(
+                "“{}” needs `task`, `hint`, `solution` and `check`.",
+                step.title
+            ));
         }
         let harmless = |part: &str| {
             !part.is_empty()

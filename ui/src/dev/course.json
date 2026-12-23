@@ -1,0 +1,542 @@
+{
+  "lessons": [
+    {
+      "id": "computer",
+      "title": "Files, folders, programs",
+      "about": "The few ideas everything else needs. No typing.",
+      "minutes": 4,
+      "course": "claude",
+      "terminal": false,
+      "steps": [
+        {
+          "title": "Everything is kept in files",
+          "text": "A computer keeps things in files. A photo is a file. A letter is a file. A song is a file. Every file has a name, and often a short ending that says what kind it is, such as `beach.jpg` for a photo.",
+          "picture": "files",
+          "words": [
+            "file"
+          ],
+          "link": null,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Your turn",
+          "text": "You can't break anything here, and a wrong answer only tells you more.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "choose",
+            "ask": "Which of these is a file?",
+            "options": [
+              "The screen",
+              "A holiday photo on your computer",
+              "The keyboard"
+            ]
+          },
+          "after": "Yes. The photo is kept under a name, so it is a file."
+        },
+        {
+          "title": "Folders keep files together",
+          "text": "A folder holds files, like a drawer with a name on it. A folder can also hold other folders. That way thousands of files stay in order.",
+          "picture": "folders",
+          "words": [
+            "folder"
+          ],
+          "link": null,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Find the photo",
+          "text": "Look at the picture. Things further to the right are inside the folder above them.",
+          "picture": "folders",
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "choose",
+            "ask": "Where is `beach.jpg`?",
+            "options": [
+              "In the folder “holiday”, which is in “photos”",
+              "In the folder “music”",
+              "In no folder at all"
+            ]
+          },
+          "after": "Yes. First comes “photos”, inside it “holiday”, and there is the file."
+        },
+        {
+          "title": "Programs do the work",
+          "text": "Files just lie there. A program does something with them: it shows a photo, plays a song or lets you write. Apps are programs. Lumen, where you are reading this, is one. A browser is a program too: Safari, Chrome, Edge and Firefox are browsers.",
+          "picture": "programs",
+          "words": [
+            "program",
+            "browser"
+          ],
+          "link": null,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Which one works?",
+          "text": "One of these does a job, the others are only kept.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "choose",
+            "ask": "Which of these is a program?",
+            "options": [
+              "A letter called `letter.txt`",
+              "A folder called “photos”",
+              "Chrome"
+            ]
+          },
+          "after": "Yes. Chrome is a browser, and a browser is a program."
+        },
+        {
+          "title": "One program runs them all",
+          "text": "When a computer starts, one program starts first and runs all the others: the operating system. On a Mac it is macOS, on most other computers Windows, on some Linux. The ideas are the same on all three.",
+          "picture": null,
+          "words": [
+            "operating system"
+          ],
+          "link": null,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "A web page is a file too",
+          "text": "What you see in a browser is a web page. It is a file with text in it, and the browser turns that text into colours, pictures and links. In this course you will make one about yourself.",
+          "picture": "page",
+          "words": [
+            "web page"
+          ],
+          "link": null,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Last question",
+          "text": "A web page can be on your own computer, just like a photo.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "choose",
+            "ask": "What do you need to look at a web page called `me.html` in your folder?",
+            "options": [
+              "A browser",
+              "A special computer",
+              "A camera"
+            ]
+          },
+          "after": "Yes. The browser reads the file and draws the page. That is all there is to it."
+        }
+      ],
+      "wrong": [
+        [],
+        [
+          "The screen is a part you can touch. A file is something the computer keeps, such as a photo.",
+          null,
+          "The keyboard is a part you can touch. A file is something the computer keeps, such as a photo."
+        ],
+        [],
+        [
+          null,
+          "Look at what is below “music” and a little to the right. That is only `song.mp3`.",
+          "It stands below “holiday” and further to the right, so it is inside that folder."
+        ],
+        [],
+        [
+          "That is a file. A program is what opens it, so that you can read it.",
+          "A folder only holds things. A program does something with them.",
+          null
+        ],
+        [],
+        [],
+        [
+          null,
+          "Any computer will do. You only need the program that shows web pages.",
+          "A camera makes photos. To look at a web page you need the program that shows web pages."
+        ]
+      ]
+    },
+    {
+      "id": "terminal",
+      "title": "Your first commands",
+      "about": "What a terminal is, and three commands to get around.",
+      "minutes": 6,
+      "course": "claude",
+      "terminal": true,
+      "steps": [
+        {
+          "title": "Typing instead of clicking",
+          "text": "Most programs have buttons to click. In a terminal you type what you want: one line, called a command. The computer answers in text below it. The big part of this window is a terminal.",
+          "picture": "terminal",
+          "words": [
+            "terminal",
+            "command"
+          ],
+          "link": null,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Nothing happens before Enter",
+          "text": "A command does nothing while you type it. Only when you press the Enter key does the computer do it. So take your time, read the line again, and use the backspace key if something is wrong.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Where am I?",
+          "text": "A terminal is always in one folder, and commands work on that folder. Lumen made a practice folder for you, so nothing here touches your own files.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "command",
+            "task": "Type `pwd` and press Enter. It asks: which folder is this?",
+            "hint": "Click into the framed line, type the three letters `pwd`, then press Enter.",
+            "solution": "pwd"
+          },
+          "after": "That long line is the answer. It names every folder on the way, from the outermost to yours, which is called “practice”."
+        },
+        {
+          "title": "What is in here?",
+          "text": "The terminal shows what is in a folder only when you ask. `ls` is short for “list”.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "command",
+            "task": "Type `ls` and press Enter.",
+            "hint": "It is a small L, as in “list”, and then an S.",
+            "solution": "ls"
+          },
+          "after": "One file and two folders. The same things you would see if you opened the folder with the mouse."
+        },
+        {
+          "title": "Go into a folder",
+          "text": "`cd` is short for “change directory”. Directory is an older word for folder. After it comes the folder's name.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "command",
+            "task": "Type `cd photos` and press Enter.",
+            "hint": "Between `cd` and `photos` there is one space.",
+            "solution": "cd photos"
+          },
+          "after": "The computer answered nothing, and that is good news. In a terminal, silence means that it worked. The line below the frame shows the folder you are in now."
+        },
+        {
+          "title": "Make a mistake on purpose",
+          "text": "Everyone mistypes commands, every day. It is worth seeing once what happens then.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "command",
+            "task": "Type `helo` and press Enter. There is no such command.",
+            "hint": "Just the four letters `helo`, then Enter.",
+            "solution": "helo"
+          },
+          "after": "It says that it doesn't know this command. That is all. Nothing broke, and you can simply type the next one."
+        },
+        {
+          "title": "Go back",
+          "text": "Two dots, `..`, always mean “the folder around this one”.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "command",
+            "task": "Type `cd ..` and press Enter to leave `photos`.",
+            "hint": "`cd`, one space, then two dots without a space between them.",
+            "solution": "cd .."
+          },
+          "after": "You are back where you started."
+        },
+        {
+          "title": "One question",
+          "text": "You know three commands now, and you will need no more for this course.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "choose",
+            "ask": "You typed a command, but you aren't sure about it. What now?",
+            "options": [
+              "Quickly close the window",
+              "Read it again, or delete it. Nothing has happened yet",
+              "It is too late, it already ran"
+            ]
+          },
+          "after": "Yes. A command only runs when you press Enter."
+        }
+      ],
+      "wrong": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          "No need. Nothing has happened yet, because you haven't pressed Enter.",
+          null,
+          "Not yet. A command only runs when you press Enter."
+        ]
+      ]
+    },
+    {
+      "id": "claude",
+      "title": "Meet Claude Code",
+      "about": "What it can do, where it goes wrong, and what it costs. No typing.",
+      "minutes": 5,
+      "course": "claude",
+      "terminal": false,
+      "steps": [
+        {
+          "title": "A helper you write to",
+          "text": "Claude is an AI: a program that learned from a great amount of text and can answer in normal sentences. The company Anthropic makes it. Claude Code is Claude with hands: it can read the files in a folder, write new ones and run commands there.",
+          "picture": null,
+          "words": [
+            "Claude",
+            "Claude Code"
+          ],
+          "link": null,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "You don't need special words",
+          "text": "You tell Claude Code what you want the way you would tell a person. The clearer you are about what you want to see at the end, the better the result.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "choose",
+            "ask": "Which message will work best?",
+            "options": [
+              "“page”",
+              "“Make me a web page about my dog Bruno, with his name in big letters.”",
+              "“EXECUTE CREATE PAGE NOW”"
+            ]
+          },
+          "after": "Yes. It says what you want and what should be on it. You don't need to know how it is done."
+        },
+        {
+          "title": "Who does what",
+          "text": "You ask. Claude suggests a change. You look at it and decide. Only then is it made, and you can go back afterwards. In Lumen this happens in the Agent panel, on the right.",
+          "picture": "turns",
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "It can be wrong",
+          "text": "Claude sounds sure, even when it is mistaken. It can misunderstand you, forget something, or say that a thing works when it doesn't. That is normal, and it is why you check.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "choose",
+            "ask": "Claude writes, “Done, your web page is finished.” What do you do?",
+            "options": [
+              "Believe it and go on",
+              "Open the page and look at it",
+              "Ask it whether it is really sure"
+            ]
+          },
+          "after": "Yes. Your own eyes are the best check, and you don't need to understand how the page is made."
+        },
+        {
+          "title": "It asks before it acts",
+          "text": "In Lumen's Agent panel, Claude Code starts by asking first: before it changes a file, and before it runs a command that could change something. You can always say no. It will not be offended.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "choose",
+            "ask": "Claude wants to run a command that you don't understand. What is a good answer?",
+            "options": [
+              "Yes, it will know best",
+              "No, and ask what the command would do",
+              "Switch the computer off"
+            ]
+          },
+          "after": "Yes. Say no, and write “What would that do?” Claude explains it, and then you decide."
+        },
+        {
+          "title": "What leaves your computer",
+          "text": "Claude doesn't think on your computer, but on Anthropic's, over the internet. So what you write is sent there, and so is what Claude Code reads in your folder to help you.",
+          "picture": null,
+          "words": [
+            "internet"
+          ],
+          "link": null,
+          "todo": {
+            "type": "choose",
+            "ask": "Which folder should you not use it in?",
+            "options": [
+              "A new, empty folder for your web page",
+              "A folder with recipes that you want to sort",
+              "The folder where you keep your passwords and bank letters"
+            ]
+          },
+          "after": "Right, not there. Give it a folder of its own, with only the things it needs."
+        },
+        {
+          "title": "What it costs",
+          "text": "Claude Code needs a paid plan from Anthropic, or an account where you pay for what you use. The free plan doesn't include it. Each plan allows a certain amount of work, and then you wait or pay more.",
+          "picture": null,
+          "words": [],
+          "link": {
+            "label": "See the plans and prices",
+            "url": "https://claude.com/pricing"
+          },
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "First, practice for free",
+          "text": "In the next lessons you use the real Agent panel, but the answers are prepared. Nothing is sent, and you need no account. The real Claude is slower, answers a little differently each time and makes mistakes of its own. The last lesson shows how to get it, if you want to.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        }
+      ],
+      "wrong": [
+        [],
+        [
+          "Claude would have to guess nearly everything. Say what the page is for and what should be on it.",
+          null,
+          "It isn't a machine language, and capitals don't help. A normal sentence is best."
+        ],
+        [],
+        [
+          "It may well be right. But looking takes a few seconds, and sometimes it isn't.",
+          null,
+          "It can be sure and still be wrong. Looking at the page tells you more."
+        ],
+        [
+          "Often that goes well. But a yes to something you don't understand is a guess, and it's your computer.",
+          null,
+          "No need. While it asks, it waits, and nothing happens."
+        ],
+        [
+          "That is the best place to start. There is nothing private in it.",
+          "That is fine. Nobody is harmed if someone else sees a recipe.",
+          null
+        ],
+        [],
+        []
+      ]
+    }
+  ],
+  "words": [
+    {
+      "word": "file",
+      "also": [
+        "files"
+      ],
+      "means": "One thing kept on a computer under a name, such as a photo, a letter or a song."
+    },
+    {
+      "word": "folder",
+      "also": [
+        "folders"
+      ],
+      "means": "A place that holds files and other folders, like a drawer with a name on it."
+    },
+    {
+      "word": "program",
+      "also": [
+        "programs",
+        "app",
+        "apps"
+      ],
+      "means": "Something the computer can run to do a job. Apps are programs."
+    },
+    {
+      "word": "browser",
+      "also": [
+        "browsers"
+      ],
+      "means": "A program that shows web pages, such as Safari, Chrome, Edge or Firefox."
+    },
+    {
+      "word": "operating system",
+      "also": [
+        "operating systems"
+      ],
+      "means": "The program that starts first and runs all the others. macOS, Windows and Linux are operating systems."
+    },
+    {
+      "word": "web page",
+      "also": [
+        "web pages"
+      ],
+      "means": "A file that a browser can show. Most come over the internet, but one can also be on your own computer."
+    },
+    {
+      "word": "terminal",
+      "also": [
+        "terminals"
+      ],
+      "means": "A window where you type what the computer should do, and it answers in text."
+    },
+    {
+      "word": "command",
+      "also": [
+        "commands"
+      ],
+      "means": "One line you type in a terminal. It runs when you press Enter."
+    },
+    {
+      "word": "Claude",
+      "also": [],
+      "means": "An AI made by the company Anthropic. You write to it in normal sentences."
+    },
+    {
+      "word": "Claude Code",
+      "also": [],
+      "means": "A program with Claude in it that can work with the files on your computer."
+    },
+    {
+      "word": "internet",
+      "also": [],
+      "means": "What connects your computer to other computers all over the world."
+    }
+  ]
+}

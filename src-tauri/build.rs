@@ -59,6 +59,7 @@ const COMMANDS: &[&str] = &[
     "ai_ollama_models",
     "lessons_list",
     "lesson_start",
+    "lesson_next",
     "plugins_list",
     "plugin_look",
     "plugin_install",

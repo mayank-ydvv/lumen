@@ -26,7 +26,12 @@ export function usedText(at: number, now: number): string {
 }
 
 /** One already begun first, else the first that isn't finished. O(n). */
-export function nextLesson(lessons: readonly LessonInfo[]): LessonInfo | undefined {
+export function nextLesson(
+  lessons: readonly LessonInfo[],
+  beginner: boolean,
+): LessonInfo | undefined {
   const open = lessons.filter((l) => l.problem == null && l.done < l.steps);
-  return open.find((l) => l.done > 0) ?? open[0];
+  const begun = open.find((l) => l.done > 0);
+  // Who knows the basics isn't sent to the course for beginners.
+  return begun ?? open.find((l) => beginner || l.course == null) ?? open[0];
 }

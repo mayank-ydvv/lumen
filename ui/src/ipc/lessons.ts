@@ -3,17 +3,34 @@ import {
   commands,
   events,
   type LessonInfo,
+  type LessonLink,
   type LessonList,
   type LessonProgress,
   type LessonRun,
   type LessonStep,
+  type LessonTodo,
+  type LessonWord,
 } from './bindings';
 
-export type { LessonInfo, LessonList, LessonProgress, LessonRun, LessonStep };
+export type {
+  LessonInfo,
+  LessonLink,
+  LessonList,
+  LessonProgress,
+  LessonRun,
+  LessonStep,
+  LessonTodo,
+  LessonWord,
+};
 
 export const lessonsList = (): Promise<LessonList> => commands.lessonsList();
-/** Makes a new practice folder; its pane is opened with the profile `lesson:<run>`. */
-export const lessonStart = (id: string): Promise<LessonRun> => commands.lessonStart(id);
+/** Makes a new practice folder; its pane is opened with the profile `lesson:<run>`. A lesson
+ * without commands goes on where it was left, unless `again`. */
+export const lessonStart = (id: string, again: boolean): Promise<LessonRun> =>
+  commands.lessonStart(id, again);
+/** On from a step that is read, or answered with the option `choice`. */
+export const lessonNext = (run: string, choice: number | null): Promise<LessonProgress> =>
+  commands.lessonNext(run, choice);
 export const onLessonProgress = (cb: (progress: LessonProgress) => void): Promise<() => void> =>
   events.lessonProgress.listen((event) => {
     cb(event.payload);

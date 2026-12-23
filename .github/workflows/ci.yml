@@ -68,7 +68,7 @@ jobs:
 
       - name: IPC bindings are up to date
         shell: bash
-        run: git diff --exit-code -- ui/src/ipc/bindings.ts
+        run: git diff --exit-code -- ui/src/ipc/bindings.ts ui/src/dev/course.json
 
       - name: pnpm lint
         run: pnpm lint
