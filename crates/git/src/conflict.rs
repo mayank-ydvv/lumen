@@ -199,7 +199,9 @@ fn file(dir: &Path, path: &str) -> Result<PathBuf, GitError> {
         return Err(GitError::Changed);
     }
     let top = PathBuf::from(root(&repo)).canonicalize()?;
-    let file = top.join(path);
+    // Name by name: the full form of a Windows path, `\\?\C:\…`, takes no forward slashes.
+    let mut file = top;
+    file.extend(path.split('/'));
     let folder = file.parent().ok_or(GitError::Changed)?;
     match folder.canonicalize() {
         Ok(real) if real == folder => Ok(file),
