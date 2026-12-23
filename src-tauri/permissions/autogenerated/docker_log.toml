@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-docker-log"
+description = "Enables the docker_log command without any pre-configured scope."
+commands.allow = ["docker_log"]
+
+[[permission]]
+identifier = "deny-docker-log"
+description = "Denies the docker_log command without any pre-configured scope."
+commands.deny = ["docker_log"]

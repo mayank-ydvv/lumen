@@ -24,6 +24,8 @@ export type Action =
   | { type: 'buildCommand' }
   | { type: 'agentPanel' }
   | { type: 'gitPanel' }
+  | { type: 'scriptsPanel' }
+  | { type: 'dockerPanel' }
   | { type: 'lessons' }
   | { type: 'askAi' }
   | { type: 'askAiFailure' }
@@ -97,6 +99,8 @@ export const ACTIONS = {
     action: { type: 'agentPanel' },
   },
   gitPanel: { label: 'Git panel', group: 'Terminal', action: { type: 'gitPanel' } },
+  scriptsPanel: { label: 'Project scripts', group: 'Terminal', action: { type: 'scriptsPanel' } },
+  dockerPanel: { label: 'Docker panel', group: 'Terminal', action: { type: 'dockerPanel' } },
   lessons: { label: 'Lessons', group: 'Terminal', action: { type: 'lessons' } },
   buildCommand: {
     label: 'Command builder…',

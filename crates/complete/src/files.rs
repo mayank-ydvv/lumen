@@ -11,7 +11,7 @@ const MAX_NAMES: usize = 1_000;
 /// Reading a folder stops after this long (network drives, enormous folders).
 const MAX_TIME: Duration = Duration::from_millis(50);
 /// Folders searched upwards for a `package.json`.
-const MAX_PARENTS: usize = 32;
+pub(crate) const MAX_PARENTS: usize = 32;
 const MAX_PACKAGE: u64 = 1024 * 1024;
 
 /// A name in a folder.

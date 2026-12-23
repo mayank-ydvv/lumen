@@ -507,6 +507,34 @@ export const commands = {
 	 */
 	gitAct: (pane: number, root: string, action: GitAction, options?: InvokeOptions) => __TAURI_INVOKE<string>("git_act", { pane, root, action }, options),
 	/**
+	 * The containers and images.
+	 * 
+	 * # Errors
+	 * Fails without Docker (`docker_missing`) and while it isn't running (`docker_down`).
+	 */
+	dockerList: (pane: number, options?: InvokeOptions) => __TAURI_INVOKE<DockerList_Serialize>("docker_list", { pane }, options),
+	/**
+	 * The end of a container's log, at most 2 MB.
+	 * 
+	 * # Errors
+	 * Fails if the container is gone.
+	 */
+	dockerLog: (pane: number, id: string, options?: InvokeOptions) => __TAURI_INVOKE<ContainerLog>("docker_log", { pane, id }, options),
+	/**
+	 * Starts, stops or restarts a container.
+	 * 
+	 * # Errors
+	 * Fails with Docker's reason.
+	 */
+	dockerAct: (pane: number, id: string, action: ContainerAction, options?: InvokeOptions) => __TAURI_INVOKE<null>("docker_act", { pane, id, action }, options),
+	/**
+	 * What can be run in a pane's folder.
+	 * 
+	 * # Errors
+	 * Fails for panes without Lumen's hooks.
+	 */
+	scriptsList: (pane: number, options?: InvokeOptions) => __TAURI_INVOKE<ProjectFile[]>("scripts_list", { pane }, options),
+	/**
 	 * Suggests what can come after `before` (the text up to the cursor); `asked` when the user
 	 * pressed Tab. Empty for panes without Lumen's hooks (SSH panes too). Reads names only and
 	 * runs nothing; nothing leaves this computer.
@@ -1595,6 +1623,70 @@ export type ConflictView_Serialize = {
 	note: string | null,
 };
 
+/**  A container. */
+export type Container = Container_Serialize | Container_Deserialize;
+
+/**  What can be done with a container. */
+export type ContainerAction = 
+/**  Starts it. */
+"start" | 
+/**  Stops it. */
+"stop" | 
+/**  Stops and starts it. */
+"restart";
+
+/**  The end of a container's log. */
+export type ContainerLog = {
+	/**  Plain text, without colours. */
+	text: string,
+	/**  There is more before it. */
+	cut: boolean,
+};
+
+/**  A container. */
+export type Container_Deserialize = {
+	/**  Its full id. */
+	id: string,
+	/**  Its name. */
+	name: string,
+	/**  The image it was made from. */
+	image: string,
+	/**  `running`, `exited` and so on. */
+	state: string,
+	/**  The same in words, with a time. */
+	status: string,
+	/**  Its open ports. */
+	ports: string,
+	/**  The Compose project it belongs to, or an empty text. */
+	project: string,
+	/**  Opens a shell in it, if it runs. For a terminal. */
+	shell?: string | null,
+	/**  Shows its log as it grows. For a terminal. */
+	follow?: string | null,
+};
+
+/**  A container. */
+export type Container_Serialize = {
+	/**  Its full id. */
+	id: string,
+	/**  Its name. */
+	name: string,
+	/**  The image it was made from. */
+	image: string,
+	/**  `running`, `exited` and so on. */
+	state: string,
+	/**  The same in words, with a time. */
+	status: string,
+	/**  Its open ports. */
+	ports: string,
+	/**  The Compose project it belongs to, or an empty text. */
+	project: string,
+	/**  Opens a shell in it, if it runs. For a terminal. */
+	shell: string | null,
+	/**  Shows its log as it grows. For a terminal. */
+	follow: string | null,
+};
+
 /**  Cursor shape in the terminal. */
 export type CursorStyle = 
 /**  Full cell. */
@@ -1618,6 +1710,25 @@ export type DangerRule = {
 	instead: string,
 	/**  It is about `PowerShell` commands. */
 	powershell: boolean,
+};
+
+/**  What Docker has. */
+export type DockerList = DockerList_Serialize | DockerList_Deserialize;
+
+/**  What Docker has. */
+export type DockerList_Deserialize = {
+	/**  All containers, also stopped ones. */
+	containers: Container_Deserialize[],
+	/**  All images. */
+	images: Image[],
+};
+
+/**  What Docker has. */
+export type DockerList_Serialize = {
+	/**  All containers, also stopped ones. */
+	containers: Container_Serialize[],
+	/**  All images. */
+	images: Image[],
 };
 
 /**  One change made with a form. */
@@ -2214,6 +2325,20 @@ export type Hook = {
 	secret: boolean,
 };
 
+/**  An image. */
+export type Image = {
+	/**  Its short id. */
+	id: string,
+	/**  Its name. */
+	name: string,
+	/**  Its tag. */
+	tag: string,
+	/**  Its size, in words. */
+	size: string,
+	/**  When it was made, in words. */
+	age: string,
+};
+
 /**  Error returned by any command: a stable machine-readable `code` plus a message. */
 export type IpcError = {
 	/**  Stable identifier, e.g. `unknown_pane`. */
@@ -2646,6 +2771,28 @@ export type Profile_Serialize = {
 	fontSize: number | null,
 	/**  Always use this shell's own line editor (vi mode, custom widgets), not the input box. */
 	rawInput: boolean,
+};
+
+/**  The scripts of one file. */
+export type ProjectFile = {
+	/**  Its path. */
+	file: string,
+	/**  The tool that runs them. */
+	tool: string,
+	/**  What can be run. */
+	scripts: ProjectScript[],
+	/**  How many were left out because their names could mean something to a shell. */
+	leftOut: number,
+};
+
+/**  Something a project can run. */
+export type ProjectScript = {
+	/**  Its name. */
+	name: string,
+	/**  What it does. */
+	about: string,
+	/**  The command to run. */
+	command: string,
 };
 
 /**  Emitted when a pane's process exits. */

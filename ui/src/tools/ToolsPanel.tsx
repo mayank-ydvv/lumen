@@ -7,7 +7,18 @@ import { focusedSession } from '../terminal/focused';
 
 const GitPanel = lazy(() => import('../git/GitPanel').then((m) => ({ default: m.GitPanel })));
 
-const TOOLS: readonly { id: Tool; label: string }[] = [{ id: 'git', label: 'Git' }];
+const ScriptsPanel = lazy(() =>
+  import('../scripts/ScriptsPanel').then((m) => ({ default: m.ScriptsPanel })),
+);
+const DockerPanel = lazy(() =>
+  import('../docker/DockerPanel').then((m) => ({ default: m.DockerPanel })),
+);
+
+const TOOLS: readonly { id: Tool; label: string }[] = [
+  { id: 'git', label: 'Git' },
+  { id: 'scripts', label: 'Scripts' },
+  { id: 'docker', label: 'Docker' },
+];
 
 /** Git, scripts and containers of the focused pane's project, beside the terminals. */
 export function ToolsPanel() {
@@ -65,7 +76,9 @@ export function ToolsPanel() {
           className="flex min-h-0 flex-1 flex-col outline-none"
         >
           <Suspense fallback={null}>
-            <GitPanel wide={wide} />
+            {tool === 'git' && <GitPanel wide={wide} />}
+            {tool === 'scripts' && <ScriptsPanel />}
+            {tool === 'docker' && <DockerPanel />}
           </Suspense>
         </Tabs.Content>
       </Tabs.Root>

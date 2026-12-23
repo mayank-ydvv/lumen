@@ -2910,12 +2910,14 @@ dependencies = [
  "lumen-blocks",
  "lumen-claude-bridge",
  "lumen-complete",
+ "lumen-diff",
  "lumen-git",
  "lumen-learn",
  "lumen-pty",
  "lumen-shell-integration",
  "lumen-ssh",
  "lumen-storage",
+ "lumen-tools",
  "open",
  "serde",
  "serde_json",
@@ -2980,6 +2982,7 @@ dependencies = [
  "serde-saphyr",
  "serde_json",
  "thiserror 2.0.21",
+ "toml",
 ]
 
 [[package]]

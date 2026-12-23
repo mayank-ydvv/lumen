@@ -109,6 +109,12 @@ export function runAction(action: Action): void {
     case 'gitPanel':
       toggleTool('git');
       break;
+    case 'scriptsPanel':
+      toggleTool('scripts');
+      break;
+    case 'dockerPanel':
+      toggleTool('docker');
+      break;
     case 'lessons':
       useLessons.getState().toggle();
       break;
@@ -175,6 +181,8 @@ export function isAvailable(action: Action): boolean {
     case 'sshServers':
     case 'agentPanel':
     case 'gitPanel':
+    case 'scriptsPanel':
+    case 'dockerPanel':
     case 'lessons':
     case 'history':
     case 'workflows':

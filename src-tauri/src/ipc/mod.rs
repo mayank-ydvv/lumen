@@ -15,6 +15,7 @@ pub mod ai;
 pub mod complete;
 pub mod context;
 pub mod diagnose;
+pub mod docker;
 pub mod fonts;
 pub mod git;
 pub mod history;
@@ -25,6 +26,7 @@ pub mod links;
 pub mod notify;
 pub mod palette;
 pub mod pty;
+pub mod scripts;
 pub mod search;
 pub mod settings;
 pub mod shells;
@@ -163,6 +165,10 @@ pub fn builder() -> Builder<tauri::Wry> {
             git::git_conflict,
             git::git_branches,
             git::git_act,
+            docker::docker_list,
+            docker::docker_log,
+            docker::docker_act,
+            scripts::scripts_list,
             complete::complete_line,
             notify::command_ended,
             workflows::workflows_get,

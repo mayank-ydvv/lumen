@@ -64,7 +64,7 @@ function ToolsButton() {
       type="button"
       aria-label="Project panel"
       aria-pressed={open}
-      title="Project panel (Git)"
+      title="Project panel (Git, scripts, Docker)"
       onMouseDown={(e) => {
         e.preventDefault();
       }}

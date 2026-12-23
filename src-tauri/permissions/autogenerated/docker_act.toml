@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-docker-act"
+description = "Enables the docker_act command without any pre-configured scope."
+commands.allow = ["docker_act"]
+
+[[permission]]
+identifier = "deny-docker-act"
+description = "Denies the docker_act command without any pre-configured scope."
+commands.deny = ["docker_act"]

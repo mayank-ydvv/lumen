@@ -25,6 +25,8 @@ lumen-pty = { path = "../crates/pty" }
 lumen-shell-integration = { path = "../crates/shell-integration" }
 lumen-storage = { path = "../crates/storage" }
 lumen-ssh = { path = "../crates/ssh" }
+lumen-diff = { path = "../crates/diff" }
+lumen-tools = { path = "../crates/tools" }
 keyring.workspace = true
 keyring-core.workspace = true
 open.workspace = true

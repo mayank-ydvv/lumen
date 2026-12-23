@@ -82,6 +82,32 @@ impl Tool {
         keep: Keep,
         limit: Duration,
     ) -> Result<Answer, ToolError> {
+        self.run_with(args, envs, input, keep, limit, false)
+    }
+
+    /// Like [`Self::run`], but with its errors in the output, where it printed them.
+    ///
+    /// # Errors
+    /// Fails if it can't be started or takes too long.
+    pub fn run_together<S: AsRef<OsStr>>(
+        &self,
+        args: &[S],
+        envs: &[(&str, Option<&str>)],
+        keep: Keep,
+        limit: Duration,
+    ) -> Result<Answer, ToolError> {
+        self.run_with(args, envs, b"", keep, limit, true)
+    }
+
+    fn run_with<S: AsRef<OsStr>>(
+        &self,
+        args: &[S],
+        envs: &[(&str, Option<&str>)],
+        input: &[u8],
+        keep: Keep,
+        limit: Duration,
+        together: bool,
+    ) -> Result<Answer, ToolError> {
         let mut command = Command::new(&self.program);
         command
             .args(args)
@@ -99,8 +125,20 @@ impl Tool {
         no_window(&mut command);
         #[cfg(unix)]
         std::os::unix::process::CommandExt::process_group(&mut command, 0);
+        let mut both = None;
+        if together {
+            let (reader, writer) = std::io::pipe().map_err(ToolError::Start)?;
+            command.stderr(writer.try_clone().map_err(ToolError::Start)?);
+            command.stdout(writer);
+            both = Some(reader);
+        }
         let mut child = command.spawn().map_err(ToolError::Start)?;
-        let output = collect(child.stdout.take(), keep);
+        // It holds our ends of the pipe, which would keep the reader waiting.
+        drop(command);
+        let output = match both {
+            Some(both) => collect(Some(both), keep),
+            None => collect(child.stdout.take(), keep),
+        };
         let errors = collect(child.stderr.take(), Keep::End(16 * 1024));
         if let Some(mut stdin) = child.stdin.take() {
             let input = input.to_vec();
@@ -283,6 +321,14 @@ mod tests {
         let end = sh(lines, Keep::End(7), limit).unwrap();
         assert_eq!((end.output.as_slice(), end.cut), (&b"100000\n"[..], true));
         assert!(!sh("echo hi", Keep::End(3), limit).unwrap().cut);
+        let tool = Tool {
+            program: "/bin/sh".into(),
+            search_path: "/bin:/usr/bin".to_owned(),
+            folder: std::env::temp_dir(),
+        };
+        let script = "echo 1; echo 2 >&2; echo 3";
+        let both = tool.run_together(&["-c", script], &[], Keep::End(100), limit);
+        assert_eq!(both.unwrap().output, b"1\n2\n3\n");
     }
 
     #[test]
