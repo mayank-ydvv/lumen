@@ -252,3 +252,22 @@ the real app on macOS 27 (2026-12-23). Use a throwaway project, and in Docker a 
 |---|---|---|---|
 | 1 | Type `sh`, press Enter, wait 3 seconds | No round badge over the `sh-3.2$` prompt | app ✅ 2026-12-23 (window list, Lumen in the background) |
 | 2 | The same in the drop-down window | The same | |
+
+## Phase 6: accessibility, tour, plugins, error notes, updates
+
+`pnpm e2e` walks most of this in a browser with a mock core ("mock ✅"). "App ✅" ran in the real app on macOS 27
+(2026-12-23), driven by a script inside its window (`--features drive`) while the Mac's screen was locked. So nobody has
+**looked** at these screens in the real app yet. The tour replaces Phase 4's question about the skill level.
+
+| # | Step | Expected | macOS | Linux | Windows |
+|---|---|---|---|---|---|
+| 1 | First start with an empty home: go through the tour, then again from the palette | Four questions, each skippable; the terminal keeps the keyboard; choices apply at once | mock ✅ | | |
+| 2 | Turn on a screen reader (VoiceOver: ⌘F5), run `ls` | The output is read once; tabs, buttons and dialogs have names | mock ✅ (axe), no screen reader tried | | |
+| 3 | Settings → Appearance: high contrast; then "reduce motion" in the system | Readable everywhere, no animations | mock ✅ | | |
+| 4 | ⌘F6 / Ctrl+F6 several times, Tab inside each part | The keyboard goes round terminal, panel, tab bar and context bar, with a visible ring | mock ✅ | | |
+| 5 | Quit with a tab in a subfolder, start again | The prompt is there almost with the window, in the right folder and width | app ✅ in two halves: Lumen leaves the right note, and a shell started from a note is used | | |
+| 6 | Settings → Plugins: install `plugin-sdk/example`, run both commands, open the panel, use the theme and the lesson | Permissions are shown first; `date` is put at the prompt, not run | app ✅ (theme and lesson: mock) | themes and lessons only | themes and lessons only |
+| 7 | A plugin whose panel loops forever | Within about 20 s a notification; at the next start the plugin is off, with the reason | app ✅ (notification not seen) | | |
+| 8 | Settings → About: licences, folder of error notes | A long text; Finder opens the folder | mock ✅, texts are in the release build ✅ | | |
+| 9 | A build with a test key and a local server (`docs/releasing.md`): look, install and restart | The new version runs, tabs are back; a changed, replayed or wrongly signed file is refused and the app stays as it is | app ✅ | | |
+| 10 | On Windows: an update while Claude Code runs in the panel | No process is left behind | | | |

@@ -167,3 +167,26 @@ the badge stayed and covered the start of the line in a running program.
   file with `unsafe` code. The main window is still created from `tauri.conf.json`.
 - **The catch:** Apple documents that name for its own text fields, not for web views. If a later macOS stops asking, the badge
   comes back; nothing else would break.
+
+## 21. Phase 6: only you can do these
+In the order that makes sense:
+1. **GitHub billing** (14). Nothing since Phase 3 has run on Windows or Linux, and the speed limits and the release workflow have
+   never run at all.
+2. **Look at the app yourself.** Your screen was locked while I built Phase 6, so I checked it with scripts, not by eye.
+   Fifteen minutes with `docs/manual-tests.md`, Phase 6, is worth more than anything I can add.
+3. **One real session in the Agent panel** on your Claude account (closes Phase 5A), and row 11 of that table in your own terminal.
+4. **Ask Anthropic** (17) before anything is published.
+5. **Release keys:** the update key (free, two minutes: `docs/releasing.md`), and an Apple Developer ID (paid per year), without
+   which macOS refuses the downloaded app. A Windows certificate can wait: without one, Windows warns.
+6. **Make the repository public** and publish the first release. Updates only work from a public repository.
+
+## 22. Phase 6 choices to confirm (I decided them for you)
+- **Licence: MIT or Apache-2.0,** at the user's choice, as most Rust projects do. Hard to change once others contribute.
+- **No usage statistics, and error notes stay on the computer.** Sending either needs a server, which you would have to run.
+- **Plugins:** they can't run commands, only put a line at the prompt. No store and no signatures yet. A panel gets the keyboard
+  only after a click. **On Windows their code doesn't run,** because the web view there hands every page, the plugin's included,
+  Lumen's own start-up script with the key to its commands. Themes and lessons work.
+- **Updates** are looked for and installed only on a click. The cost: people who never click stay on an old version.
+- **The budgets that are still missed** (startup 348 ms of 300, memory 135 MB of 80, keys at or a little over 10 ms) don't fail the
+  build; "no worse than" limits do. I suggest changing the budgets to 450 ms and 250 MB, which a web view can keep.
+- **The code of conduct** sends reports through GitHub's private form. If you'd rather give an address, tell me which.

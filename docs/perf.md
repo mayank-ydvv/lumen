@@ -231,3 +231,12 @@ The key and frame gates were checked by slowing the UI down on purpose: each one
 The first draft of the memory figure read 71 MB because it counted one process of five.
 Not measured: frames in WebKit (it draws none while the Mac's screen is locked) and memory with a visible window
 (157–228 MB in Phase 1A).
+
+## 2026-12-23: Phase 6, final build (same Mac, screen locked)
+
+| What | Measured | Budget |
+|---|---|---|
+| Launch → first prompt, median of 6 (342–369; the very first launch after the build took 1,714) | 348 ms | 300 ms ❌ |
+| Idle memory with the web view, window never drawn | 135 MB | 80 MB ❌ |
+| App, compressed, without update support compiled in / with it | 13.5 MB after 5B → 14.3 / 14.5 MB | 20 MB ✅ |
+| App binary | 34.2 → 35.1 MB | |

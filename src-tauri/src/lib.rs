@@ -18,7 +18,7 @@ use tauri::webview::PageLoadEvent;
 use tauri::{App, Manager, RunEvent, WebviewWindowBuilder, WindowEvent};
 
 /// Ends every shell and agent session, side by side: each may take two seconds.
-fn end_programs(app: &tauri::AppHandle) {
+pub(crate) fn end_programs(app: &tauri::AppHandle) {
     let agents = app.state::<ipc::agent::AgentState>().inner().clone();
     let agents = std::thread::spawn(move || agents.close_all());
     app.state::<PtyManager>().kill_all();

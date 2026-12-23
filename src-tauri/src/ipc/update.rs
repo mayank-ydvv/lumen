@@ -82,8 +82,14 @@ pub async fn update_check(
     state.set(None);
     let (key, address) = source().ok_or_else(|| failed(what, "this build has no updates"))?;
     let url = address.parse().map_err(|err| failed(what, err))?;
+    let leaving = app.clone();
     let update = app
         .updater_builder()
+        // Windows only: there the installer ends Lumen without its usual goodbye.
+        .on_before_exit(move || {
+            crate::end_programs(&leaving);
+            leaving.cleanup_before_exit();
+        })
         .pubkey(key)
         .endpoints(vec![url])
         .and_then(|b| b.timeout(Duration::from_secs(30)).build())

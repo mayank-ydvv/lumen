@@ -93,7 +93,8 @@ pnpm tauri build --debug --no-bundle
 ## Benchmarks
 
 ```bash
-pnpm perf:ui && pnpm perf:app   # checks the speed limits in tests/perf/limits.json (perf:app needs a release build)
+pnpm perf:ui                                     # the UI against the limits in tests/perf/limits.json
+pnpm perf:app target/release/lumen               # a release build against them
 node scripts/make-bench-file.mjs 100                                   # 100 MB test file in the temp dir
 cargo run --release -p lumen-pty --example cat_bench -- <that file>    # headless PTY throughput
 cargo bench -p lumen-pty                                               # batcher throughput (criterion)
