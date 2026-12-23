@@ -42,6 +42,13 @@ fn installed(shell: &str) -> bool {
         .is_ok_and(|o| o.status.success())
 }
 
+/// The example in the guide for lesson writers, read as a stranger's lesson.
+fn example() -> Lesson {
+    let guide = include_str!("../../../docs/guide/writing-lessons.md");
+    let yaml = guide.split("```yaml\n").nth(1).unwrap();
+    Lesson::parse(yaml.split("```").next().unwrap()).unwrap()
+}
+
 fn go_through(lesson: &Lesson, shell: &str, flags: &[&str], ending: &str, root: &Path) {
     let practice = Practice::create(root, lesson, 1).unwrap();
     let saved = root.join("cwd");
@@ -87,16 +94,17 @@ fn the_solutions_solve_every_lesson() {
             std::env::temp_dir().join(format!("lumen-lessons-{shell}-{}", std::process::id()));
         std::fs::create_dir(&root).unwrap();
         let root = Temp(root.canonicalize().unwrap());
-        for lesson in lessons() {
+        let example = example();
+        for lesson in lessons().iter().chain([&example]) {
             if lesson.shells.contains(&kind) && (lesson.windows || !cfg!(windows)) {
                 go_through(lesson, shell, flags, ending, &root.0);
-                tried.insert(lesson.id.as_str());
+                tried.insert(lesson.id.clone());
             }
         }
         assert!(prune(&root.0, |_| false) > 0);
     }
     if cfg!(unix) {
-        assert_eq!(tried.len(), lessons().len());
+        assert_eq!(tried.len(), lessons().len() + 1);
     }
 }
 

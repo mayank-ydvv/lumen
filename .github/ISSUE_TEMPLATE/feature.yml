@@ -1,0 +1,19 @@
+name: An idea
+description: Something Lumen could do, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do, and what gets in the way?
+      description: The problem helps more than the solution.
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: What could Lumen do?
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who would it help most?
+      options: [Beginners, People who use a terminal every day, Both]

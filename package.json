@@ -1,6 +1,7 @@
 {
   "name": "lumen",
   "private": true,
+  "license": "MIT OR Apache-2.0",
   "packageManager": "pnpm@12.5.1",
   "scripts": {
     "tauri": "tauri",

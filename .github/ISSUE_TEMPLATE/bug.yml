@@ -1,0 +1,35 @@
+name: Something doesn't work
+description: Lumen did something wrong, or nothing at all
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      placeholder: |
+        1. Open …
+        2. Type …
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version and system
+      description: Both are in Settings → About.
+    validations: { required: true }
+  - type: input
+    id: shell
+    attributes:
+      label: Shell
+      placeholder: zsh, bash, fish, PowerShell …
+  - type: textarea
+    id: more
+    attributes:
+      label: Pictures, or an error note
+      description: >
+        Error notes are in Settings → About → Open the folder. They hold no commands, output or folder names.
+        Please look for secrets in pictures and pasted output before you send them.

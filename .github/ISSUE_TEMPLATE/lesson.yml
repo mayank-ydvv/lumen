@@ -1,0 +1,20 @@
+name: A lesson
+description: An idea for a lesson, or something wrong in one
+labels: [lesson]
+body:
+  - type: textarea
+    id: teach
+    attributes:
+      label: What should people be able to do afterwards? Or, what is wrong in which lesson?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: The steps, roughly
+      description: One new thing per step, with a command that does it.
+  - type: checkboxes
+    id: write
+    attributes:
+      label: Would you write it?
+      options:
+        - label: Yes, with docs/guide/writing-lessons.md

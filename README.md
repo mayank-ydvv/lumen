@@ -1,15 +1,23 @@
 # Lumen
 
-An open-source, cross-platform desktop terminal (Windows, macOS, Linux) that is easy for beginners, fast for
-experts, and has built-in support for Claude Code and other CLI tools. Built with Tauri 2, a Rust core and a
-React + TypeScript UI.
+A terminal that explains itself. Easy on the first day, fast on the thousandth. Free and open source, for macOS, Windows
+and Linux.
 
-> **Status:** Phase 5: the Agent panel, which runs your own Claude Code with reviewable changes and undo, and the Project
-> panel with Git, project scripts and Docker. Phase 4 before it: Lumen explains every part of a command offline, warns before dangerous ones, builds commands
-> from a form, teaches five short lessons in a practice folder, and can ask Claude or a local Ollama model when you tell
-> it to. Built on the command palette, input box, autocomplete, error help and workflows (Phase 3), command blocks and
-> searchable history (Phase 2) and tabs, splits, profiles, session restore, search, SSH and more (Phase 1).
-> See [`docs/PLAN.md`](docs/PLAN.md) for the full roadmap.
+![Pointing at a part of a command explains it](docs/design/4-03-hover.jpg)
+
+- **Your real shell** in tabs and split panes, with everything back after a restart, and SSH hosts next to it.
+- **Help where you type:** suggestions, what each part of a command means, why something failed, and a warning before
+  something dangerous. All offline.
+- **Lessons** in a practice folder, where nothing can break.
+- **Your tools beside it:** Git, project scripts, Docker, and the Claude Code you installed, with reviewable changes and undo.
+- **Private:** no account, no statistics. AI is off until you turn it on, and never runs anything by itself.
+
+**Guides:** [Getting started](docs/guide/getting-started.md) · [What Lumen can do](docs/guide/features.md) ·
+[Writing a lesson](docs/guide/writing-lessons.md) · [Writing a plugin](docs/guide/writing-plugins.md) ·
+[Contributing](CONTRIBUTING.md)
+
+> **Status:** not released yet. It has been tried on macOS only. It is written for Windows and Linux
+> too, but nobody has used it there yet. Known gaps: [what isn't there yet](docs/guide/features.md#what-isnt-there-yet).
 
 ## Prerequisites
 
@@ -63,7 +71,7 @@ pnpm install
 pnpm tauri dev
 ```
 
-The window shows "Lumen v0.1.0", fetched from the Rust core over IPC.
+On the first start, a short tour asks how much help you want.
 
 ## Test and lint
 
@@ -85,6 +93,7 @@ pnpm tauri build --debug --no-bundle
 ## Benchmarks
 
 ```bash
+pnpm perf:ui && pnpm perf:app   # checks the speed limits in tests/perf/limits.json (perf:app needs a release build)
 node scripts/make-bench-file.mjs 100                                   # 100 MB test file in the temp dir
 cargo run --release -p lumen-pty --example cat_bench -- <that file>    # headless PTY throughput
 cargo bench -p lumen-pty                                               # batcher throughput (criterion)
@@ -156,15 +165,22 @@ changes, because CI fails on stale bindings.
 ```
 src-tauri/   Tauri app: entry point, IPC registration (src/ipc), capabilities, config
 crates/      Rust core: pty, shell-integration, blocks, storage, complete, learn, ai, claude-bridge, ssh, git,
-             diff, tools
+             diff, tools, plugins
 ui/          React UI: src/{terminal,blocks,palette,learn,claude,git,docker,scripts,tools,settings,store,ipc}
 shell/       Shell hook scripts
 tests/agent/ Stand-in for Anthropic's service, for tests
 lessons/     YAML lessons
 data/        Error-help and danger rules, and the scripts that build the command data
-plugin-sdk/  TypeScript plugin API (Phase 6)
+plugin-sdk/  What plugins can use, and an example
+tests/perf/  Speed and size limits
 tests/e2e/   End-to-end tests
 docs/        Build plan and design notes
 ```
 
 Project rules, architecture and the decisions log are in [`CLAUDE.md`](CLAUDE.md).
+
+How a release is made: [`docs/releasing.md`](docs/releasing.md).
+
+## Licence
+[MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), as you prefer. Other people's work in Lumen, and its licences, are listed
+in [`NOTICE`](NOTICE) and in *Settings → About*.

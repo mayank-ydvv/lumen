@@ -338,6 +338,15 @@ mod tests {
     }
 
     #[test]
+    fn the_guides_example_is_right() {
+        let guide = include_str!("../../../docs/guide/writing-plugins.md");
+        let json = guide.split("```json\n").nth(1).unwrap();
+        let m = Manifest::parse(json.split("```").next().unwrap()).unwrap();
+        assert!(guide.contains(&format!("lumen.onCommand('{}'", m.commands[0].id)));
+        assert_eq!(m.permissions, [Permission::Read]);
+    }
+
+    #[test]
     fn mistakes_are_refused() {
         for (key, value) in [
             ("id", json!("../up")),
