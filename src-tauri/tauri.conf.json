@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "pnpm --filter @lumen/ui dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "pnpm --filter @lumen/ui build",
+    "beforeBuildCommand": "pnpm -w run build:ui",
     "frontendDist": "../ui/dist"
   },
   "app": {

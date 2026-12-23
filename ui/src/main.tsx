@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { CrashScreen } from './crash/CrashScreen';
+import { watchWindowErrors } from './ipc/about';
 import './index.css';
 
 const root = document.getElementById('root');
@@ -14,8 +16,11 @@ if (import.meta.env.VITE_LUMEN_MOCK_CORE === '1') {
   Object.assign(window, { __lumenSessions: openSessions });
 }
 
+watchWindowErrors();
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <CrashScreen>
+      <App />
+    </CrashScreen>
   </StrictMode>,
 );

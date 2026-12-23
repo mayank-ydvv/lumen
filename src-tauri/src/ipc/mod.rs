@@ -9,6 +9,7 @@
 //! Schema 6: the Agent panel.
 //! Schema 7: the Git and Docker panels and project scripts.
 
+pub mod about;
 pub mod agent;
 mod agent_files;
 pub mod ai;
@@ -92,6 +93,7 @@ pub fn app_version() -> AppVersion {
 
 /// Collects every IPC command and event into one typed builder.
 #[must_use]
+#[allow(clippy::too_many_lines)] // One line per command.
 pub fn builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new()
         .commands(collect_commands![
@@ -113,6 +115,10 @@ pub fn builder() -> Builder<tauri::Wry> {
             shells::shells_list,
             pty::pty_cwd,
             lifecycle::app_quit,
+            about::about,
+            about::error_notes_open,
+            about::window_error,
+            about::app_restart,
             links::link_open_url,
             links::paths_stat,
             links::path_open,

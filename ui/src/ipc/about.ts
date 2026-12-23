@@ -1,0 +1,26 @@
+import { commands, type About } from './bindings';
+
+export type { About };
+
+export const about = (): Promise<About> => commands.about();
+/** Shows the folder with the notes on Lumen's own errors. */
+export const errorNotesOpen = (): Promise<void> => commands.errorNotesOpen().then(() => undefined);
+export const appRestart = (): Promise<void> => commands.appRestart();
+
+/** Notes an error of the window in a local file. The core drops all but its kind and the
+ * places in the code it came through. Never throws. */
+export function noteWindowError(error: unknown): void {
+  // What else can be thrown says nothing about where.
+  if (!(error instanceof Error)) return;
+  commands.windowError(error.name, (error.stack ?? '').slice(0, 20_000)).catch(() => undefined);
+}
+
+/** Notes errors nothing else catches. */
+export function watchWindowErrors(target: Window = window): void {
+  target.addEventListener('error', (e) => {
+    noteWindowError(e.error);
+  });
+  target.addEventListener('unhandledrejection', (e) => {
+    noteWindowError(e.reason);
+  });
+}

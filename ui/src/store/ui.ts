@@ -9,7 +9,15 @@ import { create } from 'zustand';
 
 /** Transient UI state that is never saved. */
 export type SettingsSection =
-  'appearance' | 'terminal' | 'learn' | 'ai' | 'profiles' | 'ssh' | 'plugins' | 'keyboard';
+  | 'appearance'
+  | 'terminal'
+  | 'learn'
+  | 'ai'
+  | 'profiles'
+  | 'ssh'
+  | 'plugins'
+  | 'keyboard'
+  | 'about';
 
 /** A tab of the project panel. */
 export type Tool = 'git' | 'scripts' | 'docker';

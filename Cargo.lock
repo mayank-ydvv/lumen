@@ -2921,6 +2921,7 @@ dependencies = [
  "lumen-tools",
  "objc2",
  "open",
+ "regex",
  "serde",
  "serde_json",
  "specta",

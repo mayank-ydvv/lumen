@@ -127,6 +127,19 @@ export const commands = {
 	ptyCwd: (pane: number, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("pty_cwd", { pane }, options),
 	/** The UI has saved: quit now. */
 	appQuit: (options?: InvokeOptions) => __TAURI_INVOKE<void>("app_quit", undefined, options),
+	/** The version, the system and how many error notes there are. */
+	about: (options?: InvokeOptions) => __TAURI_INVOKE<About>("about", undefined, options),
+	/**
+	 * Shows the folder of error notes in the file manager.
+	 * 
+	 * # Errors
+	 * `io` if it can't be made or opened.
+	 */
+	errorNotesOpen: (options?: InvokeOptions) => __TAURI_INVOKE<null>("error_notes_open", undefined, options),
+	/** Notes an error in the window. Only its kind and the places in the code are kept. */
+	windowError: (kind: string, stack: string, options?: InvokeOptions) => __TAURI_INVOKE<void>("window_error", { kind, stack }, options),
+	/** Starts Lumen again, after the window broke. The session comes back as after any quit. */
+	appRestart: (options?: InvokeOptions) => __TAURI_INVOKE<void>("app_restart", undefined, options),
 	/**
 	 * Opens a web link in the default browser. Only `http`/`https`.
 	 * 
@@ -683,6 +696,16 @@ export const tauriEvents = {
 };
 
 /* Types */
+/**  What the About page shows. */
+export type About = {
+	/**  `1.2.3`. */
+	version: string,
+	/**  Such as `macos (aarch64)`. */
+	system: string,
+	/**  Files in the folder of error notes. */
+	notes: number,
+};
+
 /**  How the agent is signed in. */
 export type Account = 
 /**  With a Claude account. */

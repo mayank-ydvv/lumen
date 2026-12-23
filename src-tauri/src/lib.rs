@@ -1,5 +1,8 @@
 //! Lumen desktop app: builds the Tauri application and registers the typed IPC layer.
 
+pub mod crash;
+#[cfg(feature = "drive")]
+pub mod drive;
 pub mod early;
 pub mod ipc;
 pub mod node;
@@ -57,6 +60,9 @@ fn create_main_window(app: &App) -> anyhow::Result<()> {
 /// Everything between Tauri's start and the first window.
 fn set_up(app: &mut App, ipc: &tauri_specta::Builder<tauri::Wry>) -> anyhow::Result<()> {
     trace::mark("setup");
+    if let Ok(data) = app.path().app_data_dir() {
+        crash::watch(data.join("error-notes"));
+    }
     ipc.mount_events(app)?;
     let store = Arc::new(open_store(app)?);
     let settings = ipc::settings::stored_settings(&store);
@@ -72,6 +78,8 @@ fn set_up(app: &mut App, ipc: &tauri_specta::Builder<tauri::Wry>) -> anyhow::Res
     app.manage(store);
     early::start(app.handle());
     create_main_window(app)?;
+    #[cfg(feature = "drive")]
+    drive::start(app.handle());
     #[cfg(target_os = "macos")]
     {
         app.set_menu(ipc::lifecycle::app_menu(app.handle())?)?;

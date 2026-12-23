@@ -27,6 +27,11 @@ impl QuitState {
     pub fn should_hold(&self) -> bool {
         !self.0.swap(true, Ordering::SeqCst)
     }
+
+    /// Lets the next quit through without asking the UI.
+    pub fn skip(&self) {
+        self.0.store(true, Ordering::SeqCst);
+    }
 }
 
 /// Holds a quit the first time: tells the UI to save and starts the grace timer.
@@ -86,7 +91,7 @@ pub fn quit_from_menu(app: &AppHandle) {
 #[tauri::command]
 #[allow(clippy::needless_pass_by_value)] // Tauri passes command arguments by value
 pub fn app_quit(app: AppHandle) {
-    app.state::<QuitState>().0.store(true, Ordering::SeqCst);
+    app.state::<QuitState>().skip();
     app.exit(0);
 }
 

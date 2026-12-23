@@ -9,6 +9,10 @@ publish.workspace = true
 [lib]
 name = "lumen_lib"
 
+[features]
+# Runs a script inside the window, for tests and measurements. Never in a release.
+drive = []
+
 [build-dependencies]
 tauri-build.workspace = true
 
@@ -31,6 +35,7 @@ lumen-tools = { path = "../crates/tools" }
 keyring.workspace = true
 keyring-core.workspace = true
 open.workspace = true
+regex.workspace = true
 serde.workspace = true
 specta.workspace = true
 specta-typescript.workspace = true

@@ -818,6 +818,12 @@ export function installMockCore(): void {
       switch (cmd) {
         case 'app_version':
           return { version: '0.1.0-mock', ipcSchema: IPC_SCHEMA };
+        case 'about':
+          return { version: '0.1.0-mock', system: 'mock (none)', notes: 2 };
+        case 'error_notes_open':
+        case 'window_error':
+        case 'app_restart':
+          return null;
         case 'pty_spawn': {
           const request = a.request as { output: string };
           const channel = Number(request.output.split(':')[1]);

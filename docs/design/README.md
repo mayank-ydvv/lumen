@@ -103,3 +103,4 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `6-3-tour-look.png` | Picking a look, applied at once |
 | `6-4-plugin-install.png` | What a plugin may do, shown before it is installed |
 | `6-5-plugin-panel.png` | A plugin’s panel and message, both always with its name |
+| `6-6-about.png` | About: version, licences, and the error notes that stay on this computer |

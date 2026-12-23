@@ -16,6 +16,10 @@ Icons:
 Libraries under the Mozilla Public License 2.0 (used unmodified):
 - nucleo-matcher, by Pascal Kuthe. https://github.com/helix-editor/nucleo
 
+Libraries under the GNU General Public License 2 with a linking exception, which allows any
+program to include them (used unmodified):
+- libgit2, by the libgit2 contributors. https://libgit2.org
+
 Command names, flags and descriptions (crates/complete/specs.db), taken from the Fig
 completion specs, https://github.com/withfig/autocomplete:
 

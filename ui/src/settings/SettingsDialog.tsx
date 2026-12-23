@@ -1,5 +1,6 @@
 import {
   GraduationCap,
+  Info,
   Keyboard,
   Palette,
   Puzzle,
@@ -12,6 +13,7 @@ import {
 import { Dialog, Tabs } from 'radix-ui';
 import { focusedSession } from '../terminal/focused';
 import { useUi, type SettingsSection } from '../store/ui';
+import { AboutPanel } from './AboutPanel';
 import { AiPanel } from './AiPanel';
 import { AppearancePanel } from './AppearancePanel';
 import { KeyboardPanel } from './KeyboardPanel';
@@ -30,6 +32,7 @@ const SECTIONS = [
   { id: 'ssh', label: 'SSH', Icon: Server, Panel: SshPanel },
   { id: 'plugins', label: 'Plugins', Icon: Puzzle, Panel: PluginsPanel },
   { id: 'keyboard', label: 'Shortcuts', Icon: Keyboard, Panel: KeyboardPanel },
+  { id: 'about', label: 'About', Icon: Info, Panel: AboutPanel },
 ] as const satisfies readonly {
   id: SettingsSection;
   label: string;
