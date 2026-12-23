@@ -208,20 +208,21 @@ bytes to every installed shell. "mock ✅" below means checked in that browser o
 ## Phase 5A: Agent panel
 
 `pnpm e2e agent.spec.ts` walks this in a browser with a mock core ("mock ✅"). `cargo test -p lumen-claude-bridge` drives the
-real `claude` against a stand-in service on this computer ("real `claude` ✅"). **Nothing here was clicked through in the real
-app yet:** its window isn't drawn while another app is full screen. Use a throwaway Git project.
+real `claude` against a stand-in service on this computer ("real `claude` ✅"). "app ✅" means clicked through in the release
+build on macOS on 2026-12-23, with the real `claude` 2.1.356 and 2.1.357, the stand-in service and a throwaway home. Use a
+throwaway Git project, and keep Lumen's window at least partly visible: macOS doesn't draw a window that is fully covered.
 
 | # | Step | Expected | macOS | Linux | Windows |
 |---|---|---|---|---|---|
-| 1 | Robot button at the top right, "Turn on AI", "Start a session" | It says which folder, and that Claude Code reads and sends files itself | mock ✅ | | |
-| 2 | The same in a project with a hook in `.claude/settings.json` | The hook's command is listed before anything starts; "without" starts and the hook doesn't run | mock ✅; real `claude`: tried once by hand, not a test | | |
-| 3 | Ask for a change in two places; reject one part, accept the other | Only the accepted part is in the file, and Claude says it knows | mock ✅, real `claude` ✅ | | |
-| 4 | Undo it from the timeline | The files are listed first, then come back; `git status` and `git log` are as before | mock ✅; files: tests | | |
+| 1 | Robot button at the top right, "Turn on AI", "Start a session" | It says which folder, and that Claude Code reads and sends files itself | app ✅ | | |
+| 2 | The same in a project with a hook in `.claude/settings.json` | The hook's command is listed before anything starts; "without" starts and the hook doesn't run | app ✅ | | |
+| 3 | Ask for a change in two places; reject one part, accept the other | Only the accepted part is in the file, Claude says it knows, and the card marks the refused part | app ✅ | | |
+| 4 | Undo it from the timeline | The files are listed first, then come back; `git status` and `git log` are as before | app ✅ (contents and status) | | |
 | 5 | Ask for a command; type "yes" in the chat while the question is open | Nothing runs until a button is pressed | mock ✅ | | |
 | 6 | "Accept edits", then ask for an edit and a command | The edit goes through, the command asks | mock ✅, rule: tests | | |
-| 7 | Quit Lumen while Claude is working | No `claude` process is left | process test only | | |
-| 8 | Clock button: search, read, continue an earlier conversation | It goes on where it was | mock ✅; list, search and read: real `claude` ✅ | | |
-| 9 | File button: change `CLAUDE.md`, a rule, a hook, a server | The file changes, other fields and their order stay; an edit made elsewhere meanwhile is not overwritten | mock ✅, files: tests | | |
-| 10 | Settings → AI off, with a session open | The session ends | | | |
+| 7 | Quit Lumen while Claude waits for an answer; start it again | No `claude` process is left, the file is unchanged, and nothing goes on by itself | app ✅ | | |
+| 8 | Clock button: search, read, continue an earlier conversation | It goes on where it was | app ✅ | | |
+| 9 | File button: change `CLAUDE.md`, a rule, a hook, a server | The file changes, other fields and their order stay; an edit made elsewhere meanwhile is not overwritten | app: `CLAUDE.md` saved, other pages opened; rest mock ✅, files: tests | | |
+| 10 | Settings → AI off, with a session open | The session ends | app ✅ | | |
 | 11 | From your own terminal: `cargo test -p lumen-claude-bridge --test real_claude own_servers` | Passes. It skips itself inside a Claude Code session, where Claude Code refuses to be given servers | | | |
 | 12 | One small question on your own account (uses a little of your allowance): `cargo run -q -p lumen-claude-bridge --example one_question` | "Signed in with: your Claude account" and "It works." | ✅ (reported by the user, 2026-12-23) | | |

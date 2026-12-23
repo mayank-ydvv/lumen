@@ -123,5 +123,6 @@ describe('random split/close/resize sequences', () => {
         }
       }
     }
-  });
+    // Many checks: about a second, but several on a busy computer.
+  }, 30_000);
 });

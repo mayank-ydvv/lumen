@@ -91,3 +91,4 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `5-11-agent-hooks.jpg` | Commands that run by themselves |
 | `5-12-agent-server.jpg` | An MCP server; values are hidden until clicked |
 | `5-13-agent-hidden.jpg` | A command with a hidden character: written out, with a warning |
+| `5-14-agent-part-refused.jpg` | The finished card says which part was refused |
