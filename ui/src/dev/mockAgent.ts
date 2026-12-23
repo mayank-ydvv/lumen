@@ -14,6 +14,22 @@ import type {
 } from '../ipc/agent';
 import { files, FOLDER, mockFiles, refuse } from './mockFiles';
 
+/** Whether a step of the lesson that is for real is done, by what it looks for. */
+export function mockHolds(goal: string | null | undefined, ai: boolean): boolean {
+  switch (goal) {
+    case 'ai':
+      return ai;
+    case 'session':
+      return sessions.size > 0;
+    case 'asked':
+      return log.sent.length > 0;
+    case 'page':
+      return log.answers.some((answer) => answer.type === 'allow');
+    default:
+      return false;
+  }
+}
+
 /** What the UI did, for the end-to-end tests. */
 const log = {
   started: [] as AgentTrust[],

@@ -33,6 +33,8 @@ export const lessonNext = (run: string, choice: number | null): Promise<LessonPr
   commands.lessonNext(run, choice);
 /** Opens the page the current step is about in the browser, and goes on. */
 export const lessonOpen = (run: string): Promise<LessonProgress> => commands.lessonOpen(run);
+/** Looks whether the current step, one that is for real, is done, and goes on if it is. */
+export const lessonLook = (run: string): Promise<LessonProgress> => commands.lessonLook(run);
 export const onLessonProgress = (cb: (progress: LessonProgress) => void): Promise<() => void> =>
   events.lessonProgress.listen((event) => {
     cb(event.payload);

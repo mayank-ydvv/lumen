@@ -4,15 +4,15 @@ import { focusedSession } from '../terminal/focused';
 import { Problem } from '../workflows/ui';
 import { LessonList } from './LessonList';
 import { LessonView } from './LessonView';
-import { useLessons } from './lessons';
+import { inPanel, useLessons } from './lessons';
 
 /** Lessons, beside the terminal so both stay in view and usable. */
 export function LearnDrawer() {
   const { open, listing, error, close } = useLessons();
   const lesson = useLessons((s) => s.current);
   if (!open) return null;
-  // Lessons in the Agent panel show their steps there.
-  const current = listing || lesson?.run.panel === true ? null : lesson;
+  // What to do in the Agent panel is shown there.
+  const current = listing || inPanel(lesson) ? null : lesson;
   return (
     <aside
       data-region="panel"

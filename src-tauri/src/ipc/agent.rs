@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use tauri::{Manager as _, State};
@@ -54,6 +54,10 @@ struct Open {
     conversation: Mutex<String>,
     /// Or why there are none.
     points: Mutex<Result<Checkpoints, String>>,
+    /// Where it works; `None` in practice.
+    folder: Option<PathBuf>,
+    /// A message was sent.
+    asked: AtomicBool,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -93,6 +97,8 @@ impl AgentState {
         let open = Arc::new(Open {
             conversation: Mutex::new(conversation.to_owned()),
             points: Mutex::new(points),
+            folder: None,
+            asked: AtomicBool::new(false),
         });
         lock(&self.open).insert(session, Arc::clone(&open));
         AppHost {
@@ -100,6 +106,15 @@ impl AgentState {
             session,
             open,
         }
+    }
+
+    /// Whether a message was sent to a real session in `folder`; `None` if there is no session.
+    pub(super) fn talks_in(&self, folder: &std::path::Path) -> Option<bool> {
+        lock(&self.open)
+            .values()
+            .filter(|open| open.folder.as_deref() == Some(folder))
+            .map(|open| open.asked.load(Ordering::Relaxed))
+            .max()
     }
 
     /// Lets go of a session's undo points.
@@ -287,7 +302,7 @@ pub(super) fn place(env: Option<ShellEnv>) -> Result<Place, IpcError> {
 
 /// The folder with links followed, as Claude Code will see it: the project around the real folder
 /// counts, not the one around the link.
-fn real(folder: PathBuf) -> PathBuf {
+pub(super) fn real(folder: PathBuf) -> PathBuf {
     // On Windows this would add `\\?\`, which Claude Code doesn't have.
     if cfg!(windows) {
         folder
@@ -458,6 +473,8 @@ fn start_session(
     let open = Arc::new(Open {
         conversation: Mutex::default(),
         points: Mutex::new(points),
+        folder: Some(start.cwd.clone()),
+        asked: AtomicBool::new(false),
     });
     let host = |session| AppHost {
         app: app.clone(),
@@ -520,7 +537,11 @@ pub async fn agent_send(
     if !blocking(move || stored_settings(&store).ai).await? {
         return Err(bad("ai_off", "AI help is switched off."));
     }
-    Ok(state.agents.send(session, &text)?)
+    state.agents.send(session, &text)?;
+    if let Ok(open) = state.open(session) {
+        open.asked.store(true, Ordering::Relaxed);
+    }
+    Ok(())
 }
 
 /// Answers a question of the agent.

@@ -15,7 +15,7 @@ import type { LessonList, LessonProgress, LessonStep, LessonTodo } from '../ipc/
 import course from './course.json';
 import { isPractice, mockPractice, practiceAt, resumeAt, startPractice } from './mockPractice';
 import type { ShellEvent } from '../ipc/pty';
-import { mockAgent } from './mockAgent';
+import { mockAgent, mockHolds } from './mockAgent';
 import { mockGit } from './mockGit';
 import { mockPlugins } from './mockPlugins';
 import { mockTools } from './mockTools';
@@ -503,7 +503,7 @@ const command = (task: string, hint: string, solution: string): LessonTodo => ({
   hint,
   solution,
 });
-const bare = { picture: null, words: [], link: null };
+const bare = { picture: null, words: [], link: null, panel: false };
 const NAVIGATION: LessonStep[] = [
   {
     ...bare,
@@ -541,6 +541,7 @@ const LESSONS = [
     minutes: 5,
     course: null,
     terminal: true,
+    startsOver: true,
     panel: false,
     steps: NAVIGATION,
     wrong: [],
@@ -560,6 +561,11 @@ function lessonAt(run: string, step: number, miss: string | null): LessonProgres
 function checkLesson(run: string, typed: string): void {
   const at = lessonSteps.get(run) ?? 0;
   const todo = lessonOf(run)?.steps[at]?.todo;
+  if (todo?.type === 'look') {
+    const { step, miss } = lookAt(run, typed);
+    void emit('lesson-progress', { run, step, miss });
+    return;
+  }
   if (todo?.type !== 'command') return;
   const done = todo.solution === typed;
   const miss = done ? null : 'That printed something else than this step is looking for.';
@@ -570,6 +576,25 @@ function checkLesson(run: string, typed: string): void {
 function stepDone(run: string, miss: string | null): LessonProgress {
   const at = lessonSteps.get(run) ?? 0;
   return lessonAt(run, miss === null ? at + 1 : at, miss);
+}
+
+/** `lesson_look`, and what the core does by itself after the command `typed`. The lines in
+ * `lumenMockThere` count as done from the start. */
+function lookAt(run: string, typed: string | null = null): LessonProgress {
+  const at = lessonSteps.get(run) ?? 0;
+  const lesson = course.lessons.find((l) => l.id === lessonOf(run)?.id);
+  const todo = lesson?.steps[at]?.todo as LessonTodo | undefined;
+  if (todo?.type !== 'look') return { run, step: at, miss: null };
+  const there = (window as { lumenMockThere?: string[] }).lumenMockThere ?? [];
+  const line = todo.line ?? null;
+  const done =
+    line === null
+      ? mockHolds(
+          lesson?.goals[at],
+          (store.get('settings') as Partial<Settings> | null)?.ai === true,
+        )
+      : line === typed || there.some((part) => line.includes(part));
+  return done ? stepDone(run, null) : { run, step: at, miss: lesson?.otherwise[at] ?? '' };
 }
 
 /** `lesson_next` */
@@ -596,11 +621,11 @@ function mockLessons(): LessonList {
   });
   return {
     lessons: [
-      ...LESSONS.map(({ id, title, about, minutes, course, terminal, steps }) => ({
+      ...LESSONS.map(({ id, title, about, minutes, course, startsOver, steps }) => ({
         ...info(id, title, about, steps.length),
         minutes,
         course,
-        terminal,
+        terminal: startsOver,
         done: lessonBest.get(id) ?? 0,
       })),
       info('files', 'Working with files', 'Make, copy, rename and delete files.', 8),
@@ -846,7 +871,7 @@ const mockLine = (l: MockLine): string => {
 /** Two rules of `data/danger-rules.yaml`, matched roughly. */
 const mockDangers = [
   {
-    match: /\bcurl\b.*\|\s*sh\b/,
+    match: /\bcurl\b.*\|\s*(ba)?sh\b/,
     rule: {
       id: 'run-download',
       severe: false,
@@ -1044,8 +1069,11 @@ export function installMockCore(): void {
           if (!lesson) return null;
           const { id, title, terminal, panel, steps } = lesson;
           const done = lessonBest.get(id) ?? 0;
-          const fresh = terminal || a.again === true || done >= steps.length;
-          const step = fresh ? 0 : resumeAt(id, done);
+          const inside = steps.findIndex((s) => s.panel);
+          const over = terminal && inside < 0;
+          const fresh = over || a.again === true || done >= steps.length;
+          // A real lesson goes back to where the terminal is in the right folder again.
+          const step = fresh ? 0 : inside < 0 ? resumeAt(id, done) : Math.min(done, inside - 1);
           const run = `${id}-${String(nextId++)}`;
           lessonSteps.set(run, step);
           return { run, lesson: id, title, terminal, panel, step, steps, words: course.words };
@@ -1054,6 +1082,8 @@ export function installMockCore(): void {
           const run = a.run as string;
           return startPractice(run, lessonSteps.get(run) ?? 0, stepDone);
         }
+        case 'lesson_look':
+          return lookAt(a.run as string);
         case 'lesson_open':
           return nextStep(a.run as string, null);
         case 'lesson_next':

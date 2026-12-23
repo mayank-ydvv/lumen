@@ -14,7 +14,8 @@ pub use builder::{Choice, Chosen, Field, Form, build, form};
 pub use danger::{Rule, Severity, check, rules};
 pub use explain::{Example, Explanation, Kind, Pages, Segment, explain};
 pub use lessons::{
-    Check, Exercise, Lesson, Link, Miss, Outcome, Reply, Shell, Step, Todo, lesson, lessons,
+    Check, Exercise, Lesson, Line, Link, Look, Miss, NEWEST_PAGE, Outcome, Reply, Shell, Sight,
+    Step, Todo, lesson, lessons,
 };
 pub use parse::{Command, Mark, MarkKind, Redirect, Script, Word, parse};
 pub use practice::{Practice, lesson_of, prune};

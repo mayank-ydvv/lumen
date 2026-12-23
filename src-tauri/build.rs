@@ -61,6 +61,7 @@ const COMMANDS: &[&str] = &[
     "lesson_start",
     "lesson_next",
     "lesson_open",
+    "lesson_look",
     "agent_practice",
     "plugins_list",
     "plugin_look",

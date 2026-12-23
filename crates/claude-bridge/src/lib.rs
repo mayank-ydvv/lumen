@@ -25,7 +25,7 @@ pub mod trust;
 
 pub use adapter::{AgentAdapter, Answer, Change, Incoming, Mode, Resume, Start};
 pub use claude::Claude;
-pub use detect::{Detected, detect};
+pub use detect::{Detected, detect, signed_in};
 pub use event::AgentEvent;
 pub use lumen_diff::{head, hidden};
 pub use process::{Agents, Host, SessionId};

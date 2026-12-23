@@ -59,6 +59,20 @@ pub fn detect(program: &Path, search_path: &str) -> Option<Detected> {
     })
 }
 
+/// Whether someone is signed in to `program`, by its own answer. It says so with its exit code;
+/// what it prints, such as an address, isn't looked at. Blocks for up to ten seconds.
+#[must_use]
+pub fn signed_in(program: &Path, search_path: &str, folder: &Path) -> bool {
+    let tool = lumen_tools::Tool {
+        program: program.to_owned(),
+        search_path: search_path.to_owned(),
+        folder: folder.to_owned(),
+    };
+    let keep = lumen_tools::Keep::Start(0);
+    tool.run(&["auth", "status"], &[], b"", keep, TIME_LIMIT)
+        .is_ok_and(|answer| answer.ok)
+}
+
 /// `2.1.355 (Claude Code)` → `2.1.355`.
 fn version(text: &str) -> Option<String> {
     let (version, name) = text.trim().split_once(' ')?;
@@ -79,6 +93,23 @@ mod tests {
         for other in ["", "2.1.355", "claude 3", "2.1 (Claude Code)", "v18.0.0 x"] {
             assert_eq!(version(other), None, "{other}");
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_exit_code_says_whether_someone_is_signed_in() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("lumen-signed-in-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let program = dir.join("claude");
+        for (code, expected) in [(0, true), (1, false)] {
+            let script = format!("#!/bin/sh\n[ \"$*\" = 'auth status' ] || exit 1\nexit {code}\n");
+            std::fs::write(&program, script).unwrap();
+            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+            assert_eq!(signed_in(&program, "/usr/bin:/bin", &dir), expected);
+        }
+        assert!(!signed_in(&dir.join("missing"), "", &dir));
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[cfg(unix)]

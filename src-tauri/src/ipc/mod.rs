@@ -30,6 +30,7 @@ pub mod palette;
 pub mod plugins;
 pub mod practice;
 pub mod pty;
+mod real;
 pub mod scripts;
 pub mod search;
 pub mod settings;
@@ -150,6 +151,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             lessons::lesson_start,
             lessons::lesson_next,
             practice::lesson_open,
+            lessons::lesson_look,
             plugins::plugins_list,
             plugins::plugin_look,
             plugins::plugin_install,

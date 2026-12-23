@@ -82,6 +82,8 @@ pub struct Step {
     pub words: Vec<String>,
     /// A page to read more.
     pub link: Option<Link>,
+    /// In a lesson with a terminal: this step is about the real Agent panel.
+    pub panel: bool,
     /// What to do to get on.
     pub todo: Todo,
     /// Shown once it is done; may be empty.
@@ -121,13 +123,98 @@ pub enum Todo {
         /// What the agent does, and what counts as done.
         part: Box<Part>,
     },
-    /// Opening a page from the practice folder in the browser.
+    /// Opening a page in the browser.
     Open {
         /// What to look at.
         task: String,
-        /// The page's file.
+        /// The page's file in the practice folder, or [`NEWEST_PAGE`].
         file: String,
     },
+    /// Something for real, outside the practice folder. Lumen looks whether it is so, and goes
+    /// on by itself if it already is.
+    Look(Box<Look>),
+}
+
+/// In place of a file's name: the newest page in the folder the pane is in.
+pub const NEWEST_PAGE: &str = "*.html";
+
+/// Something that has to be so on this computer.
+#[derive(Debug, Clone)]
+pub struct Look {
+    /// What to do.
+    pub task: String,
+    /// Shown when asked for.
+    pub hint: String,
+    /// The command that does it, if one does.
+    pub line: Option<Line>,
+    /// A good message, if one is to be written.
+    pub write: Option<String>,
+    /// What to look for.
+    pub sight: Sight,
+    /// What to say while it isn't so.
+    pub otherwise: String,
+}
+
+/// What Lumen looks for.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Sight {
+    /// Claude Code is on this computer.
+    Installed,
+    /// The pane's shell finds it.
+    Reachable,
+    /// Someone is signed in to it.
+    SignedIn,
+    /// This folder is in the home folder.
+    Made(String),
+    /// The pane is in this folder of the home folder.
+    Inside(String),
+    /// Lumen's switch for AI is on.
+    Ai,
+    /// A real session runs in the pane's folder.
+    Session,
+    /// A message was sent there.
+    Asked,
+    /// A page was written into the pane's folder since the lesson began.
+    Page,
+}
+
+impl Sight {
+    /// It stays so when the lesson is left and gone on with in another pane.
+    #[must_use]
+    pub fn lasts(&self) -> bool {
+        !matches!(
+            self,
+            Self::Inside(_) | Self::Session | Self::Asked | Self::Page
+        )
+    }
+
+    /// It is done in the Agent panel.
+    #[must_use]
+    pub fn in_panel(&self) -> bool {
+        matches!(self, Self::Ai | Self::Session | Self::Asked | Self::Page)
+    }
+}
+
+/// A command as each kind of shell needs it.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Line {
+    posix: String,
+    fish: String,
+    powershell: String,
+}
+
+impl Line {
+    /// The command for `shell`, whose settings are in the file `profile` in the home folder.
+    #[must_use]
+    pub fn fill(&self, shell: Shell, profile: &str) -> String {
+        match shell {
+            Shell::Posix => self.posix.replace("{profile}", profile),
+            Shell::Fish => self.fish.clone(),
+            Shell::Powershell => self.powershell.clone(),
+        }
+    }
 }
 
 /// An answer to choose.
@@ -180,11 +267,48 @@ struct StepFile {
     #[serde(default)]
     close: String,
     open: Option<String>,
+    look: Option<Sight>,
+    line: Option<Line>,
+    write: Option<String>,
+    #[serde(default)]
+    panel: bool,
     #[serde(default)]
     after: String,
 }
 
 impl StepFile {
+    /// Takes out a step for which Lumen looks at the computer.
+    fn look(&mut self) -> Result<Option<Todo>, String> {
+        let (line, write) = (self.line.take(), self.write.take());
+        let Some(sight) = self.look.take() else {
+            return if line.is_some() || write.is_some() {
+                Err(format!("“{}” needs a `look`.", self.title))
+            } else {
+                Ok(None)
+            };
+        };
+        if self.panel != sight.in_panel() || (self.panel && line.is_some()) {
+            return Err(format!("“{}” is in the wrong place.", self.title));
+        }
+        let otherwise = std::mem::take(&mut self.otherwise);
+        let (Some(task), Some(hint), false) =
+            (self.task.take(), self.hint.take(), otherwise.is_empty())
+        else {
+            return Err(format!(
+                "“{}” needs `task`, `hint` and `otherwise`.",
+                self.title
+            ));
+        };
+        Ok(Some(Todo::Look(Box::new(Look {
+            task,
+            hint,
+            line,
+            write,
+            sight,
+            otherwise,
+        }))))
+    }
+
     /// Takes out a step for the Agent panel, or one that opens a page.
     fn practice(&mut self) -> Result<Option<Todo>, String> {
         let leftover =
@@ -243,6 +367,10 @@ impl Step {
                 all.extend(part.texts());
             }
             Todo::Open { task, .. } => all.push(task),
+            Todo::Look(look) => {
+                all.extend([&*look.task, &*look.hint, &*look.otherwise]);
+                all.extend(look.write.as_deref());
+            }
         }
         all.extend(self.link.iter().map(|l| &*l.label));
         all
@@ -253,7 +381,12 @@ impl TryFrom<StepFile> for Step {
     type Error = String;
 
     fn try_from(mut file: StepFile) -> Result<Self, String> {
+        let look = file.look()?;
         let practice = file.practice()?;
+        if look.is_some() && practice.is_some() {
+            return Err(format!("“{}” mixes two kinds of steps.", file.title));
+        }
+        let practice = practice.or(look);
         let mut after = file.after;
         let command = (file.task, file.hint, file.solution, file.check);
         let todo = match (file.ask, file.options, command) {
@@ -295,6 +428,7 @@ impl TryFrom<StepFile> for Step {
             picture: file.picture,
             words: file.words,
             link: file.link,
+            panel: file.panel,
             todo,
             after,
         })
@@ -493,7 +627,7 @@ fn permissions(_: &fs::Metadata) -> Option<u32> {
     None
 }
 
-const SOURCES: [&str; 12] = [
+const SOURCES: [&str; 13] = [
     include_str!("../../../lessons/computer.yaml"),
     include_str!("../../../lessons/terminal.yaml"),
     include_str!("../../../lessons/claude.yaml"),
@@ -501,6 +635,7 @@ const SOURCES: [&str; 12] = [
     include_str!("../../../lessons/change.yaml"),
     include_str!("../../../lessons/trouble.yaml"),
     include_str!("../../../lessons/charge.yaml"),
+    include_str!("../../../lessons/real.yaml"),
     include_str!("../../../lessons/navigation.yaml"),
     include_str!("../../../lessons/files.yaml"),
     include_str!("../../../lessons/pipes.yaml"),
@@ -524,8 +659,21 @@ impl Lesson {
     /// Whether it has commands to run, so it needs a terminal.
     #[must_use]
     pub fn uses_terminal(&self) -> bool {
+        self.starts_over() || self.is_real()
+    }
+
+    /// Whether it begins at its first step each time, because the practice folder that the
+    /// earlier commands changed is gone.
+    #[must_use]
+    pub fn starts_over(&self) -> bool {
         let command = |s: &Step| matches!(s.todo, Todo::Command(_));
         self.steps.iter().any(command)
+    }
+
+    /// Whether it changes things outside the practice folder, which Lumen looks for.
+    #[must_use]
+    pub fn is_real(&self) -> bool {
+        self.steps.iter().any(|s| matches!(s.todo, Todo::Look(_)))
     }
 
     /// Whether it takes place in the Agent panel.
@@ -536,11 +684,16 @@ impl Lesson {
 
     /// The step to go on with after `done` steps, in a new session. That is where the agent's
     /// turn began, because it can't begin in the middle of one; and before a change that is
-    /// undone later, because the new session has no undo points yet. O(steps²), a handful.
+    /// undone later, because the new session has no undo points yet. A real lesson goes back to
+    /// the first thing that a new pane doesn't have. O(steps²), a handful.
     #[must_use]
     pub fn resume_at(&self, done: usize) -> usize {
         let plays = |i: &usize| self.steps[*i].part().is_some_and(Part::plays);
         let mut at = done.min(self.steps.len());
+        let passing = |s: &Step| matches!(&s.todo, Todo::Look(l) if !l.sight.lasts());
+        if let Some(first) = self.steps.iter().position(passing) {
+            return at.min(first);
+        }
         for (later, step) in self.steps.iter().enumerate().skip(at) {
             if step.part().is_some_and(|p| p.goal == Goal::Undo) {
                 at = at.min((0..later).rev().find(plays).unwrap_or(at));

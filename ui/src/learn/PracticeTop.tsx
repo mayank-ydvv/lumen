@@ -5,8 +5,8 @@ import { Problem } from '../workflows/ui';
 import { useLessons } from './lessons';
 import { LessonView } from './LessonView';
 
-/** The top of the Agent panel in a lesson: that it is practice, and what to do now. */
-export function PracticeTop({ run }: { run: string }) {
+/** The top of the Agent panel in a lesson: whether it is practice, and what to do now. */
+export function PracticeTop({ run, real = false }: { run: string; real?: boolean }) {
   const lesson = useLessons((s) => s.current);
   const error = useLessons((s) => s.error);
   const box = useRef<HTMLDivElement>(null);
@@ -21,8 +21,10 @@ export function PracticeTop({ run }: { run: string }) {
           <ArrowLeft size={15} aria-hidden />
         </IconButton>
         <p className="min-w-0 flex-1 leading-snug">
-          <span className="font-medium">Practice.</span> The answers are prepared, and nothing is
-          sent.
+          <span className="font-medium">{real ? 'For real.' : 'Practice.'}</span>{' '}
+          {real
+            ? 'What you write here goes to Claude.'
+            : 'The answers are prepared, and nothing is sent.'}
         </p>
         {lesson?.run.run === run && (
           <IconButton

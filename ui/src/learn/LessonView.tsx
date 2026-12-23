@@ -1,5 +1,6 @@
 import { ArrowRight, Check, CornerDownLeft, ExternalLink, Lightbulb } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useSettings } from '../store/settings';
 import type { LessonLink, LessonStep, LessonTodo, LessonWord } from '../ipc/lessons';
 import { openUrl } from '../ipc/pty';
 import { useTabs } from '../store/tabs';
@@ -107,6 +108,8 @@ function Step({ current, step }: { current: Current; step: LessonStep }) {
         <Question ask={step.todo.ask} options={step.todo.options} current={current} />
       ) : step.todo.type === 'panel' ? (
         <InPanel todo={step.todo} current={current} />
+      ) : step.todo.type === 'look' ? (
+        <ForReal todo={step.todo} panel={step.panel} current={current} />
       ) : step.todo.type === 'open' ? (
         <>
           <Task text={step.todo.task} words={words} />
@@ -231,18 +234,119 @@ function InPanel(props: { todo: Extract<LessonTodo, { type: 'panel' }>; current:
             }}
           />
         )}
-        {message !== null && (
+        {message !== null && <WriteButton message={message} />}
+      </div>
+    </>
+  );
+}
+
+function WriteButton({ message }: { message: string }) {
+  return (
+    <Button
+      onClick={() => {
+        void import('../claude/store').then(({ useAgent }) => {
+          useAgent.getState().draft(message);
+        });
+      }}
+    >
+      <CornerDownLeft size={13} aria-hidden /> Write it for me
+    </Button>
+  );
+}
+
+/** How often the core looks at most while things happen in the Agent panel. */
+const LOOK_EVERY = 700;
+
+/** Has the core look now, when the window is used again, and when something happens in the
+ * Agent panel. After a command in the terminal it looks by itself. */
+function useLooking(panel: boolean): void {
+  useEffect(() => {
+    let timer: number | undefined;
+    let gone = false;
+    const look = (): void => {
+      void useLessons.getState().look(false);
+    };
+    const soon = (): void => {
+      timer ??= window.setTimeout(() => {
+        timer = undefined;
+        look();
+      }, LOOK_EVERY);
+    };
+    look();
+    window.addEventListener('focus', look);
+    const stops = [
+      () => {
+        window.removeEventListener('focus', look);
+      },
+    ];
+    if (panel) {
+      stops.push(useSettings.subscribe(soon));
+      void import('../claude/store').then(({ useAgent }) => {
+        if (!gone) stops.push(useAgent.subscribe(soon));
+      });
+    }
+    return () => {
+      gone = true;
+      window.clearTimeout(timer);
+      stops.forEach((stop) => {
+        stop();
+      });
+    };
+  }, [panel]);
+}
+
+/** Something to do for real. The core looks whether it is so. */
+function ForReal(props: {
+  todo: Extract<LessonTodo, { type: 'look' }>;
+  panel: boolean;
+  current: Current;
+}) {
+  const { todo, panel, current } = props;
+  const { words } = current.run;
+  const line = todo.line ?? null;
+  const message = todo.write ?? null;
+  const [hint, setHint] = useState(false);
+  const [refused, setRefused] = useState(false);
+  useLooking(panel);
+  return (
+    <>
+      {line !== null && (
+        <code className="mt-3 block rounded-control border border-line bg-chrome px-3 py-2 font-mono text-[12px] leading-relaxed break-all select-text">
+          {line}
+        </code>
+      )}
+      <Task text={todo.task} words={words} />
+      {hint && <HintText text={todo.hint} words={words} />}
+      {current.miss !== null && (
+        <p role="status" className="mt-3 leading-relaxed text-fg-muted">
+          <span className="font-medium text-fg">Not yet.</span>{' '}
+          <LessonText text={current.miss} words={words} />
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {line !== null && (
           <Button
             onClick={() => {
-              void import('../claude/store').then(({ useAgent }) => {
-                useAgent.getState().draft(message);
-              });
+              setRefused(!useLessons.getState().type(line));
             }}
           >
-            <CornerDownLeft size={13} aria-hidden /> Write it for me
+            <CornerDownLeft size={13} aria-hidden /> Type it for me
           </Button>
         )}
+        {message !== null && <WriteButton message={message} />}
+        {!hint && (
+          <HintButton
+            onClick={() => {
+              setHint(true);
+            }}
+          />
+        )}
+        <Button onClick={() => void useLessons.getState().look(true)}>Check</Button>
+        {current.miss !== null && (
+          <Button onClick={() => void useLessons.getState().next()}>Go on anyway</Button>
+        )}
       </div>
+      {refused && <Problem>{NOT_INSERTED}</Problem>}
     </>
   );
 }

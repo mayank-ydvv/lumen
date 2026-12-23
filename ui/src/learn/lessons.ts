@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { errorMessage } from '../ipc';
 import {
+  lessonLook,
   lessonNext,
   lessonOpen,
   lessonsList,
@@ -29,6 +30,11 @@ export interface Current {
   miss: string | null;
 }
 
+/** Whether what to do now is shown in the Agent panel instead of in Lessons. */
+export const inPanel = (current: Current | null): boolean =>
+  current !== null &&
+  (current.run.panel || (current.run.terminal && current.run.steps[current.step]?.panel === true));
+
 /** What a check changes; the same object when it isn't about this run. */
 export function advance(current: Current | null, progress: LessonProgress): Current | null {
   if (current?.run.run !== progress.run) return current;
@@ -53,6 +59,8 @@ interface LessonsStore {
   start: (id: string, again?: boolean) => Promise<void>;
   /** On from a step that is read, or answered with the option `choice`. */
   next: (choice?: number) => Promise<void>;
+  /** Has the core look whether the step is done. `aloud`: also say what is missing. */
+  look: (aloud: boolean) => Promise<void>;
   /** Opens the page the step is about in the browser, and goes on. */
   openPage: () => Promise<void>;
   /** The practice session of a run is over. */
@@ -80,7 +88,7 @@ export const useLessons = create<LessonsStore>()((set, get) => ({
   },
   leave: () => {
     const { current } = get();
-    if (current?.run.panel === true) {
+    if (inPanel(current)) {
       useUi.getState().setAgentOpen(false);
       set({ open: true });
     }
@@ -109,7 +117,8 @@ export const useLessons = create<LessonsStore>()((set, get) => ({
     const { current, start } = get();
     if (current?.run.lesson === id && current.step < current.run.steps.length) {
       if (current.run.panel) await showPractice(current.run.run);
-      set({ open: !current.run.panel, listing: false });
+      else if (inPanel(current)) useUi.getState().setAgentOpen(true);
+      set({ open: !inPanel(current), listing: false });
     } else {
       set({ open: true });
       await start(id);
@@ -151,14 +160,28 @@ export const useLessons = create<LessonsStore>()((set, get) => ({
       const progress = await lessonNext(run.run, choice ?? null);
       const current = advance(get().current, progress);
       set({ current, error: null });
-      if (progress.miss === null && run.steps[progress.step]?.todo.type === 'command') {
-        const pane = panesOf(run.run)[0];
-        if (pane === undefined) return;
-        useTabs.getState().focusPane(pane);
-        openSessions.get(pane)?.focus();
+      const todo = run.steps[progress.step]?.todo;
+      if (
+        progress.miss === null &&
+        (todo?.type === 'command' || (todo?.type === 'look' && todo.line != null))
+      ) {
+        const pane = focusPane(run.run);
+        if (pane !== undefined) openSessions.get(pane)?.focus();
       }
     } catch (err) {
       set({ error: errorMessage(err) });
+    }
+  },
+  look: async (aloud) => {
+    const before = get().current;
+    if (!before) return;
+    try {
+      const progress = await lessonLook(before.run.run);
+      if (progress.step === before.step && !aloud) return;
+      set({ current: advance(get().current, progress), error: null });
+      if (progress.step !== before.step) void get().load();
+    } catch (err) {
+      if (aloud) set({ error: errorMessage(err) });
     }
   },
   openPage: async () => {
@@ -175,12 +198,38 @@ export const useLessons = create<LessonsStore>()((set, get) => ({
   },
   type: (command) => {
     const run = get().current?.run.run;
-    const pane = run === undefined ? undefined : panesOf(run)[0];
+    const pane = run === undefined ? undefined : focusPane(run);
     if (pane === undefined) return false;
-    useTabs.getState().focusPane(pane);
     return openSessions.get(pane)?.insertCommand(command) === true;
   },
 }));
+
+/** A lesson for real goes from the terminal to the Agent panel and back. */
+useLessons.subscribe(({ current }, { current: before }) => {
+  if (current === before || !current?.run.terminal) return;
+  const now = inPanel(current);
+  if (now === (before?.run === current.run && inPanel(before))) return;
+  if (now) void showReal(current.run.run);
+  else {
+    if (before?.run === current.run) useUi.getState().setAgentOpen(false);
+    useLessons.setState({ open: true });
+  }
+});
+
+async function showReal(run: string): Promise<void> {
+  // The panel works in the folder of the focused pane.
+  focusPane(run);
+  const { useAgent } = await import('../claude/store');
+  useAgent.getState().show(null);
+  useUi.getState().setAgentOpen(true);
+  useLessons.setState({ open: false });
+}
+
+function focusPane(run: string): string | undefined {
+  const pane = panesOf(run)[0];
+  if (pane !== undefined) useTabs.getState().focusPane(pane);
+  return pane;
+}
 
 /** Loaded only for lessons that need it, like the panel itself. */
 async function endPractice(): Promise<void> {

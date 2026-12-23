@@ -9,14 +9,15 @@
 
 use super::IpcError;
 use super::pty::ChannelSink;
+use super::real::{holds, newest_page, profile_file};
 use super::settings::stored_settings;
 use lumen_blocks::text::plain_text;
 use lumen_blocks::{Finished, Tracker};
 use lumen_claude_bridge::rehearsal::Goal;
 use lumen_claude_bridge::{Part, Rehearsal};
 use lumen_learn::{
-    Lesson, Miss, Outcome, Practice, Shell, Step, Term, Todo, lesson, lesson_of, lessons, prune,
-    words,
+    Lesson, Miss, NEWEST_PAGE, Outcome, Practice, Shell, Sight, Step, Term, Todo, lesson,
+    lesson_of, lessons, prune, words,
 };
 use lumen_pty::{Output, OutputSink, PaneId, PaneObserver, PtyManager, SpawnOptions};
 use lumen_shell_integration::ShellKind;
@@ -88,6 +89,8 @@ pub struct LessonStep {
     pub words: Vec<String>,
     /// A page to read more.
     pub link: Option<LessonLink>,
+    /// In a lesson with a terminal: it is about the real Agent panel.
+    pub panel: bool,
     /// What to do.
     pub todo: LessonTodo,
     /// Shown once it is done; may be empty.
@@ -139,6 +142,17 @@ pub enum LessonTodo {
         /// What to look at.
         task: String,
     },
+    /// Something for real. The core looks whether it is so (`lesson_look`).
+    Look {
+        /// What to do.
+        task: String,
+        /// Shown when asked for.
+        hint: String,
+        /// The command that does it, if one does.
+        line: Option<String>,
+        /// A good message, if one is to be written.
+        write: Option<String>,
+    },
 }
 
 /// A word that can be looked up.
@@ -182,8 +196,9 @@ fn word_list() -> Vec<LessonWord> {
     words().iter().map(word).collect()
 }
 
-impl From<&Step> for LessonStep {
-    fn from(step: &Step) -> Self {
+impl LessonStep {
+    /// The step for this kind of shell, whose settings are in the file `profile`.
+    fn of(step: &Step, (shell, profile): (Shell, &str)) -> Self {
         let todo = match &step.todo {
             Todo::Read => LessonTodo::Read,
             Todo::Choose { ask, options } => LessonTodo::Choose {
@@ -204,6 +219,12 @@ impl From<&Step> for LessonStep {
                 },
             },
             Todo::Open { task, .. } => LessonTodo::Open { task: task.clone() },
+            Todo::Look(look) => LessonTodo::Look {
+                task: look.task.clone(),
+                hint: look.hint.clone(),
+                line: look.line.as_ref().map(|l| l.fill(shell, profile)),
+                write: look.write.clone(),
+            },
         };
         Self {
             title: step.title.clone(),
@@ -214,6 +235,7 @@ impl From<&Step> for LessonStep {
                 label: l.label.clone(),
                 url: l.url.clone(),
             }),
+            panel: step.panel,
             todo,
             after: step.after.clone(),
         }
@@ -235,6 +257,7 @@ pub struct LessonProgress {
 struct Run {
     lesson: Lesson,
     practice: Practice,
+    began: SystemTime,
     step: usize,
     /// Its pane or practice session was opened, so the folder may go once that has.
     opened: bool,
@@ -258,6 +281,12 @@ struct Live {
 }
 
 impl Live {
+    /// The pane of a run. O(lesson panes).
+    fn pane_of(&self, run: &str) -> Option<PaneId> {
+        let mut panes = self.panes.iter();
+        panes.find(|(_, r)| *r == run).map(|(pane, _)| *pane)
+    }
+
     fn uses(&self, run: &str) -> bool {
         self.panes.values().any(|r| r == run)
             || self
@@ -294,7 +323,8 @@ impl LessonState {
         let mut live = self.live();
         let run = live.runs.get_mut(run)?;
         let miss = match &run.lesson.steps.get(run.step)?.todo {
-            Todo::Read => None,
+            // A person may know better than what Lumen can see.
+            Todo::Read | Todo::Look(_) => None,
             Todo::Choose { options, .. } => {
                 let chosen = options.get(choice?)?;
                 (!chosen.right).then(|| chosen.say.clone())
@@ -356,19 +386,88 @@ impl LessonState {
     }
 
     /// The page that the current step opens.
-    pub(super) fn page(&self, run: &str) -> Option<PathBuf> {
+    pub(super) fn page(&self, app: &AppHandle, run: &str) -> Option<PathBuf> {
+        let live = self.live();
+        let pane = live.pane_of(run);
+        let run = live.runs.get(run)?;
+        let Todo::Open { file, .. } = &run.lesson.steps.get(run.step)?.todo else {
+            return None;
+        };
+        let practice = run.practice.path().join(file);
+        if file != NEWEST_PAGE {
+            return Some(practice);
+        }
+        let began = run.began;
+        drop(live);
+        let env = app.state::<PtyManager>().environment(pane?);
+        let folder = env.and_then(|e| e.cwd).map(PathBuf::from);
+        // If there is none, a file that isn't there says so.
+        Some(
+            folder
+                .and_then(|f| newest_page(&f, began))
+                .unwrap_or(practice),
+        )
+    }
+
+    /// What the current step looks for, if it does.
+    fn sight(&self, run: &str) -> Option<Sight> {
         let live = self.live();
         let run = live.runs.get(run)?;
         match &run.lesson.steps.get(run.step)?.todo {
-            Todo::Open { file, .. } => Some(run.practice.path().join(file)),
+            Todo::Look(look) => Some(look.sight.clone()),
             _ => None,
         }
     }
 
+    /// Looks whether the current step is done, and goes on if it is. Steps of other kinds stay
+    /// as they are. `None` if the run is over. Blocks like [`holds`].
+    fn look(&self, app: &AppHandle, run: &str) -> Option<LessonProgress> {
+        let (step, look, pane, began) = {
+            let live = self.live();
+            let pane = live.pane_of(run);
+            let now = live.runs.get(run)?;
+            let look = match now.lesson.steps.get(now.step).map(|s| &s.todo) {
+                Some(Todo::Look(look)) => Some(look.clone()),
+                _ => None,
+            };
+            (now.step, look, pane, now.began)
+        };
+        let done = match (&look, pane) {
+            (Some(look), Some(pane)) => holds(app, &look.sight, pane, began),
+            _ => false,
+        };
+        let checked = {
+            let mut live = self.live();
+            let run = live.runs.get_mut(run)?;
+            // Two looks at once must not count twice.
+            if done && run.step == step {
+                run.checked(None)
+            } else {
+                Checked {
+                    lesson: run.lesson.id.clone(),
+                    step: u32::try_from(run.step).unwrap_or(u32::MAX),
+                    miss: look
+                        .filter(|_| run.step == step)
+                        .map(|look| look.otherwise.clone()),
+                }
+            }
+        };
+        if checked.miss.is_none() {
+            save(&app.state::<Arc<Store>>(), &checked.lesson, checked.step);
+        }
+        Some(checked.progress(run))
+    }
+
     /// Goes on from a step that opened a page.
     pub(super) fn go_on(&self, store: &Store, run: &str) -> Option<LessonProgress> {
-        self.page(run)?;
-        let checked = self.live().runs.get_mut(run)?.checked(None);
+        let checked = {
+            let mut live = self.live();
+            let run = live.runs.get_mut(run)?;
+            let Todo::Open { .. } = run.lesson.steps.get(run.step)?.todo else {
+                return None;
+            };
+            run.checked(None)
+        };
         save(store, &checked.lesson, checked.step);
         Some(checked.progress(run))
     }
@@ -463,7 +562,9 @@ fn launch_options(
         ));
     }
     let fits = |opts: &SpawnOptions| {
-        shell_of(&opts.command.program).is_some_and(|s| lesson.shells.contains(&s))
+        // Anthropic's installer for Unix shells refuses to run in Git Bash.
+        let refused = |s| cfg!(windows) && lesson.is_real() && s == Shell::Posix;
+        shell_of(&opts.command.program).is_some_and(|s| lesson.shells.contains(&s) && !refused(s))
     };
     let own = super::shells::resolve_launch(store, None, None, size.0, size.1).ok();
     if let Some(opts) = own.filter(fits) {
@@ -479,6 +580,22 @@ fn launch_options(
                 "This lesson needs bash, zsh or fish."
             })
         })
+}
+
+/// The kind of shell a lesson will run in, and the file with its settings. Only commands for
+/// real depend on it.
+fn shell_for(app: &AppHandle, store: &Store, lesson: &Lesson) -> (Shell, &'static str) {
+    let own = lesson
+        .is_real()
+        .then(|| launch_options(store, lesson, (80, 24)).ok())
+        .flatten();
+    let home = app.path().home_dir().unwrap_or_default();
+    match own.and_then(|s| ShellKind::of(&s.command.program)) {
+        Some(ShellKind::Fish) => (Shell::Fish, ""),
+        Some(ShellKind::Pwsh) => (Shell::Powershell, ""),
+        Some(ShellKind::Bash) => (Shell::Posix, profile_file(false, &home)),
+        Some(ShellKind::Zsh) | None => (Shell::Posix, profile_file(true, &home)),
+    }
 }
 
 /// Why a lesson can't be started here.
@@ -523,7 +640,7 @@ pub async fn lessons_list(
                     about: l.about.clone(),
                     minutes: l.minutes,
                     course: l.course.clone(),
-                    terminal: l.uses_terminal(),
+                    terminal: l.starts_over(),
                     steps,
                     // A lesson may get shorter in an update.
                     done: done.get(&l.id).copied().unwrap_or(0).min(steps),
@@ -562,7 +679,7 @@ pub async fn lesson_start(
             return Err(problem);
         }
         let terminal = lesson.uses_terminal();
-        let step = if terminal || again {
+        let step = if lesson.starts_over() || again {
             0
         } else {
             let done = store.lesson_steps()?.into_iter().find(|(l, _)| *l == id);
@@ -575,10 +692,13 @@ pub async fn lesson_start(
                 0
             }
         };
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default();
-        let number = u64::try_from(now.as_millis()).unwrap_or(u64::MAX);
+        let now = SystemTime::now();
+        let age = now.duration_since(UNIX_EPOCH).unwrap_or_default();
+        let number = u64::try_from(age.as_millis()).unwrap_or(u64::MAX);
+
+        let shell = shell_for(&app, &store, &lesson);
+        let steps = lesson.steps.iter().map(|s| LessonStep::of(s, shell));
+        let steps = steps.collect();
 
         let mut live = state.live();
         let unused: Vec<_> = live
@@ -599,6 +719,7 @@ pub async fn lesson_start(
             Run {
                 lesson: lesson.clone(),
                 practice,
+                began: now,
                 step,
                 // Without any of these, nothing has to be kept for later.
                 opened: !terminal && !lesson.uses_panel(),
@@ -612,7 +733,7 @@ pub async fn lesson_start(
             terminal,
             panel: lesson.uses_panel(),
             step: u32::try_from(step).unwrap_or_default(),
-            steps: lesson.steps.iter().map(LessonStep::from).collect(),
+            steps,
             words: word_list(),
         })
     })
@@ -643,6 +764,22 @@ pub async fn lesson_next(
     Ok(checked.progress(&run))
 }
 
+/// Looks whether the current step of a lesson that is for real is done, and goes on if it is.
+///
+/// # Errors
+/// Fails if the run is over.
+#[tauri::command]
+pub async fn lesson_look(
+    app: AppHandle,
+    state: State<'_, LessonState>,
+    run: String,
+) -> Result<LessonProgress, IpcError> {
+    let state = state.inner().clone();
+    super::learn::blocking(move || state.look(&app, &run))
+        .await?
+        .ok_or_else(|| failed("This lesson has ended. Start it again."))
+}
+
 /// How to start the pane of `run`: the lesson's shell in its practice folder (`cwd`, a
 /// restored pane's folder, if that is inside it). `None` when the folder is gone, which is
 /// normal for a pane from an earlier start of Lumen.
@@ -654,13 +791,17 @@ pub(crate) fn launch(
     size: (u16, u16),
 ) -> Option<SpawnOptions> {
     let practice = Practice::find(&root(app).ok()?, run)?;
-    let mut opts = launch_options(store, &find(app, store, lesson_of(run)?)?, size).ok()?;
+    let lesson = find(app, store, lesson_of(run)?)?;
+    let mut opts = launch_options(store, &lesson, size).ok()?;
     let start = practice.path();
     let inside = cwd
         .map(PathBuf::from)
         .filter(|dir| dir.is_dir() && is_inside(dir, &start));
     opts.cwd = Some(inside.unwrap_or(start));
-    opts.env.extend(practice.env());
+    // What is done for real uses the person's own Git settings.
+    if !lesson.is_real() {
+        opts.env.extend(practice.env());
+    }
     Some(opts)
 }
 
@@ -740,6 +881,22 @@ fn check_commands(
             output.push_str(&plain_text(tail));
         }
         let ended = Instant::now();
+        if let Some(sight) = state.sight(run) {
+            // The shell reports its folder and `PATH` just after the command's end.
+            let late = matches!(sight, Sight::Inside(_) | Sight::Reachable);
+            let mut found = state.look(app, run);
+            while late
+                && ended.elapsed() <= FOLDER_WAIT
+                && found.as_ref().is_some_and(|f| f.miss.is_some())
+            {
+                std::thread::sleep(Duration::from_millis(20));
+                found = state.look(app, run);
+            }
+            if let Some(found) = found {
+                let _ = found.emit(app);
+            }
+            continue;
+        }
         let checked = loop {
             let cwd = app
                 .state::<PtyManager>()
@@ -791,6 +948,7 @@ mod tests {
             Run {
                 lesson: lesson.clone(),
                 practice,
+                began: SystemTime::now(),
                 step: 0,
                 opened: false,
                 rehearsal: None,
@@ -818,6 +976,16 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
+    fn look_name(sight: &Sight) -> &'static str {
+        match sight {
+            Sight::Ai => "ai",
+            Sight::Session => "session",
+            Sight::Asked => "asked",
+            Sight::Page => "page",
+            _ => "line",
+        }
+    }
+
     /// The course for the UI's mock core, so that the browser tests go through the real one.
     #[test]
     fn export_course() {
@@ -833,18 +1001,26 @@ mod tests {
                         .collect(),
                     _ => Vec::new(),
                 };
-                let goal = |s: &Step| s.part().map(|p| super::rehearsed::name(&p.goal));
+                let goal = |s: &Step| match &s.todo {
+                    Todo::Look(look) => Some(look_name(&look.sight).to_owned()),
+                    _ => s.part().map(|p| super::rehearsed::name(&p.goal).to_owned()),
+                };
                 serde_json::json!({
                     "id": l.id, "title": l.title, "about": l.about, "minutes": l.minutes,
-                    "course": l.course, "terminal": l.uses_terminal(), "panel": l.uses_panel(),
-                    "steps": l.steps.iter().map(LessonStep::from).collect::<Vec<_>>(),
+                    "course": l.course, "terminal": l.uses_terminal(), "startsOver": l.starts_over(), "panel": l.uses_panel(),
+                    "steps": l.steps.iter()
+                        .map(|s| LessonStep::of(s, (Shell::Posix, ".zshrc"))).collect::<Vec<_>>(),
                     // Why each option is wrong; `null` for the right one.
                     "wrong": l.steps.iter().map(says).collect::<Vec<_>>(),
                     // What the panel shows in each step, once it is that step's turn.
                     "events": events,
                     "goals": l.steps.iter().map(goal).collect::<Vec<_>>(),
                     "otherwise": l.steps.iter()
-                        .map(|s| s.part().map(|p| &p.otherwise)).collect::<Vec<_>>(),
+                        .map(|s| match &s.todo {
+                            Todo::Look(look) => Some(&look.otherwise),
+                            _ => s.part().map(|p| &p.otherwise),
+                        })
+                        .collect::<Vec<_>>(),
                 })
             })
             .collect();
@@ -865,6 +1041,7 @@ mod tests {
             Run {
                 lesson: lesson.clone(),
                 practice,
+                began: SystemTime::now(),
                 step: 0,
                 opened: true,
                 rehearsal: None,

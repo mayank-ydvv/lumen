@@ -16,12 +16,18 @@ const MODES: readonly { value: Mode; label: string }[] = [
 ];
 
 /** A session: what was said and done, the open question, and the message box. */
-export function Chat({ session, wide }: { session: AgentSession; wide: boolean }) {
+export function Chat(props: {
+  session: AgentSession;
+  wide: boolean;
+  /** A lesson is above it. */
+  guided: boolean;
+}) {
+  const { session, wide, guided } = props;
   const { answer } = useAgent();
   const [ask] = session.asks;
   return (
     <>
-      <Entries session={session} wide={wide} />
+      <Entries session={session} wide={wide} guided={guided} />
       {session.todos.length > 0 && !ask && <Todos todos={session.todos} />}
       {ask && (
         <AskCard
@@ -29,7 +35,7 @@ export function Chat({ session, wide }: { session: AgentSession; wide: boolean }
           ask={ask}
           pane={session.pane}
           wide={wide}
-          tall={session.practice !== null}
+          tall={guided}
           more={session.asks.length - 1}
           onAnswer={(value) => void answer(session.id, ask.id, value)}
         />
@@ -39,15 +45,16 @@ export function Chat({ session, wide }: { session: AgentSession; wide: boolean }
         <Ended session={session} error={session.ended.error} />
       ) : (
         // The lesson above needs the room, and a question has to be answered first anyway.
-        !(ask && session.practice !== null) && <Composer session={session} />
+        !(ask && guided) && <Composer session={session} />
       )}
-      <Meters session={session} />
+      {session.practice === null && <Meters session={session} />}
     </>
   );
 }
 
 /** Follows new text as long as the end is in view. */
-function Entries({ session, wide }: { session: AgentSession; wide: boolean }) {
+function Entries(props: { session: AgentSession; wide: boolean; guided: boolean }) {
+  const { session, wide, guided } = props;
   const box = useRef<HTMLDivElement>(null);
   const [atEnd, setAtEnd] = useState(true);
   const top = useRef(0);
@@ -66,7 +73,9 @@ function Entries({ session, wide }: { session: AgentSession; wide: boolean }) {
     };
   }, [atEnd, session.items, session.asks.length, wide]);
   return (
-    <div className="relative min-h-20 flex-1">
+    <div
+      className={`relative flex-1 ${guided && session.asks.length > 0 ? 'min-h-10' : 'min-h-20'}`}
+    >
       <div
         ref={box}
         role="log"

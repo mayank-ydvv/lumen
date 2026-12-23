@@ -4,7 +4,7 @@
 
 use lumen_claude_bridge::Part;
 use lumen_learn::{
-    Exercise, Lesson, Miss, Outcome, Practice, Shell, Step, Todo, check, lesson, lesson_of,
+    Exercise, Lesson, Miss, Outcome, Practice, Shell, Sight, Step, Todo, check, lesson, lesson_of,
     lessons, prune, words,
 };
 use regex::Regex;
@@ -122,10 +122,95 @@ fn the_solutions_solve_every_lesson() {
     }
 }
 
+/// The lines of the lesson that is for real, in a home folder made for this test. What only
+/// Anthropic or the learner can do is left out.
+#[test]
+fn the_lines_for_real_do_what_their_steps_look_for() {
+    let real = lesson("real").unwrap();
+    let looks: Vec<_> = real
+        .steps
+        .iter()
+        .filter_map(|s| match &s.todo {
+            Todo::Look(look) => Some(look),
+            _ => None,
+        })
+        .collect();
+    for look in &looks {
+        for kind in [Shell::Posix, Shell::Fish, Shell::Powershell] {
+            let Some(line) = &look.line else { continue };
+            let line = line.fill(kind, ".zshrc");
+            let warned = check(&line, kind == Shell::Powershell).len();
+            let expected = usize::from(look.sight == Sight::Installed);
+            assert_eq!(warned, expected, "{line}");
+            assert!(!line.contains(['{', '\n']), "{line}");
+        }
+    }
+    if cfg!(windows) {
+        return;
+    }
+    for (shell, kind, flags, _) in SHELLS.into_iter().filter(|s| s.0 != "sh" && installed(s.0)) {
+        if kind == Shell::Powershell {
+            continue; // it changes the user's settings on Windows, not a file in the home folder
+        }
+        let home = std::env::temp_dir().join(format!("lumen-real-{shell}-{}", std::process::id()));
+        std::fs::create_dir_all(home.join(".local/bin")).unwrap();
+        let home = Temp(home.canonicalize().unwrap());
+        let program = home.0.join(".local/bin/claude");
+        std::fs::write(&program, "#!/bin/sh\necho found\n").unwrap();
+        #[cfg(unix)]
+        std::fs::set_permissions(
+            &program,
+            std::os::unix::fs::PermissionsExt::from_mode(0o755),
+        )
+        .unwrap();
+        let line = |sight: &Sight| {
+            let look = looks.iter().find(|l| l.sight == *sight).unwrap();
+            look.line.as_ref().unwrap().fill(kind, ".profile-of-test")
+        };
+        let folder = "my-page".to_owned();
+        let script = [
+            line(&Sight::Reachable),
+            line(&Sight::Made(folder.clone())),
+            line(&Sight::Inside(folder)),
+            "claude; pwd".to_owned(),
+        ]
+        .join("\n");
+        let run = Command::new(shell)
+            .args(flags)
+            .arg(script)
+            .current_dir("/")
+            .env("HOME", &home.0)
+            .env("PATH", "/usr/bin:/bin")
+            .env_remove("XDG_CONFIG_HOME")
+            .env_remove("XDG_DATA_HOME")
+            .output();
+        // A shell that isn't in the usual folders has to be named in full; skip it.
+        let Ok(run) = run else { continue };
+        let text = String::from_utf8_lossy(&run.stdout);
+        let expected = format!("found\n{}\n", home.0.join("my-page").display());
+        assert_eq!(
+            text,
+            expected,
+            "{shell}: {}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+    }
+}
+
+#[test]
+fn a_real_lesson_goes_on_where_a_new_pane_can() {
+    let real = lesson("real").unwrap();
+    let inside = |s: &Step| matches!(&s.todo, Todo::Look(l) if matches!(l.sight, Sight::Inside(_)));
+    let first = real.steps.iter().position(inside).unwrap();
+    assert!(!real.starts_over() && real.uses_terminal() && !real.uses_panel());
+    assert_eq!(real.resume_at(2), 2);
+    assert_eq!(real.resume_at(first + 3), first);
+}
+
 #[test]
 fn lessons_are_complete_and_safe() {
     let all = lessons();
-    assert_eq!(all.len(), 12, "a lesson file is broken");
+    assert_eq!(all.len(), 13, "a lesson file is broken");
     let ids: HashSet<_> = all.iter().map(|l| &l.id).collect();
     assert_eq!(ids.len(), all.len());
     for lesson in all {

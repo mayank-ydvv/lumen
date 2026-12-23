@@ -349,6 +349,13 @@ export const commands = {
 	 */
 	lessonOpen: (run: string, options?: InvokeOptions) => __TAURI_INVOKE<LessonProgress_Serialize>("lesson_open", { run }, options),
 	/**
+	 * Looks whether the current step of a lesson that is for real is done, and goes on if it is.
+	 * 
+	 * # Errors
+	 * Fails if the run is over.
+	 */
+	lessonLook: (run: string, options?: InvokeOptions) => __TAURI_INVOKE<LessonProgress_Serialize>("lesson_look", { run }, options),
+	/**
 	 * The installed plugins, in the order they were installed.
 	 * 
 	 * # Errors
@@ -2677,6 +2684,8 @@ export type LessonStep_Deserialize = {
 	words: string[],
 	/**  A page to read more. */
 	link?: LessonLink | null,
+	/**  In a lesson with a terminal: it is about the real Agent panel. */
+	panel: boolean,
 	/**  What to do. */
 	todo: LessonTodo_Deserialize,
 	/**  Shown once it is done; may be empty. */
@@ -2695,6 +2704,8 @@ export type LessonStep_Serialize = {
 	words: string[],
 	/**  A page to read more. */
 	link: LessonLink | null,
+	/**  In a lesson with a terminal: it is about the real Agent panel. */
+	panel: boolean,
 	/**  What to do. */
 	todo: LessonTodo_Serialize,
 	/**  Shown once it is done; may be empty. */
@@ -2733,7 +2744,17 @@ write?: string | null } |
 /**  Opening the page that was made. */
 { type: "open"; 
 /**  What to look at. */
-task: string };
+task: string } | 
+/**  Something for real. The core looks whether it is so (`lesson_look`). */
+{ type: "look"; 
+/**  What to do. */
+task: string; 
+/**  Shown when asked for. */
+hint: string; 
+/**  The command that does it, if one does. */
+line?: string | null; 
+/**  A good message, if one is to be written. */
+write?: string | null };
 
 /**  What a step asks for. */
 export type LessonTodo_Serialize = 
@@ -2764,7 +2785,17 @@ write: string | null } |
 /**  Opening the page that was made. */
 { type: "open"; 
 /**  What to look at. */
-task: string };
+task: string } | 
+/**  Something for real. The core looks whether it is so (`lesson_look`). */
+{ type: "look"; 
+/**  What to do. */
+task: string; 
+/**  Shown when asked for. */
+hint: string; 
+/**  The command that does it, if one does. */
+line: string | null; 
+/**  A good message, if one is to be written. */
+write: string | null };
 
 /**  A word that can be looked up. */
 export type LessonWord = {

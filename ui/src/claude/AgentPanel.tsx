@@ -1,4 +1,5 @@
 import { FileCog, History, Maximize2, Minimize2, Plus, X } from 'lucide-react';
+import { inPanel, useLessons } from '../learn/lessons';
 import { PracticeTop } from '../learn/PracticeTop';
 import { useSettings } from '../store/settings';
 import { useUi } from '../store/ui';
@@ -33,6 +34,13 @@ export function AgentPanel() {
   const session = sessions.find((s) => s.id === current);
   const ai = useSettings((s) => s.settings.ai);
   const practice = session?.practice ?? null;
+  // The step of a lesson that is for real.
+  const real = useLessons((s) =>
+    practice === null && s.current?.run.panel === false && inPanel(s.current)
+      ? s.current.run.run
+      : null,
+  );
+  const lesson = practice ?? real;
   const pane = session?.pane ?? (place.at === 'ready' ? place.pane : null);
   const close = (): void => {
     useUi.getState().setAgentOpen(false);
@@ -46,7 +54,7 @@ export function AgentPanel() {
         // Over the terminals, not instead of them: they keep their size.
         wide
           ? 'absolute inset-0 z-10'
-          : `${practice === null ? 'w-[min(420px,50vw)]' : 'w-[min(520px,50vw)]'} shrink-0`
+          : `${lesson === null ? 'w-[min(420px,50vw)]' : 'w-[min(520px,50vw)]'} shrink-0`
       }`}
     >
       <header className="flex shrink-0 items-center gap-1 border-b border-line py-1.5 pr-2 pl-4">
@@ -102,7 +110,7 @@ export function AgentPanel() {
       {(sessions.length > 1 || (sessions.length === 1 && !session)) && (
         <Sessions sessions={sessions} current={current} />
       )}
-      {practice !== null && <PracticeTop run={practice} />}
+      {lesson !== null && <PracticeTop run={lesson} real={practice === null} />}
       {error !== null && (
         <div className="px-4 pb-1">
           <Problem>{error}</Problem>
@@ -119,7 +127,7 @@ export function AgentPanel() {
       ) : view === 'undo' ? (
         <UndoView key={session.id} session={session} />
       ) : (
-        <Chat key={session.id} session={session} wide={wide} />
+        <Chat key={session.id} session={session} wide={wide} guided={lesson !== null} />
       )}
     </aside>
   );

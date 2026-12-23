@@ -115,15 +115,16 @@ pub(super) fn end(agents: &AgentState, lessons: &LessonState, old: &Practising) 
 /// Fails if the run is over, its step is about something else, or the page can't be opened.
 #[tauri::command]
 pub async fn lesson_open(
+    app: tauri::AppHandle,
     store: State<'_, Arc<Store>>,
     state: State<'_, LessonState>,
     run: String,
 ) -> Result<super::lessons::LessonProgress, IpcError> {
     let (store, state) = (Arc::clone(&store), state.inner().clone());
-    let page = state
-        .page(&run)
-        .ok_or_else(|| bad("lesson", "This lesson has ended. Start it again."))?;
     blocking(move || {
+        let page = state
+            .page(&app, &run)
+            .ok_or_else(|| bad("lesson", "This lesson has ended. Start it again."))?;
         if !page.symlink_metadata().is_ok_and(|m| m.is_file()) {
             return Err(bad(
                 "lesson",

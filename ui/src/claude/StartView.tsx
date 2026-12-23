@@ -1,6 +1,7 @@
 import { FolderOpen, LoaderCircle, RefreshCw, ShieldAlert } from 'lucide-react';
 import { useEffect } from 'react';
 import { openUrl } from '../ipc/pty';
+import { inPanel, useLessons } from '../learn/lessons';
 import type { AgentCheck, AgentResume, TrustItem } from '../ipc/agent';
 import { flushSettings, useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
@@ -153,7 +154,9 @@ function Begin({ check, pane }: { check: AgentCheck; pane: number }) {
 /** The buttons that start a session, after what has to be decided first. */
 export function Start({ check, resume }: { check: AgentCheck; resume?: AgentResume }) {
   const { start, starting, showFiles } = useAgent();
-  const secrets = (
+  // The step of a lesson says it in simpler words.
+  const guided = useLessons((s) => inPanel(s.current));
+  const secrets = !guided && (
     <p className="mt-4 leading-relaxed text-fg-muted">
       Claude Code reads files in this folder and sends what it needs to Anthropic. Unlike Lumen’s
       own AI help, Lumen can’t take secrets out first. To keep a file such as{' '}

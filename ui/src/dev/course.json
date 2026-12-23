@@ -7,6 +7,7 @@
       "minutes": 4,
       "course": "claude",
       "terminal": false,
+      "startsOver": false,
       "panel": false,
       "steps": [
         {
@@ -17,6 +18,7 @@
             "file"
           ],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -28,6 +30,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "choose",
             "ask": "Which of these is a file?",
@@ -47,6 +50,7 @@
             "folder"
           ],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -58,6 +62,7 @@
           "picture": "folders",
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "choose",
             "ask": "Where is `beach.jpg`?",
@@ -78,6 +83,7 @@
             "browser"
           ],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -89,6 +95,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "choose",
             "ask": "Which of these is a program?",
@@ -108,6 +115,7 @@
             "operating system"
           ],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -121,6 +129,7 @@
             "web page"
           ],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -132,6 +141,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "choose",
             "ask": "What do you need to look at a web page called `me.html` in your folder?",
@@ -202,6 +212,7 @@
       "minutes": 6,
       "course": "claude",
       "terminal": true,
+      "startsOver": true,
       "panel": false,
       "steps": [
         {
@@ -213,6 +224,7 @@
             "command"
           ],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -224,6 +236,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -235,6 +248,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "command",
             "task": "Type `pwd` and press Enter. It asks: which folder is this?",
@@ -249,6 +263,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "command",
             "task": "Type `ls` and press Enter.",
@@ -263,6 +278,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "command",
             "task": "Type `cd photos` and press Enter.",
@@ -277,6 +293,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "command",
             "task": "Type `helo` and press Enter. There is no such command.",
@@ -291,6 +308,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "command",
             "task": "Type `cd ..` and press Enter to leave `photos`.",
@@ -305,6 +323,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "choose",
             "ask": "You typed a command, but you aren't sure about it. What now?",
@@ -360,6 +379,7 @@
       "minutes": 5,
       "course": "claude",
       "terminal": false,
+      "startsOver": false,
       "panel": false,
       "steps": [
         {
@@ -371,6 +391,7 @@
             "Claude Code"
           ],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -382,6 +403,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "choose",
             "ask": "Which message will work best?",
@@ -401,6 +423,7 @@
             "Agent panel"
           ],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -412,6 +435,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "choose",
             "ask": "Claude writes, “Done, your web page is finished.” What do you do?",
@@ -429,6 +453,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "choose",
             "ask": "Claude wants to run a command that you don't understand. What is a good answer?",
@@ -448,6 +473,7 @@
             "internet"
           ],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "choose",
             "ask": "Which folder should you not use it in?",
@@ -468,6 +494,7 @@
             "label": "See the plans and prices",
             "url": "https://claude.com/pricing"
           },
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -479,6 +506,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -540,6 +568,7 @@
       "minutes": 6,
       "course": "claude",
       "terminal": false,
+      "startsOver": false,
       "panel": true,
       "steps": [
         {
@@ -548,6 +577,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -559,6 +589,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Click into the box at the bottom, write that you want a web page, and press Enter.",
@@ -573,6 +604,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Choose one of the answers, or write your own below them. Then press “Answer”.",
@@ -589,6 +621,7 @@
             "HTML"
           ],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Find your title in the green lines. Then press “Create it”.",
@@ -603,6 +636,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "open",
             "task": "Open the page, look at it, and then come back to this window."
@@ -615,6 +649,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "choose",
             "ask": "What is worth checking on a page that Claude made?",
@@ -632,6 +667,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -1306,6 +1342,7 @@
       "minutes": 7,
       "course": "claude",
       "terminal": false,
+      "startsOver": false,
       "panel": true,
       "steps": [
         {
@@ -1314,6 +1351,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "open",
             "task": "Open the page, look at it, and come back."
@@ -1326,6 +1364,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "choose",
             "ask": "You want the page to look friendlier. Which message helps Claude most?",
@@ -1343,6 +1382,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Ask for a light yellow background and a line about swimming.",
@@ -1357,6 +1397,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Press “Reject” at the part with `color: hotpink`. Then press “Accept 2 of 3 parts”.",
@@ -1371,6 +1412,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "open",
             "task": "Open the page again and look."
@@ -1383,6 +1425,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Write “Make it nicer” and press Enter.",
@@ -1397,6 +1440,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Write a reason into the line above the buttons if you like, and press “Deny”.",
@@ -1411,6 +1455,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "choose",
             "ask": "What do you write next?",
@@ -2562,6 +2607,7 @@
       "minutes": 7,
       "course": "claude",
       "terminal": false,
+      "startsOver": false,
       "panel": true,
       "steps": [
         {
@@ -2570,6 +2616,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -2581,6 +2628,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Ask for a longer title.",
@@ -2595,6 +2643,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Press “Accept the change”.",
@@ -2609,6 +2658,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "open",
             "task": "Open the page."
@@ -2621,6 +2671,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "choose",
             "ask": "What is the quickest way back?",
@@ -2640,6 +2691,7 @@
             "undo point"
           ],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Press the clock, then “Go back to here…”, then “Go back”.",
@@ -2654,6 +2706,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "open",
             "task": "Open the page again."
@@ -2666,6 +2719,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "choose",
             "ask": "What do you write?",
@@ -2683,6 +2737,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Tell Claude what happened.",
@@ -2697,6 +2752,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Press “Accept the change”.",
@@ -2711,6 +2767,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Ask for a lot of pages.",
@@ -2725,6 +2782,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Press the square to stop Claude.",
@@ -2739,6 +2797,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -4231,6 +4290,7 @@
       "minutes": 8,
       "course": "claude",
       "terminal": false,
+      "startsOver": false,
       "panel": true,
       "steps": [
         {
@@ -4239,6 +4299,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Click on “Ask first” and choose “Plan first”.",
@@ -4253,6 +4314,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Ask for it.",
@@ -4267,6 +4329,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Read the plan. If it is what you want, press “Start with this plan”.",
@@ -4281,6 +4344,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Look at the green lines and press “Create it”.",
@@ -4295,6 +4359,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Read the warning, then press “Deny”.",
@@ -4309,6 +4374,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Read the command. If you know what it does, press “Run once”.",
@@ -4323,6 +4389,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "choose",
             "ask": "The page should send you an email when someone visits it. Claude asks how that should work. What do you never write into the conversation?",
@@ -4340,6 +4407,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Ask Claude to write such a file.",
@@ -4354,6 +4422,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "panel",
             "task": "Read the green lines and press “Create it”.",
@@ -4368,6 +4437,7 @@
           "picture": null,
           "words": [],
           "link": null,
+          "panel": false,
           "todo": {
             "type": "read"
           },
@@ -5534,6 +5604,281 @@
         null,
         "",
         "You can always leave this file out. For the lesson, say yes this time.",
+        null
+      ]
+    },
+    {
+      "id": "real",
+      "title": "The real thing",
+      "about": "Optional. Get Claude Code, sign in, and make your page for real. Needs a paid plan.",
+      "minutes": 20,
+      "course": "claude",
+      "terminal": true,
+      "startsOver": false,
+      "panel": false,
+      "steps": [
+        {
+          "title": "Only if you want to",
+          "text": "Everything until now was practice. This lesson gets the real Claude Code, and for that you need a paid plan from Anthropic, or an account where you pay for what you use. The free plan doesn't include it. You can stop at any time and go on another day.",
+          "picture": null,
+          "words": [],
+          "link": {
+            "label": "See the plans and prices",
+            "url": "https://claude.com/pricing"
+          },
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Get Claude Code",
+          "text": "This command loads Claude Code from Anthropic and puts it on your computer. Lumen will warn you, because something from the internet starts without anyone having looked at it. In the last lesson you refused that. The difference: this time you asked for it, and the address, `claude.ai`, belongs to Anthropic.",
+          "picture": null,
+          "words": [],
+          "link": {
+            "label": "Compare it with the official guide",
+            "url": "https://code.claude.com/docs/en/setup"
+          },
+          "panel": false,
+          "todo": {
+            "type": "look",
+            "task": "Press “Type it for me”, then Enter. Read the warning, and run it if you agree.",
+            "hint": "It can take a few minutes, and for a while nothing seems to happen. At the end it says that Claude Code was installed.",
+            "line": "curl -fsSL https://claude.ai/install.sh | bash",
+            "write": null
+          },
+          "after": "Claude Code is on this computer."
+        },
+        {
+          "title": "Tell the terminal where it is",
+          "text": "The terminal looks for programs in a list of folders, and the one with Claude Code in it isn't on that list yet. This command adds it, in a file with your terminal's settings. It looks complicated, but you only need it once.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "look",
+            "task": "Press “Type it for me”, then Enter.",
+            "hint": "If nothing seems to happen, that is good news. In a terminal, silence means that it worked.",
+            "line": "echo 'export PATH=\"$HOME/.local/bin:$PATH\"' >> ~/.zshrc && source ~/.zshrc",
+            "write": null
+          },
+          "after": "The terminal finds Claude Code now. The command that starts it is `claude`."
+        },
+        {
+          "title": "Sign in",
+          "text": "Now Claude Code has to know who you are. This command opens a page from Anthropic in your browser, and you sign in there. Lumen doesn't see your password. Before you type it, look at the top of the browser: the address should begin with `claude.ai`.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "look",
+            "task": "Press “Type it for me”, then Enter, and sign in in the browser.",
+            "hint": "If the browser shows you a code, copy it, click into the terminal, paste it there and press Enter. If you have no plan but pay for what you use, the command is `claude auth login --console`.",
+            "line": "claude auth login",
+            "write": null
+          },
+          "after": "You are signed in. Claude Code remembers that, so you won't have to do it each time."
+        },
+        {
+          "title": "A folder that stays",
+          "text": "Lumen deletes its practice folders after a while. This page is yours, so it gets a folder of its own. `mkdir` is short for “make directory”, and `~` means the folder with all your own things.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "look",
+            "task": "Type `mkdir ~/my-page` and press Enter.",
+            "hint": "Between `mkdir` and the rest is one space. The curly line is on your keyboard; if you can't find it, let Lumen type it.",
+            "line": "mkdir ~/my-page",
+            "write": null
+          },
+          "after": "The folder `my-page` is there. Claude Code will work in it, and there is nothing private inside."
+        },
+        {
+          "title": "Go into it",
+          "text": "Claude Code works in the folder the terminal is in. So this is how you decide what it gets to see.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "look",
+            "task": "Type `cd ~/my-page` and press Enter.",
+            "hint": "You know `cd` from your second lesson: it goes into a folder.",
+            "line": "cd ~/my-page",
+            "write": null
+          },
+          "after": "You are in `my-page`. The line below the frame shows it."
+        },
+        {
+          "title": "Switch it on",
+          "text": "This is the Agent panel again, but now with the real Claude Code. Lumen has a switch of its own for AI. It is off at first, so that nothing is ever sent without you knowing.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": true,
+          "todo": {
+            "type": "look",
+            "task": "Press “Turn on AI” below.",
+            "hint": "You can switch it off again at any time, in the settings under “AI”.",
+            "line": null,
+            "write": null
+          },
+          "after": "AI is switched on. That alone doesn't send anything yet."
+        },
+        {
+          "title": "Start",
+          "text": "Below you see the folder that Claude Code will work in. It should end with `my-page`. Whatever is in there, it can read and send to Anthropic.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": true,
+          "todo": {
+            "type": "look",
+            "task": "Check the folder, then press “Start a session”.",
+            "hint": "If it shows another folder, go into `my-page` in the terminal and press the round arrow beside the folder.",
+            "line": null,
+            "write": null
+          },
+          "after": "Claude Code is ready and waits for you."
+        },
+        {
+          "title": "Ask for your page",
+          "text": "From here on, nothing is prepared. The answer will look different from the practice, and it takes longer. Write about something you like: a pet, a place, a hobby.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": true,
+          "todo": {
+            "type": "look",
+            "task": "Write what page you want, and press Enter.",
+            "hint": "Say what it is about, what should be big, and that one file is enough.",
+            "line": null,
+            "write": "Make a simple web page about my dog Bruno, with his name in big letters and one sentence about him. Put everything into one file."
+          },
+          "after": "Now it works. That can take a minute."
+        },
+        {
+          "title": "Look, then decide",
+          "text": "Claude may ask you something first. Then it shows you the file that it wants to create. You know all the buttons already, and you can say no as often as you like.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": true,
+          "todo": {
+            "type": "look",
+            "task": "Answer its questions, look at the change, and press “Create it” when you agree.",
+            "hint": "If you don't understand something, press “Deny” and ask what it means.",
+            "line": null,
+            "write": null
+          },
+          "after": "Your page is there. This time nobody had prepared it."
+        },
+        {
+          "title": "Look at it",
+          "text": "Claude can be mistaken, so look for yourself.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": true,
+          "todo": {
+            "type": "open",
+            "task": "Open the page in your browser. Then come back here."
+          },
+          "after": "You made this, with a few normal sentences."
+        },
+        {
+          "title": "Make it yours",
+          "text": "Something isn't right, or you want more? Write it below, as you did in practice: one thing at a time, and look at the page after each change. The clock at the top brings back how it was before. Each message uses a little of what your plan allows.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": true,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Without the panel",
+          "text": "Claude Code can also run in the terminal itself, and many people use it that way. The command is `claude`, and `/exit` ends it. The first time it asks a few things, such as which colours you like. It may ask less often there before it changes something. The line at the bottom says how much, and the keys Shift and Tab together change it. Try it now, or some other day.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "You can do this",
+          "text": "Your page stays in the folder `my-page`. To go on tomorrow, type `cd ~/my-page` and open the Agent panel. For something new, make a new folder. This lesson was checked in December 2026. Claude Code changes often, so if something looks different, trust the official guide.",
+          "picture": null,
+          "words": [],
+          "link": {
+            "label": "Open the official guide",
+            "url": "https://code.claude.com/docs/en/overview"
+          },
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        }
+      ],
+      "wrong": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        []
+      ],
+      "events": [],
+      "goals": [
+        null,
+        "line",
+        "line",
+        "line",
+        "line",
+        "line",
+        "ai",
+        "session",
+        "asked",
+        "page",
+        null,
+        null,
+        null,
+        null
+      ],
+      "otherwise": [
+        null,
+        "Claude Code isn't on this computer yet. If the command showed an error, the official guide says what it means.",
+        "The terminal doesn't find Claude Code yet. Try the command once more.",
+        "You aren't signed in yet. You can run the command again as often as you like.",
+        "There is no folder `my-page` among your own things yet.",
+        "The terminal isn't in `my-page` yet.",
+        "It is still switched off.",
+        "No conversation has begun in the folder `my-page` yet.",
+        "Nothing was sent yet.",
+        "There is no page in the folder yet.",
+        null,
+        null,
+        null,
         null
       ]
     }

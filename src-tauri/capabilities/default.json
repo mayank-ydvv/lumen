@@ -88,6 +88,7 @@
     "allow-lessons-list",
     "allow-lesson-start",
     "allow-lesson-next",
+    "allow-lesson-look",
     "allow-lesson-open",
     "allow-agent-practice",
     "allow-plugins-list",
