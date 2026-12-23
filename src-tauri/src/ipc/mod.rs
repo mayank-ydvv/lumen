@@ -8,6 +8,7 @@
 //! Schema 5: learn mode.
 //! Schema 6: the Agent panel.
 //! Schema 7: the Git and Docker panels and project scripts.
+//! Schema 8: plugins, the About page and updates.
 
 pub mod about;
 pub mod agent;
@@ -33,6 +34,7 @@ pub mod search;
 pub mod settings;
 pub mod shells;
 pub mod ssh;
+pub mod update;
 pub mod workflows;
 
 use serde::Serialize;
@@ -119,6 +121,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             about::error_notes_open,
             about::window_error,
             about::app_restart,
+            update::update_check,
+            update::update_install,
             links::link_open_url,
             links::paths_stat,
             links::path_open,

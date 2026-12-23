@@ -861,7 +861,11 @@ export function installMockCore(): void {
         case 'app_version':
           return { version: '0.1.0-mock', ipcSchema: IPC_SCHEMA };
         case 'about':
-          return { version: '0.1.0-mock', system: 'mock (none)', notes: 2 };
+          return { version: '0.1.0-mock', system: 'mock (none)', notes: 2, updates: true };
+        case 'update_check':
+          return JSON.parse(localStorage.getItem('lumen-mock:update') ?? 'null') as unknown;
+        case 'update_install':
+          throw new Error('The update wasn’t installed: wrong signature');
         case 'error_notes_open':
         case 'window_error':
         case 'app_restart':

@@ -27,6 +27,8 @@ fn main() {
         "error_notes_open",
         "window_error",
         "app_restart",
+        "update_check",
+        "update_install",
         "link_open_url",
         "paths_stat",
         "path_open",

@@ -26,3 +26,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Written for each release build by scripts/release-config.mjs
+/src-tauri/tauri.release.conf.json

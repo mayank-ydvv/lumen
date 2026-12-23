@@ -1,0 +1,108 @@
+name: Release
+
+# Started only by pushing a version tag (v1.2.3). Builds the installers for all systems and leaves
+# them in a *draft* release: nobody sees it, and no app updates to it, until a person publishes it.
+# How to release, and which secrets are needed: docs/releasing.md
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    permissions:
+      contents: write # to make the draft
+    strategy:
+      fail-fast: false
+      # One after the other, because they add to the same draft and the same latest.json.
+      max-parallel: 1
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+            args: --target universal-apple-darwin
+          - name: Windows
+            os: windows-latest
+            args: ''
+          # The oldest supported Ubuntu, so that the result runs on older systems too.
+          - name: Linux
+            os: ubuntu-22.04
+            args: ''
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    # The public half of the update key isn't a secret. Without it the release has no updates.
+    env:
+      LUMEN_UPDATE_KEY: ${{ vars.LUMEN_UPDATE_KEY }}
+      LUMEN_UPDATE_URL: https://github.com/${{ github.repository }}/releases/latest/download/latest.json
+    # No build caches here: other workflows can write to them.
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+
+      - name: Check the tag and write the release's settings
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: node scripts/release-config.mjs
+
+      - name: Install Rust (version from rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - name: Both kinds of Mac
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Install Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential file libxdo-dev \
+            libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm
+
+      # Tauri takes an empty certificate for a broken one, so these are set only if they exist.
+      - name: Apple certificate, if there is one
+        if: runner.os == 'macOS'
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          ID: ${{ secrets.APPLE_ID }}
+          PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$CERTIFICATE" ]; then
+            echo "::warning::No Apple certificate: macOS will refuse to open this build after a download."
+            exit 0
+          fi
+          {
+            echo "APPLE_CERTIFICATE=$(printf %s "$CERTIFICATE" | tr -d '\n')"
+            echo "APPLE_CERTIFICATE_PASSWORD=$CERTIFICATE_PASSWORD"
+            echo "APPLE_ID=$ID"
+            echo "APPLE_PASSWORD=$PASSWORD"
+            echo "APPLE_TEAM_ID=$TEAM"
+          } >> "$GITHUB_ENV"
+
+      - run: pnpm install --frozen-lockfile
+
+      # Pinned to a commit, because it gets the signing keys. This is action-v1.0.1.
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Lumen ${{ github.ref_name }}
+          releaseDraft: true
+          generateReleaseNotes: true
+          updaterJsonPreferNsis: true
+          args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json -- --locked

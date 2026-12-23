@@ -23,17 +23,21 @@ pub struct About {
     pub system: String,
     /// Files in the folder of error notes.
     pub notes: u32,
+    /// Whether this build can look for updates.
+    pub updates: bool,
 }
 
 /// The version, the system and how many error notes there are.
 #[tauri::command]
 #[must_use]
-pub fn about() -> About {
+#[allow(clippy::needless_pass_by_value)] // Tauri commands take owned arguments.
+pub fn about(app: AppHandle) -> About {
     let notes = crash::folder().map_or(0, crash::count);
     About {
-        version: env!("CARGO_PKG_VERSION").to_owned(),
+        version: app.package_info().version.to_string(),
         system: format!("{} ({})", std::env::consts::OS, std::env::consts::ARCH),
         notes: u32::try_from(notes).unwrap_or(u32::MAX),
+        updates: super::update::offered(),
     }
 }
 

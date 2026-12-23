@@ -13,6 +13,7 @@ import {
   type SavedPane,
   type SavedSession,
 } from '../ipc';
+import { appRestart, updateInstall } from '../ipc/about';
 import { leaves } from '../layout/tree';
 import { flushSettings, useSettings } from '../store/settings';
 import { useTabs, type TabsState } from '../store/tabs';
@@ -126,6 +127,16 @@ export async function restoreSession(
 export async function saveAndQuit(): Promise<void> {
   await Promise.allSettled([saveSession(), flushSettings()]);
   await appQuit();
+}
+
+/** Saves everything that is pending, installs the version last shown and starts Lumen again. On
+ * Windows the installer does the restart. */
+export async function updateAndRestart(): Promise<void> {
+  const save = () => Promise.allSettled([saveSession(), flushSettings()]);
+  await save();
+  await updateInstall();
+  await save(); // the download took a while
+  await appRestart();
 }
 
 /** Starts saving on layout changes and periodically. Returns a stop function. */

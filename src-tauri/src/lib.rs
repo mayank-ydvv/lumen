@@ -64,6 +64,10 @@ fn set_up(app: &mut App, ipc: &tauri_specta::Builder<tauri::Wry>) -> anyhow::Res
         crash::watch(data.join("error-notes"));
     }
     ipc.mount_events(app)?;
+    if ipc::update::offered() {
+        app.handle()
+            .plugin(tauri_plugin_updater::Builder::new().build())?;
+    }
     let store = Arc::new(open_store(app)?);
     let settings = ipc::settings::stored_settings(&store);
     // Finished commands go to history from each pane's output thread.
@@ -116,6 +120,7 @@ pub fn run() -> anyhow::Result<()> {
         )
         .plugin(tauri_plugin_notification::init())
         .manage(ipc::plugins::PluginState::default())
+        .manage(ipc::update::UpdateState::default())
         .register_asynchronous_uri_scheme_protocol(
             ipc::plugins::SCHEME,
             |ctx, request, responder| {

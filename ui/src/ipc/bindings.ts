@@ -141,6 +141,22 @@ export const commands = {
 	/** Starts Lumen again, after the window broke. The session comes back as after any quit. */
 	appRestart: (options?: InvokeOptions) => __TAURI_INVOKE<void>("app_restart", undefined, options),
 	/**
+	 * Asks for the newest version. `None` if this is it.
+	 * 
+	 * # Errors
+	 * `update` if this build has no updates, or the answer can't be had or read.
+	 */
+	updateCheck: (options?: InvokeOptions) => __TAURI_INVOKE<NewVersion | null>("update_check", undefined, options),
+	/**
+	 * Downloads the version last shown, checks its signature and puts it in place of this one. It
+	 * runs after the next start; on Windows the installer ends Lumen itself.
+	 * 
+	 * # Errors
+	 * `update` if nothing was shown, or the download, the signature or the installation fails.
+	 * Lumen then stays as it is.
+	 */
+	updateInstall: (options?: InvokeOptions) => __TAURI_INVOKE<null>("update_install", undefined, options),
+	/**
 	 * Opens a web link in the default browser. Only `http`/`https`.
 	 * 
 	 * # Errors
@@ -709,6 +725,8 @@ export type About = {
 	system: string,
 	/**  Files in the folder of error notes. */
 	notes: number,
+	/**  Whether this build can look for updates. */
+	updates: boolean,
 };
 
 /**  How the agent is signed in. */
@@ -2650,6 +2668,14 @@ export type NamedServer_Serialize = {
 	more: boolean,
 	/**  Its arguments or address look secret. */
 	secret: boolean,
+};
+
+/**  A newer version of Lumen. */
+export type NewVersion = {
+	/**  `1.2.3`. */
+	version: string,
+	/**  What changed, as plain text. */
+	notes: string,
 };
 
 /**  The pane that has the keyboard, so the next launch can start its shell early. */
