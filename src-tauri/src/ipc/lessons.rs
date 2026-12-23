@@ -169,7 +169,8 @@ fn failed(message: impl Into<String>) -> IpcError {
     }
 }
 
-fn root(app: &AppHandle) -> Result<PathBuf, IpcError> {
+/// Where practice folders are made.
+pub(super) fn root(app: &AppHandle) -> Result<PathBuf, IpcError> {
     let data = app
         .path()
         .app_data_dir()

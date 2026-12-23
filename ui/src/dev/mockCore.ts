@@ -907,6 +907,19 @@ export function installMockCore(): void {
         }
         case 'history_search':
           return searchMockHistory(a.request as Parameters<typeof searchMockHistory>[0]);
+        case 'recent_folders':
+          return ['weather-app', 'portfolio-site', 'algorithms-hw'].map((name, i) => ({
+            path: `/Users/ada/projects/${name}`,
+            usedAt: Date.now() - i * 26 * 3600_000,
+            git:
+              i === 2
+                ? null
+                : {
+                    name: ['main', 'redesign'][i],
+                    detached: false,
+                    changes: { files: 3 - 3 * i, ahead: 0, behind: 0 },
+                  },
+          }));
         case 'palette_rank':
           return mockRank(a.query as string, a.items as string[]);
         case 'command_ended':

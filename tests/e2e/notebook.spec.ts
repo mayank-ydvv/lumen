@@ -151,3 +151,54 @@ test.describe('pro', () => {
     await expect(margin(page)).toHaveCount(0);
   });
 });
+
+const startPage = (page: Page) => page.getByTestId('start-page');
+
+test.describe('the start page', () => {
+  test('a recent folder opens with a visible cd, and the page is gone', async ({ page }) => {
+    await start(page);
+    const recent = startPage(page).getByRole('region', { name: 'Open a recent folder' });
+    await expect(recent.getByRole('button')).toHaveCount(3);
+    await expect(recent.getByRole('button', { name: /weather-app/ })).toContainText(
+      'main, 3 changes',
+    );
+    await recent.getByRole('button', { name: /weather-app/ }).click();
+    await expect(heading(page, 'weather-app')).toBeVisible();
+    await expect(startPage(page)).toHaveCount(0);
+    expect(await ran(page)).toEqual(['cd /Users/ada/projects/weather-app']);
+  });
+
+  test('a command to try is only put on the line', async ({ page }) => {
+    await start(page);
+    await startPage(page)
+      .getByRole('button', { name: /List the files/ })
+      .click();
+    await expect(box(page)).toHaveText('ls');
+    await expect(box(page)).toBeFocused();
+    expect(await ran(page)).toEqual([]);
+  });
+
+  test('the next lesson is in the margin, or on the page when there is none', async ({ page }) => {
+    await start(page);
+    const lesson = page.getByRole('region', { name: 'Your next lesson' });
+    await expect(margin(page).getByRole('region', { name: 'Your next lesson' })).toBeVisible();
+    await expect(lesson).toHaveCount(1);
+    await page.setViewportSize({ width: 900, height: 760 });
+    await expect(startPage(page).getByRole('region', { name: 'Your next lesson' })).toBeVisible();
+    await expect(lesson).toHaveCount(1);
+    await lesson.getByRole('button', { name: 'Start lesson' }).click();
+    await expect(page.getByRole('tab')).toHaveCount(2);
+    await expect(startPage(page).filter({ visible: true })).toHaveCount(0);
+  });
+
+  for (const theme of ['notebook', 'notebook-night']) {
+    test.describe(theme, () => {
+      test.use({ storageState: look('notebook', theme, { reduceMotion: true }) });
+      test('is readable', async ({ page }) => {
+        await start(page);
+        await expect(startPage(page).getByText('weather-app')).toBeVisible();
+        await check(page, `start page, ${theme}`);
+      });
+    });
+  }
+});

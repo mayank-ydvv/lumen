@@ -86,6 +86,9 @@ export function cdCommand(shell: string, dir: string): string | null {
   // Control characters (newlines, ESC…) could end the command or drive the terminal.
   if (dir === '' || hasControlChars(dir)) return null;
   const name = shell.toLowerCase();
+  // Nothing to quote, in either kind of shell.
+  const plain = /^\/[A-Za-z0-9_./@+-]*$/.test(dir);
+  if (plain && (POSIX_SHELLS.has(name) || name === 'fish')) return `cd ${dir}`;
   if (POSIX_SHELLS.has(name)) return `cd -- '${dir.replaceAll("'", `'\\''`)}'`;
   if (name === 'fish') return `cd '${dir.replace(/[\\']/g, '\\$&')}'`;
   if (name === 'pwsh' || name === 'powershell') {

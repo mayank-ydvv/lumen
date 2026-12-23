@@ -106,6 +106,13 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `6-6-about.png` | About: version, licences, and the error notes that stay on this computer |
 | `6-7-update.png` | A new version: what changed, and what a restart means, before the click |
 
+## Notebook, the main screen (pictures of the real app on macOS)
+| File | Screen |
+|---|---|
+| `notebook/app-start.jpg` | A fresh tab: recent folders, commands to try, the next lesson |
+| `notebook/app-page.jpg` | Numbered commands over the real terminal, without the margin |
+| `notebook/app-margin.jpg` | Beginner: what each command does, why one failed, and its fix |
+
 ## Redesign proposals (pictures only, nothing built)
 `redesign/make.mjs` draws them; pick one before any of it goes into the app.
 

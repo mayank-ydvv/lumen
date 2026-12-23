@@ -252,6 +252,14 @@ export const commands = {
 	 * Fails on a database error.
 	 */
 	blockOutput: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<string | null>("block_output", { id }, options),
+	/**
+	 * The folders worked in last, newest first, for the start page. Only what is in the history
+	 * on this computer; folders that are gone or on another disk are left out.
+	 * 
+	 * # Errors
+	 * Fails on a database error.
+	 */
+	recentFolders: (options?: InvokeOptions) => __TAURI_INVOKE<RecentFolder_Serialize[]>("recent_folders", undefined, options),
 	/** Ranks palette entries against what was typed, best first. */
 	paletteRank: (query: string, items: string[], options?: InvokeOptions) => __TAURI_INVOKE<PaletteMatch[]>("palette_rank", { query, items }, options),
 	/**
@@ -3109,6 +3117,29 @@ export type Question = {
 
 /**  Sent once when the user closes the window or quits: save now, then call `app_quit`. */
 export type QuitRequested = null;
+
+/**  A folder the person worked in. */
+export type RecentFolder = RecentFolder_Serialize | RecentFolder_Deserialize;
+
+/**  A folder the person worked in. */
+export type RecentFolder_Deserialize = {
+	/**  The folder. */
+	path: string,
+	/**  When a command last ended there, in Unix milliseconds. */
+	usedAt: number | null,
+	/**  Its git repository, if it is in one. */
+	git?: GitContext_Deserialize | null,
+};
+
+/**  A folder the person worked in. */
+export type RecentFolder_Serialize = {
+	/**  The folder. */
+	path: string,
+	/**  When a command last ended there, in Unix milliseconds. */
+	usedAt: number | null,
+	/**  Its git repository, if it is in one. */
+	git: GitContext_Serialize | null,
+};
 
 /**  A permission rule. */
 export type Rule = {

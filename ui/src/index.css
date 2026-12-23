@@ -97,6 +97,19 @@ body {
   flex: 1;
   min-width: 0;
 }
+.lumen-hint {
+  display: none;
+}
+.lumen-framed .lumen-hint:not([hidden]) {
+  display: block;
+  width: 0;
+  margin-right: -10px;
+  overflow: visible;
+  color: var(--color-fg-faint);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(4px);
+}
 .lumen-run {
   flex: none;
   margin: -5px -5px -5px 0;

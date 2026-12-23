@@ -3,6 +3,7 @@ import {
   type ExitStatus,
   type HistoryItem_Serialize,
   type HistoryRequest_Deserialize,
+  type RecentFolder_Serialize,
 } from './bindings';
 
 export type { ExitStatus };
@@ -21,6 +22,13 @@ export interface HistoryPage {
   /** Pass as `before` for the next page; `null` after the last one. */
   next: number | null;
 }
+
+/** A folder the person worked in. */
+export type RecentFolder = Omit<RecentFolder_Serialize, 'usedAt'> & { usedAt: number };
+
+/** The folders commands ran in last, newest first. */
+export const recentFolders = async (): Promise<RecentFolder[]> =>
+  (await commands.recentFolders()).map((f) => ({ ...f, usedAt: f.usedAt ?? 0 }));
 
 /** One page of command history, newest first (everything stays on this machine). */
 export async function searchHistory(request: HistoryRequest): Promise<HistoryPage> {

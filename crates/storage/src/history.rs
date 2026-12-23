@@ -237,6 +237,24 @@ impl Store {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// Folders commands ran in, the last used first, with when that was (Unix milliseconds).
+    ///
+    /// Complexity: one walk over the `(cwd, id)` index, then `limit` lookups.
+    ///
+    /// # Errors
+    /// Fails on a database error.
+    pub fn recent_folders(&self, limit: u32) -> Result<Vec<(String, i64)>> {
+        let conn = self.conn()?;
+        let mut stmt = conn.prepare_cached(
+            "SELECT b.cwd, b.ended_at FROM
+                 (SELECT MAX(id) AS id FROM blocks WHERE cwd IS NOT NULL
+                  GROUP BY cwd ORDER BY 1 DESC LIMIT ?1) last
+             JOIN blocks b ON b.id = last.id ORDER BY b.id DESC",
+        )?;
+        let rows = stmt.query_map([limit], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// The saved output of one block.
     ///
     /// # Errors
@@ -284,6 +302,20 @@ mod tests {
             ])
             .unwrap();
         store
+    }
+
+    #[test]
+    fn recent_folders_come_once_each_last_used_first() {
+        let store = sample();
+        assert_eq!(
+            store.recent_folders(5).unwrap(),
+            [("/repo".to_owned(), 2_000), ("/home".to_owned(), 2_000)]
+        );
+        store
+            .add_blocks(&[block("pwd", "/home", Some(0), "")])
+            .unwrap();
+        let folders = store.recent_folders(1).unwrap();
+        assert_eq!(folders, [("/home".to_owned(), 2_000)]);
     }
 
     fn commands(rows: &[BlockRow]) -> Vec<&str> {

@@ -17,7 +17,7 @@ const GIT_LIMIT: Duration = Duration::from_millis(200);
 /// Readers shared by every pane.
 #[derive(Debug, Default)]
 pub struct ContextState {
-    git: StatusReader,
+    pub(super) git: StatusReader,
     node: Arc<NodeVersions>,
 }
 
@@ -52,6 +52,19 @@ pub struct PaneContext {
     pub node: Option<String>,
 }
 
+/// The git state of `dir`, within [`GIT_LIMIT`].
+pub(super) fn git_context(git: &StatusReader, dir: &Path) -> Option<GitContext> {
+    git.read(dir, GIT_LIMIT).map(|head| GitContext {
+        name: head.name,
+        detached: head.detached,
+        changes: head.changes.map(|c| GitChanges {
+            files: count(c.files),
+            ahead: count(c.ahead),
+            behind: count(c.behind),
+        }),
+    })
+}
+
 fn count(n: usize) -> u32 {
     u32::try_from(n).unwrap_or(u32::MAX)
 }
@@ -77,15 +90,7 @@ pub async fn pane_context(
     tauri::async_runtime::spawn_blocking(move || {
         let dir = Path::new(&cwd);
         PaneContext {
-            git: git.read(dir, GIT_LIMIT).map(|head| GitContext {
-                name: head.name,
-                detached: head.detached,
-                changes: head.changes.map(|c| GitChanges {
-                    files: count(c.files),
-                    ahead: count(c.ahead),
-                    behind: count(c.behind),
-                }),
-            }),
+            git: git_context(&git, dir),
             node: env.path.and_then(|path| node.version(dir, &path)),
         }
     })

@@ -50,6 +50,13 @@ describe('findLinks', () => {
 });
 
 describe('cdCommand', () => {
+  it('leaves a plain path as it is', () => {
+    expect(cdCommand('zsh', '/Users/ada/my-app_2.0')).toBe('cd /Users/ada/my-app_2.0');
+    expect(cdCommand('fish', '/tmp')).toBe('cd /tmp');
+    expect(cdCommand('zsh', '/tmp/$HOME')).toBe(`cd -- '/tmp/$HOME'`);
+    expect(cdCommand('zsh', '/tmp/~x')).toBe(`cd -- '/tmp/~x'`);
+  });
+
   const nasty = `/tmp/a'b $(rm -rf ~) \`x\` "q" ; & | > %PATH% !x`;
 
   it('single-quotes for POSIX shells so nothing expands', () => {

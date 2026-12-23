@@ -69,6 +69,7 @@ export class InputBox {
   private readonly frameEl = document.createElement('div');
   private readonly body = document.createElement('div');
   private readonly runButton = document.createElement('button');
+  private readonly hint = document.createElement('span');
   /** Below the frame on the page; the pane fills it. */
   readonly footer = document.createElement('div');
   private page: PageGeometry | null = null;
@@ -273,8 +274,21 @@ export class InputBox {
     });
     footer.hidden = true;
     footer.className = 'lumen-frame-footer';
-    frameEl.append(body, runButton);
+    this.hint.className = 'lumen-hint';
+    this.hint.setAttribute('aria-hidden', 'true');
+    this.hint.hidden = true;
+    frameEl.append(this.hint, body, runButton);
     el.append(frameEl, footer);
+  }
+
+  /** Shown while nothing is typed; only on the page. */
+  setHint(text: string): void {
+    this.hint.textContent = text;
+    this.showHint();
+  }
+
+  private showHint(): void {
+    this.hint.hidden = (this.editor?.text ?? '') !== '';
   }
 
   /** Columns for typing: on the page the box covers the prompt and has them all. */
@@ -295,16 +309,17 @@ export class InputBox {
     this.show(false);
   }
 
-  private submit(): void {
-    if (!this.active || !this.editor) return;
+  /** Runs what is in the box. `false` when it can't. */
+  submit(): boolean {
+    if (!this.active || !this.editor) return false;
     const { text } = this.editor;
     // Never on top of text the shell has: both would run as one line.
     if (!this.atEmptyPrompt()) {
       this.release();
-      return;
+      return false;
     }
     const typed = text.trim() === '' ? '' : typedCommand(text, this.multiline());
-    if (typed === null) return;
+    if (typed === null) return false;
     const done = () => {
       this.checking = false;
       return this.active && this.editor?.text === text;
@@ -327,6 +342,7 @@ export class InputBox {
       },
     );
     if (!started) this.checking = false;
+    return started;
   }
 
   private control(byte: string): void {
@@ -467,6 +483,7 @@ export class InputBox {
       suggest: this.deps.suggest,
       explain: (text, at) => this.deps.explain(text, at),
       cursor: (text, at) => {
+        this.showHint();
         this.deps.onCursor(text, at);
       },
       multiline: () => this.multiline(),

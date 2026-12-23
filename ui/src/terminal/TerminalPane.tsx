@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom';
 import { applyTheme } from '../design/applyTheme';
 import { NARROW, WIDE } from '../page/headings';
 import { Margin, MARGIN } from '../page/Margin';
+import { StartPage } from '../page/StartPage';
+import { lessonRun } from '../learn/lessons';
 import { ContextBar, PageContext } from '../chrome/ContextBar';
 import { ErrorCard } from '../blocks/ErrorCard';
 import { BlockChrome } from '../blocks/BlockChrome';
@@ -247,6 +249,9 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
               {...(page && { left: page.rule })}
               onClose={() => session.current?.focus()}
             />
+          )}
+          {blocks && page && inputBox && lessonRun(profile) === undefined && (
+            <StartPage view={blocks} paneId={paneId} left={page.rule} lesson={!margin} />
           )}
           <RunCard paneId={paneId} />
           {noHooks && (

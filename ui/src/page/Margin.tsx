@@ -14,6 +14,8 @@ import { askWhyItFailed } from '../learn/ask';
 import { explained, useCursorPart, useExplain } from '../learn/explain';
 import { Prose } from '../learn/Prose';
 import { useSettings } from '../store/settings';
+import { NextLesson } from './StartPage';
+import { useStart } from './useStart';
 import { LINE, noteLines, placeNotes, type NoteLine } from './notes';
 
 /** Width of the margin, in pixels. */
@@ -28,6 +30,7 @@ export function Margin(props: { view: BlockView; pane: number; paneId: string })
   const beginner = useSettings((s) => s.settings.skill === 'beginner');
   const ai = useSettings((s) => s.settings.ai);
   const [failures] = useFailures(view, pane);
+  const start = useStart(view);
   const typing = useCursorPart((s) => s.lines[paneId]);
 
   const shown = marks.filter((m) => failures.has(m.id) || (beginner && m.command !== null));
@@ -114,6 +117,11 @@ export function Margin(props: { view: BlockView; pane: number; paneId: string })
           ) : (
             <span>Type a command, and what it does appears here.</span>
           )}
+        </Note>
+      )}
+      {start && (
+        <Note anchor={start.top} least={Infinity}>
+          <NextLesson />
         </Note>
       )}
     </section>

@@ -336,6 +336,17 @@ export class TerminalSession {
     return this.typeCommand(command);
   }
 
+  /** Puts a command on the input line and runs it, as if typed there (the danger shield looks
+   * at it too). `false` when the input line isn't in charge. */
+  run(command: string): boolean {
+    return this.box?.active === true && this.insertCommand(command) && this.box.submit();
+  }
+
+  /** Text on the empty input line. */
+  setHint(text: string): void {
+    this.box?.setHint(text);
+  }
+
   /** Lets a workflow run its steps in this pane; `undefined` when it is over. */
   watcher: PaneWatcher | undefined;
 
