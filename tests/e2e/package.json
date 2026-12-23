@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "e2e": "playwright test",
+    "perf": "playwright test -c perf.config.ts",
     "lint": "tsc --noEmit && prettier --check ."
   },
   "devDependencies": {

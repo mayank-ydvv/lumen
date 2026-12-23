@@ -84,22 +84,3 @@ jobs:
 
       - name: Debug build (no installer)
         run: pnpm tauri build --debug --no-bundle
-
-      - name: Idle memory, report only (Windows)
-        if: runner.os == 'Windows'
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          $app = Start-Process -FilePath target/debug/lumen.exe -PassThru
-          Start-Sleep -Seconds 10
-          $all = Get-CimInstance Win32_Process
-          $ids = [System.Collections.Generic.List[int]]::new()
-          $ids.Add($app.Id)
-          for ($i = 0; $i -lt $ids.Count; $i++) {
-            $all | Where-Object { $_.ParentProcessId -eq $ids[$i] } | ForEach-Object { $ids.Add([int]$_.ProcessId) }
-          }
-          $procs = $all | Where-Object { $ids -contains $_.ProcessId }
-          $procs | Format-Table ProcessId, Name, @{ n = 'MB'; e = { [math]::Round($_.WorkingSetSize / 1MB, 1) } }
-          $mb = [math]::Round((($procs | Measure-Object -Property WorkingSetSize -Sum).Sum) / 1MB, 1)
-          "Idle working set, debug build (app + WebView2 + shell): $mb MB" | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
-          Stop-Process -Id $app.Id -Force

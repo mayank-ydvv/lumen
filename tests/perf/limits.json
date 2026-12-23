@@ -1,0 +1,33 @@
+{
+  "keyShell": {
+    "what": "Key to screen at the shell's prompt, median",
+    "unit": "ms",
+    "budget": 10,
+    "limit": { "darwin": 20 }
+  },
+  "keyBox": {
+    "what": "Key to screen in the input box, median",
+    "unit": "ms",
+    "budget": 10,
+    "limit": { "darwin": 25 }
+  },
+  "scroll": {
+    "what": "Work per frame while scrolling, 95th percentile",
+    "unit": "ms",
+    "budget": 16
+  },
+  "flood": { "what": "Longest pause while 100 MB of output arrive", "unit": "ms", "budget": 250 },
+  "start": {
+    "what": "Launch to first prompt, median",
+    "unit": "ms",
+    "budget": 300,
+    "limit": { "darwin": 900 }
+  },
+  "memory": {
+    "what": "Idle memory, one tab, with the web view",
+    "unit": "MB",
+    "budget": 80,
+    "limit": { "darwin": 300 }
+  },
+  "size": { "what": "App, compressed", "unit": "MB", "budget": 20 }
+}

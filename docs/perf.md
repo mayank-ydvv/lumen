@@ -209,3 +209,25 @@ left in there is both large and ours, so 300 ms is out of reach with a web view.
 quiet frame is now written at once; what follows in the same frame is still joined.
 
 The Mac's screen was locked during these runs, both variants alike.
+
+## 2026-12-23: Phase 6, performance gates
+
+`pnpm perf:ui` measures keys and frames in the built UI (Chromium, mock core). `pnpm perf:app <lumen program>` measures a
+release build. `.github/workflows/perf.yml` runs both on every push. The limits are in `tests/perf/limits.json`.
+
+| What | Measured on this Mac | Budget | In CI |
+|---|---|---|---|
+| Launch → first prompt, median of 6 | 337–342 ms | 300 ms ❌ | reported; on macOS fails past 900 ms |
+| Key → screen, shell's prompt, median of 110 keys | 10.5–12.5 ms | 10 ms ❌ | reported; on macOS fails past 20 ms |
+| Key → screen, input box, median of 110 keys | 13.8–16.3 ms | 10 ms ❌ | reported; on macOS fails past 25 ms |
+| Idle memory with the web view | 124–136 MB, window never drawn | 80 MB ❌ | reported; on macOS fails past 300 MB |
+| Longest pause while 100 MB of output arrive | 17 ms | 250 ms ("no freeze") ✅ | fails |
+| Work per frame while scrolling, p95 | 7.4 ms | 16 ms ✅ | fails |
+| App, compressed | 14.0 MB | 20 MB ✅ | fails |
+
+**These gates have never run in CI,** which GitHub billing blocks. The macOS limits leave room for slower machines and
+should be tightened after the first run; Linux and Windows have no limits for the missed budgets until then.
+The key and frame gates were checked by slowing the UI down on purpose: each one failed.
+The first draft of the memory figure read 71 MB because it counted one process of five.
+Not measured: frames in WebKit (it draws none while the Mac's screen is locked) and memory with a visible window
+(157–228 MB in Phase 1A).

@@ -390,6 +390,44 @@ function streamDev(pane: Pane): void {
   }, 125);
 }
 
+/** Bytes on their way to a terminal that it hasn't taken in, and who waits for them to be. */
+let unacked = 0;
+let onAck: (() => void) | undefined;
+
+/** 100 MB as fast as the terminal takes them, with the core's own flow control: 64 KB at a time,
+ * paused above 1 MB on the way until 256 KB are left. For `tests/perf`. */
+function flood(pane: Pane): void {
+  const line = (n: number) =>
+    `\x1b[32m${String(n).padStart(8, '0')}\x1b[0m the quick brown fox jumps over the lazy dog 0123456789\r\n`;
+  const chunk = Array.from({ length: 840 }, (_, n) => line(n)).join('');
+  let left = Math.ceil(100_000_000 / chunk.length);
+  marked(pane, ['\r\n', { kind: 'commandStart', command: 'cat 100mb.log', truncated: false }]);
+  unacked = 0;
+  let paused = false;
+  const next = () => {
+    if (left === 0) {
+      onAck = undefined;
+      ran.push('cat 100mb.log');
+      marked(pane, [{ kind: 'commandEnd', exit: 0 }, ...promptMarks(pane)]);
+      return;
+    }
+    if (unacked > 1_000_000) {
+      paused = true;
+      return;
+    }
+    left--;
+    unacked += chunk.length;
+    send(pane, chunk);
+    setTimeout(next);
+  };
+  onAck = () => {
+    if (!paused || unacked > 256_000) return;
+    paused = false;
+    next();
+  };
+  next();
+}
+
 const promptMarks = (pane: Pane): (string | Mark)[] => [
   { kind: 'cwd', path: '/Users/me/projects/lumen' },
   { kind: 'promptStart' },
@@ -420,6 +458,10 @@ function run(pane: Pane, id: number, line: string): void {
   }
   if (cmd === 'pnpm dev') {
     streamDev(pane);
+    return;
+  }
+  if (cmd === 'cat 100mb.log') {
+    flood(pane);
     return;
   }
   const out =
@@ -989,6 +1031,10 @@ export function installMockCore(): void {
           );
         }
         case 'ssh_forget_secrets':
+          return null;
+        case 'pty_ack':
+          unacked -= a.bytes as number;
+          onAck?.();
           return null;
         case 'pty_kill':
           panes.delete(a.pane as number);

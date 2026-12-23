@@ -7,6 +7,7 @@ const ci = process.env.CI !== undefined;
 /** The UI with the mock core: no Rust and no real shell. */
 export default defineConfig({
   testDir: '.',
+  testIgnore: 'perf/**', // measured alone, see perf.config.ts
   outputDir: './results',
   forbidOnly: ci,
   retries: ci ? 1 : 0,

@@ -1,0 +1,75 @@
+name: Performance
+
+# Measures the budgets of CLAUDE.md §8 (limits: tests/perf/limits.json). A budget that is met fails
+# the run when it breaks; one that is missed is reported as missed, and fails only past its limit.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: perf-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    name: Keys and frames
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @lumen/e2e exec playwright install --with-deps chromium
+      - run: pnpm perf:ui
+
+  app:
+    name: Startup, memory and size (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install Rust (version from rust-toolchain.toml)
+        run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2.9.3
+
+      - name: Install Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential file libxdo-dev \
+            libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm tauri build --no-bundle
+
+      - name: Measure (Linux, on a virtual screen)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a pnpm perf:app target/release/lumen
+
+      - name: Measure (macOS)
+        if: runner.os == 'macOS'
+        run: pnpm perf:app target/release/lumen
+
+      - name: Measure (Windows)
+        if: runner.os == 'Windows'
+        run: pnpm perf:app target/release/lumen.exe

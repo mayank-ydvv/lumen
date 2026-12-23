@@ -9,6 +9,8 @@
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
     "e2e": "pnpm --filter @lumen/e2e e2e",
+    "perf:ui": "pnpm --filter @lumen/e2e perf",
+    "perf:app": "node --test tests/perf/gate.test.mjs && node tests/perf/app.mjs",
     "format": "pnpm -r format"
   },
   "devDependencies": {
