@@ -26,7 +26,7 @@ import { loadSession, onQuitRequested } from './ipc';
 import { restoreSession, saveAndQuit, startAutosave } from './session/saver';
 import { useAppStore } from './store/appStore';
 import { useProfiles } from './store/profiles';
-import { useSettings } from './store/settings';
+import { useNotebook, useSettings } from './store/settings';
 import { useTabs } from './store/tabs';
 import { useUi } from './store/ui';
 import { WINDOW_KIND } from './windowKind';
@@ -93,17 +93,20 @@ function useTabLifecycle(): void {
 function Workspace({ version }: { version: string }) {
   const tabs = useTabs((s) => s.tabs);
   const activeId = useTabs((s) => s.activeId);
+  const notebook = useNotebook();
   useShortcuts();
   useTabLifecycle();
 
   return (
     <div className="flex h-full flex-col bg-chrome">
       <TitleBar />
-      <div className="relative mx-1.5 mb-1.5 flex min-h-0 flex-1 gap-1.5">
+      <div
+        className={`relative flex min-h-0 flex-1 ${notebook ? '[&>aside]:rounded-none [&>aside]:border-y-0 [&>aside]:border-r-0' : 'mx-1.5 mb-1.5 gap-1.5'}`}
+      >
         <main
           data-region="terminal"
           aria-label={`Lumen v${version}`}
-          className="relative min-w-0 flex-1 overflow-hidden rounded-panel border border-line bg-canvas"
+          className={`relative min-w-0 flex-1 overflow-hidden bg-canvas ${notebook ? '' : 'rounded-panel border border-line'}`}
         >
           {tabs.map((tab) => (
             <div

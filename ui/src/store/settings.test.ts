@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../ipc';
 import { commands } from '../ipc/bindings';
-import { flushSettings, SAVE_DELAY_MS, useSettings } from './settings';
+import { flushSettings, SAVE_DELAY_MS, switchLook, useSettings } from './settings';
 
 vi.mock('../ipc/bindings', () => ({
   commands: { settingsGet: vi.fn(), settingsSet: vi.fn(() => Promise.resolve(null)) },
@@ -52,4 +52,10 @@ describe('settings store', () => {
     vi.advanceTimersByTime(SAVE_DELAY_MS);
     expect(settingsSet).toHaveBeenCalledTimes(1);
   });
+});
+
+it('changing the look swaps only the standard theme', () => {
+  expect(switchLook('lumen-dark', 'notebook')).toEqual({ look: 'notebook', theme: 'notebook' });
+  expect(switchLook('notebook', 'classic')).toEqual({ look: 'classic', theme: 'lumen-dark' });
+  expect(switchLook('solarized-light', 'notebook')).toEqual({ look: 'notebook' });
 });

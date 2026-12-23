@@ -156,14 +156,14 @@ function fill(el: Drawn, h: Heading, frame: HeadingFrame, isPrompt: boolean): vo
     top: px(box.top),
     height: px(box.height),
     left: px(frame.rule),
-    right: px(large ? LABEL : 24),
+    right: px(large ? LABEL : 36),
     lineHeight: px(frame.rowHeight),
     fontFamily: frame.fontFamily,
     fontSize: px(large ? BIG : frame.fontSize),
     fontWeight: '700',
   });
   label.textContent = h.label;
-  label.className = `absolute right-6 font-ui text-[12.5px] tabular-nums ${h.state === 'failed' ? 'font-semibold text-danger' : h.state === 'running' ? 'text-accent' : 'text-fg-muted'}`;
+  label.className = `absolute right-9 font-ui text-[12.5px] tabular-nums ${h.state === 'failed' ? 'font-semibold text-danger' : h.state === 'running' ? 'text-accent' : 'text-fg-muted'}`;
   // A long command keeps the line to itself; the time then sits above it.
   Object.assign(label.style, line, large ? {} : { top: px(box.top - frame.rowHeight) });
 }

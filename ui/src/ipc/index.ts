@@ -8,6 +8,7 @@ import {
   type AppVersion,
   type EnvVar,
   type KeyBinding_Serialize,
+  type Look,
   type Profile_Serialize,
   type Settings_Serialize,
   type ShellInfo,
@@ -23,7 +24,7 @@ type Floats<T> = { [K in keyof T]: number extends T[K] ? number : T[K] };
 export type Settings = Floats<Settings_Serialize>;
 export type KeyBinding = KeyBinding_Serialize;
 export type Profile = Profile_Serialize;
-export type { EnvVar, ShellInfo };
+export type { EnvVar, Look, ShellInfo };
 
 /** Mirrors the core's `Settings::default()`; used until the saved settings arrive. */
 export const DEFAULT_SETTINGS: Settings = {

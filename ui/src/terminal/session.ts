@@ -64,6 +64,8 @@ export interface SessionEvents {
   /** The program set a window title (OSC 0/2). */
   onTitle?: (title: string) => void;
   /** The shell started; `shell` is its display name. */
+  /** The shell is in this folder now. */
+  onCwd?: (path: string) => void;
   onStart?: (shell: string) => void;
   /** The shell exited (`null` = killed by a signal). */
   onExit?: (code: number | null) => void;
@@ -410,7 +412,10 @@ export class TerminalSession {
       this.notifyEnd();
     }
     // A remote shell's folder is on another machine: no use for local tabs or links.
-    if (event.kind.kind === 'cwd' && !this.isRemote) this.shellCwd = event.kind.path;
+    if (event.kind.kind === 'cwd' && !this.isRemote) {
+      this.shellCwd = event.kind.path;
+      this.events.onCwd?.(event.kind.path);
+    }
   }
 
   /** Lets the core tell the user about a long command, if they are looking elsewhere. */

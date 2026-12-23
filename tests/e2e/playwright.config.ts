@@ -4,12 +4,14 @@ import { defineConfig } from '@playwright/test';
 const PORT = 1421;
 const ci = process.env.CI !== undefined;
 
-const look = (name: string, theme: string) => ({
+export const look = (name: string, theme: string, more: object = {}) => ({
   cookies: [],
   origins: [
     {
       origin: `http://localhost:${String(PORT)}`,
-      localStorage: [{ name: 'lumen-mock:settings', value: JSON.stringify({ look: name, theme }) }],
+      localStorage: [
+        { name: 'lumen-mock:settings', value: JSON.stringify({ look: name, theme, ...more }) },
+      ],
     },
   ],
 });

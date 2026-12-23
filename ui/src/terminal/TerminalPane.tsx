@@ -104,6 +104,9 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
         onTitle: (title) => {
           updatePane(paneId, { title });
         },
+        onCwd: (cwd) => {
+          updatePane(paneId, { cwd });
+        },
         onStart: (shell) => {
           updatePane(paneId, { shell });
         },

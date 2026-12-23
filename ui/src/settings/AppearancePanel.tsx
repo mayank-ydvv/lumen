@@ -1,7 +1,7 @@
 import { RadioGroup } from 'radix-ui';
 import { useEffect, useState } from 'react';
-import { listFonts, type Settings } from '../ipc';
-import { useSettings } from '../store/settings';
+import { listFonts, type Look, type Settings } from '../ipc';
+import { switchLook, useSettings } from '../store/settings';
 import { allThemes } from '../themes';
 import { Row, Section, Segmented, Select, Slider, Switch } from './controls';
 import { ThemeCard } from './ThemeCard';
@@ -33,6 +33,11 @@ const CURSORS = [
   { value: 'underline', label: 'Underline' },
 ] as const satisfies readonly { value: Settings['cursorStyle']; label: string }[];
 
+const LOOKS = [
+  { value: 'notebook', label: 'Notebook' },
+  { value: 'classic', label: 'Classic' },
+] as const satisfies readonly { value: Look; label: string }[];
+
 export function AppearancePanel() {
   const settings = useSettings((s) => s.settings);
   const update = useSettings((s) => s.update);
@@ -48,6 +53,21 @@ export function AppearancePanel() {
 
   return (
     <>
+      <Section title="Look">
+        <Row
+          label="Main screen"
+          hint="Notebook numbers your commands, frames the input line and writes notes in the margin. Classic is a plain terminal."
+        >
+          <Segmented
+            label="Main screen"
+            value={settings.look ?? 'notebook'}
+            options={LOOKS}
+            onChange={(look) => {
+              update(switchLook(settings.theme, look));
+            }}
+          />
+        </Row>
+      </Section>
       <Section title="Theme">
         <RadioGroup.Root
           aria-label="Theme"

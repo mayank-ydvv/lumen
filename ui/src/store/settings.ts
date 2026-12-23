@@ -1,8 +1,16 @@
 import { create } from 'zustand';
-import { DEFAULT_SETTINGS, errorMessage, loadSettings, saveSettings, type Settings } from '../ipc';
+import {
+  DEFAULT_SETTINGS,
+  errorMessage,
+  loadSettings,
+  saveSettings,
+  type Look,
+  type Settings,
+} from '../ipc';
 import { buildKeymap, type Keymap } from '../keys/keymap';
 import { OS } from '../platform';
 import { themeById, type Theme } from '../themes';
+import { LUMEN_DARK, NOTEBOOK } from '../themes/builtin';
 
 /** Saves wait this long after the last change, so dragging a slider writes once. */
 export const SAVE_DELAY_MS = 300;
@@ -45,6 +53,15 @@ async function persist(): Promise<void> {
     console.warn(`lumen: settings not saved: ${errorMessage(err)}`);
   }
 }
+
+/** The change to another look. Each look has a standard theme; one the person chose stays. */
+export function switchLook(theme: string, look: Look): Partial<Settings> {
+  const [from, to] = look === 'notebook' ? [LUMEN_DARK, NOTEBOOK] : [NOTEBOOK, LUMEN_DARK];
+  return { look, ...(theme === from.id && { theme: to.id }) };
+}
+
+/** Whether the main screen is the notebook page. */
+export const useNotebook = (): boolean => useSettings((s) => s.settings.look === 'notebook');
 
 export const useSettings = create<SettingsStore>()((set, get) => ({
   ...derive(DEFAULT_SETTINGS),

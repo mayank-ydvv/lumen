@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { leaves } from '../layout/tree';
-import { tabLabel, tabOps, type TabsState } from './tabs';
+import { folderLabel, tabLabel, tabOps, type TabsState } from './tabs';
 
 const empty: TabsState = { tabs: [], activeId: undefined, panes: {}, nextId: 1 };
 const three = tabOps.add(tabOps.add(tabOps.add(empty)));
@@ -95,5 +95,30 @@ describe('tabLabel', () => {
     expect(tabLabel(tab, s.panes)).toBe('zsh');
     expect(tabLabel(tab, tabOps.updatePane(s, 'pane-1', { title: ' vim ' }).panes)).toBe('vim');
     expect(tabLabel(tab, {})).toBe('Terminal');
+  });
+});
+
+describe('folderLabel', () => {
+  const s = tabOps.add(empty);
+  const label = (info: Parameters<typeof tabOps.updatePane>[2]) => {
+    const [tab] = s.tabs;
+    if (!tab) throw new Error('no tab');
+    return folderLabel(tab, tabOps.updatePane(s, 'pane-1', { shell: 'zsh', ...info }).panes);
+  };
+
+  it.each([
+    ['/Users/ada/projects/lumen', 'lumen'],
+    ['/home/ada', 'Home'],
+    ['/root', 'Home'],
+    ['C:\\Users\\Ada', 'Home'],
+    ['C:\\work\\site\\', 'site'],
+    ['/', '/'],
+  ])('%s is called %s', (cwd, name) => {
+    expect(label({ cwd })).toBe(name);
+  });
+
+  it('keeps the usual name for lessons and until the folder is known', () => {
+    expect(label({})).toBe('zsh');
+    expect(label({ cwd: '/tmp/x', profile: 'lesson:files', title: 'Files' })).toBe('Files');
   });
 });

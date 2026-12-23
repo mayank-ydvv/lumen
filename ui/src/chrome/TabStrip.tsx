@@ -4,7 +4,8 @@ import { focusedSession } from '../terminal/focused';
 import { lessonRun } from '../learn/lessons';
 import { sshHostId } from '../ssh/hosts';
 import { useSshHosts } from '../store/sshHosts';
-import { tabLabel, useTabs, type Tab } from '../store/tabs';
+import { useNotebook } from '../store/settings';
+import { folderLabel, tabLabel, useTabs, type Tab } from '../store/tabs';
 import { ShellMenu } from './ShellMenu';
 
 /** Arrow keys, Home and End move between tabs without opening them. */
@@ -26,7 +27,8 @@ function TabButton({ tab, active }: { tab: Tab; active: boolean }) {
   const closeTab = useTabs((s) => s.close);
   const panes = useTabs((s) => s.panes);
   useSshHosts((s) => s.hosts); // SSH tabs are named after their host
-  const label = tabLabel(tab, panes);
+  const notebook = useNotebook();
+  const label = notebook ? folderLabel(tab, panes) : tabLabel(tab, panes);
   const remote = sshHostId(panes[tab.focusedPaneId]?.profile) !== undefined;
   const lesson = lessonRun(panes[tab.focusedPaneId]?.profile) !== undefined;
   const exited = panes[tab.focusedPaneId]?.exitCode !== undefined;
@@ -45,14 +47,20 @@ function TabButton({ tab, active }: { tab: Tab; active: boolean }) {
   return (
     <div
       role="presentation"
-      title={label}
+      title={notebook ? (panes[tab.focusedPaneId]?.cwd ?? label) : label}
       onAuxClick={(e) => {
         if (e.button === 1) closeTab(tab.id);
       }}
-      className={`group relative flex h-[30px] w-[200px] min-w-[96px] shrink items-center rounded-tab pr-1.5 transition-colors duration-150 ease-snappy ${
-        active
-          ? 'bg-canvas text-fg shadow-[0_1px_0_0_var(--color-line),inset_0_1px_0_0_rgb(255_255_255/0.04)]'
-          : 'text-fg-muted hover:bg-raised hover:text-fg'
+      className={`group relative flex shrink items-center pr-1.5 transition-colors duration-150 ease-snappy ${
+        notebook
+          ? 'h-[33px] max-w-[220px] min-w-[72px] self-end rounded-t-tab'
+          : 'h-[30px] w-[200px] min-w-[96px] rounded-tab'
+      } ${
+        active && notebook
+          ? 'bg-canvas font-semibold text-fg'
+          : active
+            ? 'bg-canvas text-fg shadow-[0_1px_0_0_var(--color-line),inset_0_1px_0_0_rgb(255_255_255/0.04)]'
+            : 'text-fg-muted hover:bg-raised hover:text-fg'
       }`}
     >
       <div
@@ -76,20 +84,23 @@ function TabButton({ tab, active }: { tab: Tab; active: boolean }) {
         }}
         className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-tab pr-1 pl-3 focus-visible:outline-2 focus-visible:outline-accent"
       >
-        <Icon
-          size={14}
-          strokeWidth={1.75}
-          aria-hidden
-          className={
-            broadcasting
-              ? 'text-warn'
-              : active
-                ? 'text-accent'
-                : exited
-                  ? 'text-fg-faint'
-                  : 'text-fg-muted'
-          }
-        />
+        {/* A folder's name needs no picture; servers, lessons and splits do. */}
+        {!(notebook && Icon === SquareTerminal) && (
+          <Icon
+            size={14}
+            strokeWidth={1.75}
+            aria-hidden
+            className={
+              broadcasting
+                ? 'text-warn'
+                : active
+                  ? 'text-accent'
+                  : exited
+                    ? 'text-fg-faint'
+                    : 'text-fg-muted'
+            }
+          />
+        )}
         <span className={`min-w-0 flex-1 truncate ${exited ? 'line-through opacity-60' : ''}`}>
           {label}
         </span>
@@ -112,7 +123,7 @@ function TabButton({ tab, active }: { tab: Tab; active: boolean }) {
       >
         <X size={13} strokeWidth={2} />
       </button>
-      {active && (
+      {active && !notebook && (
         <span
           aria-hidden
           className="pointer-events-none absolute -bottom-px left-1/2 h-[2px] w-8 -translate-x-1/2 rounded-full bg-accent shadow-[0_0_10px_1px_var(--color-accent-glow)]"
@@ -127,10 +138,15 @@ export function TabStrip() {
   const tabs = useTabs((s) => s.tabs);
   const activeId = useTabs((s) => s.activeId);
   const newTab = useTabs((s) => s.add);
+  const notebook = useNotebook();
 
   return (
-    <div className="flex min-w-0 shrink items-center gap-1">
-      <div role="tablist" aria-label="Tabs" className="flex min-w-0 shrink items-center gap-1">
+    <div className={`flex min-w-0 shrink items-center gap-1 ${notebook ? 'h-full' : ''}`}>
+      <div
+        role="tablist"
+        aria-label="Tabs"
+        className={`flex min-w-0 shrink items-center gap-1 ${notebook ? 'h-full' : ''}`}
+      >
         {tabs.map((tab) => (
           <TabButton key={tab.id} tab={tab} active={tab.id === activeId} />
         ))}

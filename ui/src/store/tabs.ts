@@ -18,6 +18,8 @@ import {
 export interface PaneInfo {
   /** Title set by the program (OSC 0/2), if any. */
   title?: string;
+  /** The folder the shell is in, once its hooks reported it (local panes). */
+  cwd?: string;
   /** Shell name reported by the core once the pane has started. */
   shell?: string;
   /** Set when the shell exited and the pane stays open to show why. */
@@ -179,6 +181,21 @@ export const tabOps = {
     return { ...s, panes: { ...s.panes, [paneId]: { ...current, ...patch } } };
   },
 };
+
+/** What a tab is called on the notebook page: its folder, unless it is a server's or a lesson's. */
+export function folderLabel(tab: Tab, panes: Record<string, PaneInfo>): string {
+  const info = panes[tab.focusedPaneId];
+  if (info?.cwd === undefined || info.profile?.startsWith('lesson:')) return tabLabel(tab, panes);
+  if (/^(?:\/(?:Users|home)\/[^/]+|\/root|[A-Za-z]:[\\/]Users[\\/][^\\/]+)[\\/]?$/.test(info.cwd)) {
+    return 'Home';
+  }
+  return (
+    info.cwd
+      .split(/[\\/]/)
+      .filter((part) => part !== '')
+      .at(-1) ?? info.cwd
+  );
+}
 
 /** What a tab shows: its focused pane's program title, else shell name, else a neutral label. */
 export function tabLabel(tab: Tab, panes: Record<string, PaneInfo>): string {

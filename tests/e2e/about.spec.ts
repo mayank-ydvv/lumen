@@ -5,7 +5,7 @@ test('the About page says the version, the licences and where error notes are', 
   page,
 }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('lumen-mock:settings', JSON.stringify({ skill: 'pro' }));
+    localStorage.setItem('lumen-mock:settings', JSON.stringify({ skill: 'pro', look: 'classic' }));
   });
   await page.route('**/licenses.txt', (route) =>
     route.fulfill({ contentType: 'text/plain', body: 'MIT License of a library' }),
@@ -25,7 +25,7 @@ test('updates: looked for and installed only on a click, and a refusal is said',
   page,
 }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('lumen-mock:settings', JSON.stringify({ skill: 'pro' }));
+    localStorage.setItem('lumen-mock:settings', JSON.stringify({ skill: 'pro', look: 'classic' }));
   });
   await page.goto('/');
   await expect(box(page)).toBeFocused();

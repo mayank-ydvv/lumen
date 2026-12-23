@@ -68,7 +68,10 @@ async function start(page: Page, { origin }: Served, plugins: unknown[] = []): P
   await page.addInitScript(
     ([saved, from]) => {
       if (window !== window.top) return;
-      localStorage.setItem('lumen-mock:settings', JSON.stringify({ skill: 'pro' }));
+      localStorage.setItem(
+        'lumen-mock:settings',
+        JSON.stringify({ skill: 'pro', look: 'classic' }),
+      );
       localStorage.setItem('lumen-mock:plugins', JSON.stringify(saved));
       localStorage.setItem('lumen-mock:plugin-origin', from);
       // Lumen's own page rule about frames (`tauri.conf.json`); the design server sends none.

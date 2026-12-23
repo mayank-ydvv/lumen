@@ -8,6 +8,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useGitChanges } from './gitChanges';
 import type { BlockView, PaneStatus } from '../blocks/blockView';
 import { shortFolder } from '../history/rows';
 import { paneContext, type PaneContext } from '../ipc/context';
@@ -236,7 +237,10 @@ function useContext(
       if (pane === undefined) return;
       paneContext(pane)
         .then((context) => {
-          if (!stale) setFound({ cwd, context });
+          if (stale) return;
+          setFound({ cwd, context });
+          const files = context.git?.changes?.files ?? 0;
+          useGitChanges.setState(({ files: old }) => ({ files: { ...old, [paneId]: files } }));
         })
         .catch(() => undefined); // the pane just closed
     };
