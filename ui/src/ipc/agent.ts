@@ -70,6 +70,8 @@ export type {
 };
 export type { Account } from './bindings';
 
+/** Starts a lesson's practice session: prepared answers, no Claude Code. */
+export const agentPractice = (run: string): Promise<number> => commands.agentPractice(run);
 /** What a session in the pane's folder would mean. Starts none. */
 export const agentCheck = (pane: number): Promise<AgentCheck> => commands.agentCheck(pane);
 export const agentStart = (start: {

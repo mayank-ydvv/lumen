@@ -83,6 +83,15 @@ pub struct CommandExplanation {
     pub examples: Vec<CommandExample>,
 }
 
+/// Whether a pane's commands are for `PowerShell`; `None` without Lumen's hooks. A practice
+/// session of the Agent panel stands for a pane too: its lessons use Unix commands.
+fn is_powershell(manager: &PtyManager, pane: PaneId) -> Option<bool> {
+    if super::practice::is_practice(pane) {
+        return Some(false);
+    }
+    manager.environment(pane).map(|env| env.powershell)
+}
+
 /// Explains every part of a command, or `null` for panes without Lumen's hooks (SSH panes
 /// too).
 ///
@@ -96,12 +105,12 @@ pub async fn command_explain(
     pane: PaneId,
     command: String,
 ) -> Result<Option<CommandExplanation>, IpcError> {
-    let Some(env) = manager.environment(pane) else {
+    let Some(powershell) = is_powershell(&manager, pane) else {
         return Ok(None);
     };
     let (pages, specs) = (pages.inner().clone(), specs.inner().clone());
     blocking(move || {
-        let found = lumen_learn::explain(&command, env.powershell, pages.get()?, specs.get()?);
+        let found = lumen_learn::explain(&command, powershell, pages.get()?, specs.get()?);
         let at = |offset: usize| u32::try_from(offset).unwrap_or(u32::MAX);
         Some(CommandExplanation {
             parts: found
@@ -329,11 +338,11 @@ pub async fn danger_check(
     pane: PaneId,
     command: String,
 ) -> Result<Vec<DangerRule>, IpcError> {
-    let Some(env) = manager.environment(pane) else {
+    let Some(powershell) = is_powershell(&manager, pane) else {
         return Ok(Vec::new());
     };
     blocking(move || {
-        lumen_learn::check(&command, env.powershell)
+        lumen_learn::check(&command, powershell)
             .into_iter()
             .map(DangerRule::from)
             .collect()

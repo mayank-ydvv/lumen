@@ -9,6 +9,7 @@ import { Prose } from '../learn/Prose';
 import { Button, input } from '../workflows/ui';
 import { DiffView } from './DiffView';
 import { Blocks } from './Markdown';
+import { takeFocus } from './focus';
 import { TextButton } from './parts';
 
 /** A question that just appeared can't be answered by a click meant for the one before. */
@@ -18,13 +19,15 @@ interface Props {
   ask: Ask;
   pane: number;
   wide: boolean;
+  /** It may take all the room there is. */
+  tall?: boolean;
   /** Open questions after this one. */
   more: number;
   onAnswer: (answer: Answer) => void;
 }
 
 /** Something the agent wants to do or know. Only its buttons answer it. */
-export function AskCard({ ask, pane, wide, more, onAnswer }: Props) {
+export function AskCard({ ask, pane, wide, tall = false, more, onAnswer }: Props) {
   const [settled, setSettled] = useState(false);
   const [answered, setAnswered] = useState(false);
   const [dangers, setDangers] = useState<DangerRule[]>([]);
@@ -64,8 +67,10 @@ export function AskCard({ ask, pane, wide, more, onAnswer }: Props) {
   const shared = { ask, off: !settled || answered, answer };
   return (
     <section
+      ref={takeFocus}
+      tabIndex={-1}
       aria-label="The agent asks"
-      className="flex max-h-[65%] min-h-44 flex-col border-t-2 border-accent bg-raised"
+      className={`flex min-h-44 flex-col ${tall ? '' : 'max-h-[65%]'} border-t-2 border-accent bg-raised outline-none`}
     >
       {/* Says it to screen readers without moving the focus. */}
       <p role="status" className="sr-only">
@@ -73,7 +78,11 @@ export function AskCard({ ask, pane, wide, more, onAnswer }: Props) {
       </p>
       {/* Where something longer follows, that gives way instead. */}
       <div
-        className={`overflow-y-auto px-4 pt-3 ${['command', 'other'].includes(ask.body.type) ? 'min-h-0' : 'max-h-40 shrink-0'}`}
+        // The keyboard can scroll it.
+        tabIndex={0}
+        role="group"
+        aria-label="What it is about"
+        className={`overflow-y-auto px-4 pt-3 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset ${['command', 'other'].includes(ask.body.type) ? 'min-h-0' : 'max-h-40 shrink-0'}`}
       >
         <h3 className="font-semibold">
           {heading(ask)}
@@ -324,15 +333,30 @@ function Command(props: {
       gone = true;
     };
   }, [pane, command, explain]);
+  const warnings = dangers.map((d) => (
+    <div
+      key={d.id}
+      role="alert"
+      className={`mt-2 rounded-control px-3 py-2 leading-relaxed ${d.severe ? 'bg-danger/10' : 'bg-warn-soft'}`}
+    >
+      <p className={`font-medium ${d.severe ? 'text-danger' : 'text-warn'}`}>{d.title}</p>
+      <p className="text-fg-muted">
+        <Prose text={d.why} />
+      </p>
+    </div>
+  ));
   return (
     <div className="mt-2">
       {explain ? (
-        <ExplainedCommand command={command} found={found} />
+        <ExplainedCommand command={command} found={found}>
+          {warnings}
+        </ExplainedCommand>
       ) : (
         <>
           <pre className="max-h-40 overflow-auto rounded-control border border-line bg-chrome p-3 font-mono text-[12.5px] leading-relaxed break-all whitespace-pre-wrap select-text">
             {shown ?? command}
           </pre>
+          {warnings}
           {shown === null && (
             <p className="mt-1.5 text-[12px]">
               <TextButton
@@ -349,18 +373,6 @@ function Command(props: {
       {lines > 6 && (
         <p className="mt-1.5 text-[12px] text-fg-muted">{lines} lines. Scroll to read them all.</p>
       )}
-      {dangers.map((d) => (
-        <div
-          key={d.id}
-          role="alert"
-          className={`mt-2 rounded-control px-3 py-2 leading-relaxed ${d.severe ? 'bg-danger/10' : 'bg-warn-soft'}`}
-        >
-          <p className={`font-medium ${d.severe ? 'text-danger' : 'text-warn'}`}>{d.title}</p>
-          <p className="text-fg-muted">
-            <Prose text={d.why} />
-          </p>
-        </div>
-      ))}
     </div>
   );
 }

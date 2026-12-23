@@ -164,7 +164,7 @@ export function NextLesson() {
     if (useLessons.getState().list === null) void useLessons.getState().load();
   }, []);
   // The open list or lesson says it already.
-  const open = useLessons((s) => s.open);
+  const open = useLessons((s) => s.open || s.current?.run.panel === true);
   if (!lesson || open) return null;
   return (
     <section aria-label="Your next lesson" className="shrink-0">

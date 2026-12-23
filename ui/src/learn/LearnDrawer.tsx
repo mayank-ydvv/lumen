@@ -11,7 +11,8 @@ export function LearnDrawer() {
   const { open, listing, error, close } = useLessons();
   const lesson = useLessons((s) => s.current);
   if (!open) return null;
-  const current = listing ? null : lesson;
+  // Lessons in the Agent panel show their steps there.
+  const current = listing || lesson?.run.panel === true ? null : lesson;
   return (
     <aside
       data-region="panel"

@@ -108,6 +108,14 @@ impl Streaming {
         let done = blocks.into_iter().map(|(block, _)| block).collect();
         (done, parse(&self.tail))
     }
+
+    /// The blocks that `take` hasn't given as finished yet, once no more text comes.
+    #[must_use]
+    pub fn finish(mut self) -> Vec<Block> {
+        let (mut done, tail) = self.take();
+        done.extend(tail);
+        done
+    }
 }
 
 /// What is being filled.

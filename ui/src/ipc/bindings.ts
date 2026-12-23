@@ -342,6 +342,13 @@ export const commands = {
 	 */
 	lessonNext: (run: string, choice: number | null, options?: InvokeOptions) => __TAURI_INVOKE<LessonProgress_Serialize>("lesson_next", { run, choice }, options),
 	/**
+	 * Opens the page that the current step of a run is about in the browser, and goes on.
+	 * 
+	 * # Errors
+	 * Fails if the run is over, its step is about something else, or the page can't be opened.
+	 */
+	lessonOpen: (run: string, options?: InvokeOptions) => __TAURI_INVOKE<LessonProgress_Serialize>("lesson_open", { run }, options),
+	/**
 	 * The installed plugins, in the order they were installed.
 	 * 
 	 * # Errors
@@ -444,6 +451,14 @@ export const commands = {
 	 * decide about the project (`agent_trust`).
 	 */
 	agentStart: (pane: number, folder: string, trust: AgentTrust, mode: Mode, model: string | null, resume: AgentResume | null, options?: InvokeOptions) => __TAURI_INVOKE<number>("agent_start", { pane, folder, trust, mode, model, resume }, options),
+	/**
+	 * Starts the practice session of a lesson's run and gives its id. Its events come as
+	 * `AgentUpdate`, like those of a real session.
+	 * 
+	 * # Errors
+	 * Fails if the run is over or has nothing to do in the Agent panel.
+	 */
+	agentPractice: (run: string, options?: InvokeOptions) => __TAURI_INVOKE<number>("agent_practice", { run }, options),
 	/**
 	 * Sends a message.
 	 * 
@@ -2617,6 +2632,8 @@ export type LessonRun_Deserialize = {
 	title: string,
 	/**  It needs a pane. */
 	terminal: boolean,
+	/**  It takes place in the Agent panel, with prepared answers. */
+	panel: boolean,
 	/**  How many steps are done already. */
 	step: number,
 	/**  What to do, in order. */
@@ -2635,6 +2652,8 @@ export type LessonRun_Serialize = {
 	title: string,
 	/**  It needs a pane. */
 	terminal: boolean,
+	/**  It takes place in the Agent panel, with prepared answers. */
+	panel: boolean,
 	/**  How many steps are done already. */
 	step: number,
 	/**  What to do, in order. */
@@ -2659,7 +2678,7 @@ export type LessonStep_Deserialize = {
 	/**  A page to read more. */
 	link?: LessonLink | null,
 	/**  What to do. */
-	todo: LessonTodo,
+	todo: LessonTodo_Deserialize,
 	/**  Shown once it is done; may be empty. */
 	after: string,
 };
@@ -2677,13 +2696,16 @@ export type LessonStep_Serialize = {
 	/**  A page to read more. */
 	link: LessonLink | null,
 	/**  What to do. */
-	todo: LessonTodo,
+	todo: LessonTodo_Serialize,
 	/**  Shown once it is done; may be empty. */
 	after: string,
 };
 
 /**  What a step asks for. */
-export type LessonTodo = 
+export type LessonTodo = LessonTodo_Serialize | LessonTodo_Deserialize;
+
+/**  What a step asks for. */
+export type LessonTodo_Deserialize = 
 /**  Only reading. */
 { type: "read" } | 
 /**  Choosing an answer. */
@@ -2699,7 +2721,50 @@ task: string;
 /**  Shown when asked for. */
 hint: string; 
 /**  A command that does it. */
-solution: string };
+solution: string } | 
+/**  Doing something in the Agent panel, which has prepared answers. */
+{ type: "panel"; 
+/**  What to do. */
+task: string; 
+/**  Shown when asked for; may be empty. */
+hint: string; 
+/**  A good message, if one is to be written. */
+write?: string | null } | 
+/**  Opening the page that was made. */
+{ type: "open"; 
+/**  What to look at. */
+task: string };
+
+/**  What a step asks for. */
+export type LessonTodo_Serialize = 
+/**  Only reading. */
+{ type: "read" } | 
+/**  Choosing an answer. */
+{ type: "choose"; 
+/**  The question. */
+ask: string; 
+/**  The answers, in order. */
+options: string[] } | 
+/**  Running a command. */
+{ type: "command"; 
+/**  What to do. */
+task: string; 
+/**  Shown when asked for. */
+hint: string; 
+/**  A command that does it. */
+solution: string } | 
+/**  Doing something in the Agent panel, which has prepared answers. */
+{ type: "panel"; 
+/**  What to do. */
+task: string; 
+/**  Shown when asked for; may be empty. */
+hint: string; 
+/**  A good message, if one is to be written. */
+write: string | null } | 
+/**  Opening the page that was made. */
+{ type: "open"; 
+/**  What to look at. */
+task: string };
 
 /**  A word that can be looked up. */
 export type LessonWord = {

@@ -1,4 +1,5 @@
 import { FileCog, History, Maximize2, Minimize2, Plus, X } from 'lucide-react';
+import { PracticeTop } from '../learn/PracticeTop';
 import { useSettings } from '../store/settings';
 import { useUi } from '../store/ui';
 import { focusedSession } from '../terminal/focused';
@@ -31,6 +32,7 @@ export function AgentPanel() {
   } = useAgent();
   const session = sessions.find((s) => s.id === current);
   const ai = useSettings((s) => s.settings.ai);
+  const practice = session?.practice ?? null;
   const pane = session?.pane ?? (place.at === 'ready' ? place.pane : null);
   const close = (): void => {
     useUi.getState().setAgentOpen(false);
@@ -42,7 +44,9 @@ export function AgentPanel() {
       aria-label="Agent panel"
       className={`flex flex-col overflow-hidden rounded-panel border border-line bg-canvas text-ui text-fg animate-[fade-in_140ms_ease-out] ${
         // Over the terminals, not instead of them: they keep their size.
-        wide ? 'absolute inset-0 z-10' : 'w-[min(420px,50vw)] shrink-0'
+        wide
+          ? 'absolute inset-0 z-10'
+          : `${practice === null ? 'w-[min(420px,50vw)]' : 'w-[min(520px,50vw)]'} shrink-0`
       }`}
     >
       <header className="flex shrink-0 items-center gap-1 border-b border-line py-1.5 pr-2 pl-4">
@@ -61,7 +65,7 @@ export function AgentPanel() {
             <History size={15} aria-hidden />
           </IconButton>
         )}
-        {session && (
+        {session && practice === null && (
           <IconButton
             label="New session"
             onClick={() => {
@@ -71,7 +75,7 @@ export function AgentPanel() {
             <Plus size={16} aria-hidden />
           </IconButton>
         )}
-        {ai && pane !== null && (
+        {ai && pane !== null && practice === null && (
           <IconButton
             label="Claude Code’s files"
             pressed={view === 'files'}
@@ -98,6 +102,7 @@ export function AgentPanel() {
       {(sessions.length > 1 || (sessions.length === 1 && !session)) && (
         <Sessions sessions={sessions} current={current} />
       )}
+      {practice !== null && <PracticeTop run={practice} />}
       {error !== null && (
         <div className="px-4 pb-1">
           <Problem>{error}</Problem>

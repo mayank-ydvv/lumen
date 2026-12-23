@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { CommandExplanation, ExplainedPart } from '../ipc/learn';
 import { Prose } from './Prose';
 
@@ -7,6 +7,8 @@ import { Prose } from './Prose';
 export function ExplainedCommand(props: {
   command: string;
   found: CommandExplanation | null | undefined;
+  /** What has to be seen before the explanation. */
+  children?: ReactNode;
 }) {
   const { command, found } = props;
   const [marked, setMarked] = useState<ExplainedPart | null>(null);
@@ -22,6 +24,7 @@ export function ExplainedCommand(props: {
         )}
         {command.slice(to)}
       </pre>
+      {props.children}
       {found === null || found?.parts.length === 0 ? (
         <p className="mt-3 text-fg-muted">Lumen can’t explain this command.</p>
       ) : (

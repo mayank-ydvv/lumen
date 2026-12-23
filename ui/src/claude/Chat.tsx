@@ -29,6 +29,7 @@ export function Chat({ session, wide }: { session: AgentSession; wide: boolean }
           ask={ask}
           pane={session.pane}
           wide={wide}
+          tall={session.practice !== null}
           more={session.asks.length - 1}
           onAnswer={(value) => void answer(session.id, ask.id, value)}
         />
@@ -37,7 +38,8 @@ export function Chat({ session, wide }: { session: AgentSession; wide: boolean }
       {session.ended ? (
         <Ended session={session} error={session.ended.error} />
       ) : (
-        <Composer session={session} />
+        // The lesson above needs the room, and a question has to be answered first anyway.
+        !(ask && session.practice !== null) && <Composer session={session} />
       )}
       <Meters session={session} />
     </>
@@ -91,8 +93,14 @@ function Entries({ session, wide }: { session: AgentSession; wide: boolean }) {
           )}
           {session.items.length === 0 && !session.ended && (
             <p className="leading-relaxed text-fg-muted">
-              Say what you want done in{' '}
-              <span className="font-mono text-[12px] text-fg">{session.folder}</span>.
+              {session.practice === null ? (
+                <>
+                  Say what you want done in{' '}
+                  <span className="font-mono text-[12px] text-fg">{session.folder}</span>.
+                </>
+              ) : (
+                'The conversation will be here.'
+              )}
             </p>
           )}
           {session.items.map((item) => (
@@ -201,9 +209,27 @@ function Composer({ session }: { session: AgentSession }) {
   const { send, stop, setMode, setModel } = useAgent();
   const [text, setText] = useState('');
   const field = useRef<HTMLTextAreaElement>(null);
+  const practice = session.practice !== null;
   useEffect(() => {
-    field.current?.focus();
+    // In a lesson, what to do now comes first.
+    if (!practice || document.activeElement === document.body) field.current?.focus();
+  }, [practice]);
+  useEffect(() => {
+    const take = (): void => {
+      const { drafted } = useAgent.getState();
+      if (drafted === null) return;
+      useAgent.setState({ drafted: null });
+      setText(drafted);
+      field.current?.focus();
+    };
+    take();
+    return useAgent.subscribe(take);
   }, []);
+  // The button that was pressed is gone with its question, so the keyboard would be lost.
+  const asks = session.asks.length;
+  useEffect(() => {
+    if (asks === 0 && document.activeElement === document.body) field.current?.focus();
+  }, [asks]);
   const submit = (): void => {
     const message = text.trim();
     if (message === '') return;
@@ -247,7 +273,9 @@ function Composer({ session }: { session: AgentSession }) {
             label="How much it asks"
             width="w-[128px]"
             value={session.mode}
-            options={MODES}
+            options={
+              session.practice === null ? MODES : MODES.filter((m) => m.value !== 'acceptEdits')
+            }
             onChange={(mode) => void setMode(session.id, mode as Mode)}
           />
           {models.length > 0 && (

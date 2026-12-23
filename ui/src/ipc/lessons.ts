@@ -31,6 +31,8 @@ export const lessonStart = (id: string, again: boolean): Promise<LessonRun> =>
 /** On from a step that is read, or answered with the option `choice`. */
 export const lessonNext = (run: string, choice: number | null): Promise<LessonProgress> =>
   commands.lessonNext(run, choice);
+/** Opens the page the current step is about in the browser, and goes on. */
+export const lessonOpen = (run: string): Promise<LessonProgress> => commands.lessonOpen(run);
 export const onLessonProgress = (cb: (progress: LessonProgress) => void): Promise<() => void> =>
   events.lessonProgress.listen((event) => {
     cb(event.payload);

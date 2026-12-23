@@ -122,6 +122,10 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `course/list.jpg` | Lessons, with the course on top |
 | `course/question.jpg` | A drawing, a question, and a wrong answer explained |
 | `course/commands.jpg` | The first commands, in Notebook Night |
+| `course/practice.jpg` | Practice in the Agent panel: the step on top, prepared answers below |
+| `course/review.jpg` | Taking only part of a change, in Notebook Night |
+| `course/warning.jpg` | A command to say no to, in a small window |
+| `course/undo.jpg` | Going back to before a change |
 
 ## Redesign proposals (pictures only, nothing built)
 `redesign/make.mjs` draws them; pick one before any of it goes into the app.

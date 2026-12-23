@@ -28,5 +28,12 @@
   means: An AI made by the company Anthropic. You write to it in normal sentences.
 - word: Claude Code
   means: A program with Claude in it that can work with the files on your computer.
+- word: Agent panel
+  means: The part of Lumen in which you talk with Claude Code. It opens on the right.
 - word: internet
   means: What connects your computer to other computers all over the world.
+- word: HTML
+  means: The language web pages are written in. Browsers read it. You don't have to.
+- word: undo point
+  also: [undo points]
+  means: The files as they were before a change. Lumen saves one each time, and you can go back to it.

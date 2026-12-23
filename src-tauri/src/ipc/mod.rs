@@ -28,6 +28,7 @@ pub mod links;
 pub mod notify;
 pub mod palette;
 pub mod plugins;
+pub mod practice;
 pub mod pty;
 pub mod scripts;
 pub mod search;
@@ -148,6 +149,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             lessons::lessons_list,
             lessons::lesson_start,
             lessons::lesson_next,
+            practice::lesson_open,
             plugins::plugins_list,
             plugins::plugin_look,
             plugins::plugin_install,
@@ -163,6 +165,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             ai::ai_ollama_models,
             agent::agent_check,
             agent::agent_start,
+            practice::agent_practice,
             agent::agent_send,
             agent::agent_answer,
             agent::agent_stop,

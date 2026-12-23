@@ -13,6 +13,7 @@ import type { BuilderChosen, BuilderForm, CommandExplanation } from '../ipc/lear
 import type { AiAnswer, AiPreview, AiQuestion } from '../ipc/ai';
 import type { LessonList, LessonProgress, LessonStep, LessonTodo } from '../ipc/lessons';
 import course from './course.json';
+import { isPractice, mockPractice, practiceAt, resumeAt, startPractice } from './mockPractice';
 import type { ShellEvent } from '../ipc/pty';
 import { mockAgent } from './mockAgent';
 import { mockGit } from './mockGit';
@@ -540,6 +541,7 @@ const LESSONS = [
     minutes: 5,
     course: null,
     terminal: true,
+    panel: false,
     steps: NAVIGATION,
     wrong: [],
   },
@@ -564,11 +566,18 @@ function checkLesson(run: string, typed: string): void {
   void emit('lesson-progress', lessonAt(run, done ? at + 1 : at, miss));
 }
 
+/** One step on, unless something is missing. */
+function stepDone(run: string, miss: string | null): LessonProgress {
+  const at = lessonSteps.get(run) ?? 0;
+  return lessonAt(run, miss === null ? at + 1 : at, miss);
+}
+
 /** `lesson_next` */
 function nextStep(run: string, choice: number | null): LessonProgress {
   const at = lessonSteps.get(run) ?? 0;
   const miss = choice === null ? null : (lessonOf(run)?.wrong[at]?.[choice] ?? null);
-  return lessonAt(run, miss === null ? at + 1 : at, miss);
+  if (miss === null) practiceAt(run, at + 1);
+  return stepDone(run, miss);
 }
 
 /** `lessons_list`: the last one can't run. */
@@ -837,6 +846,17 @@ const mockLine = (l: MockLine): string => {
 /** Two rules of `data/danger-rules.yaml`, matched roughly. */
 const mockDangers = [
   {
+    match: /\bcurl\b.*\|\s*sh\b/,
+    rule: {
+      id: 'run-download',
+      severe: false,
+      title: 'This runs a script from the internet without showing it to you',
+      why: 'Whoever controls that address decides what runs on your computer, with all your rights. Many installers work this way, so ask yourself whether you trust this one.',
+      instead: 'Download it to a file first, read it, then run it.',
+      powershell: false,
+    },
+  },
+  {
     match: /\brm -rf (~|\/)(\s|$)/,
     rule: {
       id: 'delete-home',
@@ -906,7 +926,8 @@ export function installMockCore(): void {
   mockIPC(
     (cmd, args) => {
       const a = (args ?? {}) as Record<string, unknown>;
-      if (cmd.startsWith('agent_')) {
+      if (isPractice(a.session)) return mockPractice(cmd, a);
+      if (cmd.startsWith('agent_') && cmd !== 'agent_practice') {
         const settings = store.get('settings') as Partial<Settings> | null;
         return mockAgent(cmd, a, settings?.ai === true);
       }
@@ -1021,13 +1042,20 @@ export function installMockCore(): void {
         case 'lesson_start': {
           const lesson = LESSONS.find((l) => l.id === a.id) ?? LESSONS.at(-1);
           if (!lesson) return null;
-          const { id, title, terminal, steps } = lesson;
+          const { id, title, terminal, panel, steps } = lesson;
           const done = lessonBest.get(id) ?? 0;
-          const step = terminal || a.again === true || done >= steps.length ? 0 : done;
+          const fresh = terminal || a.again === true || done >= steps.length;
+          const step = fresh ? 0 : resumeAt(id, done);
           const run = `${id}-${String(nextId++)}`;
           lessonSteps.set(run, step);
-          return { run, lesson: id, title, terminal, step, steps, words: course.words };
+          return { run, lesson: id, title, terminal, panel, step, steps, words: course.words };
         }
+        case 'agent_practice': {
+          const run = a.run as string;
+          return startPractice(run, lessonSteps.get(run) ?? 0, stepDone);
+        }
+        case 'lesson_open':
+          return nextStep(a.run as string, null);
         case 'lesson_next':
           return nextStep(a.run as string, a.choice as number | null);
         case 'builder_form':

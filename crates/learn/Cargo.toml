@@ -8,6 +8,7 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
+lumen-claude-bridge = { path = "../claude-bridge" }
 lumen-complete = { path = "../complete" }
 regex.workspace = true
 rusqlite = { workspace = true, features = ["serialize"] }

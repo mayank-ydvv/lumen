@@ -94,6 +94,12 @@ impl Practice {
         self.folder.join(PRACTICE)
     }
 
+    /// Where undo points of the Agent panel are kept: outside of what the learner sees.
+    #[must_use]
+    pub fn undo_store(&self) -> PathBuf {
+        self.folder.join("undo")
+    }
+
     /// Environment for the lesson's shell: its own Git settings, and Git never looks for a
     /// repository above the practice folder.
     #[must_use]

@@ -52,6 +52,8 @@ export interface AgentSession {
   folder: string;
   /** The project's own settings are in use. */
   trusted: boolean;
+  /** The lesson's run, if this is only practice with prepared answers. */
+  practice: string | null;
   /** The first message, or the folder's name. */
   title: string;
   conversation: string | null;
@@ -89,11 +91,17 @@ export function newSession(start: {
   mode: Mode;
   /** What was said before, when it goes on with an earlier conversation. */
   past?: { title: string; items: Item[] };
+  practice?: { run: string; title: string };
 }): AgentSession {
-  const { past, ...rest } = start;
+  const { past, practice, ...rest } = start;
   return {
     ...rest,
-    title: past?.title ?? start.folder.split(/[\\/]/).filter(Boolean).at(-1) ?? start.folder,
+    practice: practice?.run ?? null,
+    title:
+      practice?.title ??
+      past?.title ??
+      start.folder.split(/[\\/]/).filter(Boolean).at(-1) ??
+      start.folder,
     conversation: null,
     model: '',
     models: [],
@@ -180,7 +188,8 @@ export function answered(s: AgentSession, ask: string, answer: Answer): AgentSes
 export function sent(s: AgentSession, text: string): AgentSession {
   const first = !s.items.some((i) => i.kind === 'you');
   const next = push(s, { kind: 'you', key: `you-${String(s.next)}`, text });
-  const title = first ? (text.trim().split('\n')[0] ?? '').slice(0, 60) : s.title;
+  const title =
+    first && s.practice === null ? (text.trim().split('\n')[0] ?? '').slice(0, 60) : s.title;
   return { ...next, title, working: true, status: 'Thinking…', signIn: false };
 }
 

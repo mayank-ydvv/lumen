@@ -1,0 +1,176 @@
+id: trouble
+course: claude
+title: When it goes wrong
+about: "Break a page, get it back, and stop Claude while it works."
+minutes: 7
+setup:
+  - file: page.html
+    text: |
+      <!doctype html>
+      <html lang="en">
+        <head>
+          <meta charset="utf-8" />
+          <title>Bruno</title>
+          <style>
+            body {
+              font-family: sans-serif;
+              text-align: center;
+              background: lightyellow;
+            }
+            h1 {
+              font-size: 64px;
+            }
+          </style>
+        </head>
+        <body>
+          <h1>Bruno</h1>
+          <p>Bruno loves to swim.</p>
+        </body>
+      </html>
+steps:
+  - title: Mistakes are part of it
+    text: >-
+      Sooner or later Claude makes a change that breaks something, and you say yes to it because it looked fine. That happens to
+      everyone. In this lesson it happens on purpose, so that you know the way back.
+  - title: Ask for a change
+    text: The page about Bruno is here again, with its yellow background. When you have a page open in the browser, the name at the very top of the window is its title.
+    task: Ask for a longer title.
+    hint: Press “Write it for me”, then Enter.
+    goal: { write: Change the title at the top of the window to “Bruno the swimming dog”. }
+  - title: It looks fine
+    text: "One red line, one green line. That is easy to read, and it seems to be what you wanted."
+    task: Press “Accept the change”.
+    hint: This time yes is right, even though there is a mistake in it. That is the point of this lesson.
+    play:
+      - look: page.html
+      - say: "That is a small one. I only change the line with the title."
+      - change:
+          file: page.html
+          text: |
+            <!doctype html>
+            <html lang="en">
+              <head>
+                <meta charset="utf-8" />
+                <title>Bruno the swimming dog<title>
+                <style>
+                  body {
+                    font-family: sans-serif;
+                    text-align: center;
+                    background: lightyellow;
+                  }
+                  h1 {
+                    font-size: 64px;
+                  }
+                </style>
+              </head>
+              <body>
+                <h1>Bruno</h1>
+                <p>Bruno loves to swim.</p>
+              </body>
+            </html>
+    goal: accept
+    otherwise: Did you spot the mistake? Well done. But this lesson is about what to do afterwards, so say yes this time.
+    close: "Done! The title is now “Bruno the swimming dog”."
+  - title: Look at it
+    text: Claude says that it is done. You know by now what to do.
+    task: Open the page.
+    open: page.html
+    after: The page is empty. One missing `/` in the title was enough.
+  - title: Don't panic
+    text: Everything on the page seems to be gone.
+    ask: What is the quickest way back?
+    options:
+      - label: Start again with a new page
+        say: That works, but it is a lot of work. Your page isn't lost.
+      - label: Go back to how the file was before the last change
+        say: Yes. Lumen kept a copy of the file before Claude changed it.
+        right: true
+      - label: Repair the HTML myself
+        say: You could, if you know HTML. But there is a way that always works.
+  - title: Go back
+    text: >-
+      Before each change that Claude makes, Lumen saves an undo point: the file as it was. The list of them is behind the small clock
+      at the top of this panel. Going back always shows first what will change.
+    task: Press the clock, then “Go back to here…”, then “Go back”.
+    hint: The clock is in the top row of this panel, on the right. Its name is “Undo points”.
+    words: [undo point]
+    goal: undo
+    after: The file is what it was before the change. Even going back has an undo point, so you can't get lost.
+  - title: Is it back?
+    text: You check a repair the same way as anything else.
+    task: Open the page again.
+    open: page.html
+  - title: Say what is wrong
+    text: >-
+      You still want the longer title. Claude doesn't see your browser. It only knows what you tell it.
+    ask: What do you write?
+    options:
+      - label: "“It doesn't work!!”"
+        say: Claude would have to guess what doesn't work. Say what you did, and what you saw.
+      - label: "“After you changed the title, the page was empty. I went back. Please try again.”"
+        say: Yes. What you did, what you saw, and what you want. That is all it takes.
+        right: true
+      - label: "“You are useless.”"
+        say: Understandable, but it doesn't help Claude to find the mistake.
+  - title: Try once more
+    text: Mistakes are quickly found when they are well described.
+    task: Tell Claude what happened.
+    hint: Press “Write it for me”, then Enter.
+    goal: { write: "After you changed the title, the page was empty. I went back. Please try again." }
+  - title: The repaired change
+    text: "Compare the end of the green line: this time it is `</title>`, with a `/`. That little line was missing."
+    task: Press “Accept the change”.
+    play:
+      - look: page.html
+      - say: "I'm sorry, that was my mistake: I forgot a `/`, and so the browser took the whole page for a title. Here is the change again, done properly."
+      - change:
+          file: page.html
+          text: |
+            <!doctype html>
+            <html lang="en">
+              <head>
+                <meta charset="utf-8" />
+                <title>Bruno the swimming dog</title>
+                <style>
+                  body {
+                    font-family: sans-serif;
+                    text-align: center;
+                    background: lightyellow;
+                  }
+                  h1 {
+                    font-size: 64px;
+                  }
+                </style>
+              </head>
+              <body>
+                <h1>Bruno</h1>
+                <p>Bruno loves to swim.</p>
+              </body>
+            </html>
+    goal: accept
+    otherwise: Being careful after a mistake is good. This one is right, though, so say yes to go on.
+    close: "Done. Please have a look whether the page is there this time."
+    after: Look at it in your browser whenever you like. If the page is still open there, load it again.
+  - title: Ask for something big
+    text: "One more thing to know: how to stop Claude when it is on the wrong track or simply takes too long."
+    task: Ask for a lot of pages.
+    hint: Press “Write it for me”, then Enter.
+    goal: { write: Make a page for every dog breed in the world. }
+  - title: Stop it
+    text: >-
+      That was a bit much. While Claude works, a small square is beside the arrow at the bottom. It stops the work at once.
+      What you already said yes to stays.
+    task: Press the square to stop Claude.
+    hint: It is in the box you write in, on the right.
+    play:
+      - work:
+          - "What a nice idea! There are more than 300 breeds, so this will take a while."
+          - "I'll begin with the letter A: Affenpinscher, Afghan Hound, Airedale Terrier, Akita."
+          - "Then come the ones with B: Basenji, Basset Hound, Beagle, and quite a few more."
+          - "I'm still collecting them. After B comes C, and there are many with C."
+    goal: stop
+    after: It stopped, and it waits for you. You can now ask for something smaller.
+  - title: Nothing here can surprise you now
+    text: >-
+      You have seen a broken page and got it back. You can go back, describe a problem and stop Claude. With these three, you can
+      try things without fear.

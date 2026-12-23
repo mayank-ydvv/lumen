@@ -12,6 +12,8 @@ use super::pty::ChannelSink;
 use super::settings::stored_settings;
 use lumen_blocks::text::plain_text;
 use lumen_blocks::{Finished, Tracker};
+use lumen_claude_bridge::rehearsal::Goal;
+use lumen_claude_bridge::{Part, Rehearsal};
 use lumen_learn::{
     Lesson, Miss, Outcome, Practice, Shell, Step, Term, Todo, lesson, lesson_of, lessons, prune,
     words,
@@ -123,6 +125,20 @@ pub enum LessonTodo {
         /// A command that does it.
         solution: String,
     },
+    /// Doing something in the Agent panel, which has prepared answers.
+    Panel {
+        /// What to do.
+        task: String,
+        /// Shown when asked for; may be empty.
+        hint: String,
+        /// A good message, if one is to be written.
+        write: Option<String>,
+    },
+    /// Opening the page that was made.
+    Open {
+        /// What to look at.
+        task: String,
+    },
 }
 
 /// A word that can be looked up.
@@ -147,6 +163,8 @@ pub struct LessonRun {
     pub title: String,
     /// It needs a pane.
     pub terminal: bool,
+    /// It takes place in the Agent panel, with prepared answers.
+    pub panel: bool,
     /// How many steps are done already.
     pub step: u32,
     /// What to do, in order.
@@ -177,6 +195,15 @@ impl From<&Step> for LessonStep {
                 hint: e.hint.clone(),
                 solution: e.solution.clone(),
             },
+            Todo::Panel { task, hint, part } => LessonTodo::Panel {
+                task: task.clone(),
+                hint: hint.clone(),
+                write: match &part.goal {
+                    Goal::Write(message) => Some(message.clone()),
+                    _ => None,
+                },
+            },
+            Todo::Open { task, .. } => LessonTodo::Open { task: task.clone() },
         };
         Self {
             title: step.title.clone(),
@@ -209,8 +236,18 @@ struct Run {
     lesson: Lesson,
     practice: Practice,
     step: usize,
-    /// Its pane was opened, so the folder may go once the pane has.
+    /// Its pane or practice session was opened, so the folder may go once that has.
     opened: bool,
+    /// Its practice session in the Agent panel.
+    rehearsal: Option<Rehearsal>,
+}
+
+/// What a practice session starts with.
+pub(super) struct Scene {
+    pub(super) practice: Practice,
+    /// What was done before, when the lesson goes on in the middle.
+    pub(super) done: Vec<Part>,
+    pub(super) now: Option<Part>,
 }
 
 #[derive(Default)]
@@ -222,7 +259,11 @@ struct Live {
 
 impl Live {
     fn uses(&self, run: &str) -> bool {
-        self.panes.values().any(|r| r == run) || self.runs.get(run).is_some_and(|r| !r.opened)
+        self.panes.values().any(|r| r == run)
+            || self
+                .runs
+                .get(run)
+                .is_some_and(|r| !r.opened || r.rehearsal.is_some())
     }
 }
 
@@ -258,9 +299,78 @@ impl LessonState {
                 let chosen = options.get(choice?)?;
                 (!chosen.right).then(|| chosen.say.clone())
             }
-            Todo::Command(_) => return None,
+            Todo::Command(_) | Todo::Panel { .. } | Todo::Open { .. } => return None,
         };
         Some(run.checked(miss))
+    }
+
+    /// What the practice session of a run starts with. `None` if the run is over or doesn't
+    /// take place in the Agent panel.
+    pub(super) fn scene(&self, run: &str) -> Option<Scene> {
+        let live = self.live();
+        let run = live.runs.get(run).filter(|r| r.lesson.uses_panel())?;
+        let steps = &run.lesson.steps;
+        let done = steps.iter().take(run.step).filter_map(Step::part);
+        Some(Scene {
+            practice: run.practice.clone(),
+            done: done.cloned().collect(),
+            now: steps.get(run.step).and_then(Step::part).cloned(),
+        })
+    }
+
+    /// Remembers the practice session of a run, or that it has ended.
+    pub(super) fn rehearses(&self, run: &str, rehearsal: Option<Rehearsal>) {
+        if let Some(run) = self.live().runs.get_mut(run) {
+            run.opened = true;
+            run.rehearsal = rehearsal;
+        }
+    }
+
+    /// The step in the Agent panel is done. Shows that, and gives what comes next there.
+    pub(super) fn reached(&self, app: &AppHandle, run: &str) -> Option<Part> {
+        let (checked, next) = {
+            let mut live = self.live();
+            let run = live.runs.get_mut(run)?;
+            run.lesson.steps.get(run.step)?.part()?;
+            let checked = run.checked(None::<String>);
+            let next = run.lesson.steps.get(run.step).and_then(Step::part).cloned();
+            (checked, next)
+        };
+        save(&app.state::<Arc<Store>>(), &checked.lesson, checked.step);
+        let _ = checked.progress(run).emit(app);
+        next
+    }
+
+    /// Something else was done in the Agent panel than the step asks for.
+    pub(super) fn missed(&self, app: &AppHandle, run: &str, why: &str) {
+        let step = self.live().runs.get(run).map(|r| r.step);
+        let Some(step) = step.and_then(|s| u32::try_from(s).ok()) else {
+            return;
+        };
+        let _ = LessonProgress {
+            run: run.to_owned(),
+            step,
+            miss: Some(why.to_owned()),
+        }
+        .emit(app);
+    }
+
+    /// The page that the current step opens.
+    pub(super) fn page(&self, run: &str) -> Option<PathBuf> {
+        let live = self.live();
+        let run = live.runs.get(run)?;
+        match &run.lesson.steps.get(run.step)?.todo {
+            Todo::Open { file, .. } => Some(run.practice.path().join(file)),
+            _ => None,
+        }
+    }
+
+    /// Goes on from a step that opened a page.
+    pub(super) fn go_on(&self, store: &Store, run: &str) -> Option<LessonProgress> {
+        self.page(run)?;
+        let checked = self.live().runs.get_mut(run)?.checked(None);
+        save(store, &checked.lesson, checked.step);
+        Some(checked.progress(run))
     }
 }
 
@@ -271,10 +381,28 @@ struct Checked<M> {
     miss: Option<M>,
 }
 
+impl Checked<String> {
+    fn progress(self, run: &str) -> LessonProgress {
+        LessonProgress {
+            run: run.to_owned(),
+            step: self.step,
+            miss: self.miss,
+        }
+    }
+}
+
 impl Run {
     fn checked<M>(&mut self, miss: Option<M>) -> Checked<M> {
         if miss.is_none() {
             self.step += 1;
+            let part = self.lesson.steps.get(self.step).and_then(Step::part);
+            // One that plays follows a part in the panel, which hands it over itself.
+            if let (Some(part), Some(rehearsal)) = (part, &self.rehearsal)
+                && !part.plays()
+                && self.lesson.steps[self.step - 1].part().is_none()
+            {
+                let _ = rehearsal.cue(part.clone());
+            }
         }
         Checked {
             lesson: self.lesson.id.clone(),
@@ -440,8 +568,9 @@ pub async fn lesson_start(
             let done = store.lesson_steps()?.into_iter().find(|(l, _)| *l == id);
             let done = done.map_or(0, |(_, n)| n);
             // A finished one is taken again from the start.
-            if usize::try_from(done).is_ok_and(|n| n < lesson.steps.len()) {
-                done
+            let done = usize::try_from(done).unwrap_or(usize::MAX);
+            if done < lesson.steps.len() {
+                lesson.resume_at(done)
             } else {
                 0
             }
@@ -470,9 +599,10 @@ pub async fn lesson_start(
             Run {
                 lesson: lesson.clone(),
                 practice,
-                step: usize::try_from(step).unwrap_or_default(),
-                // Without a pane, nothing has to be kept for later.
-                opened: !terminal,
+                step,
+                // Without any of these, nothing has to be kept for later.
+                opened: !terminal && !lesson.uses_panel(),
+                rehearsal: None,
             },
         );
         Ok(LessonRun {
@@ -480,7 +610,8 @@ pub async fn lesson_start(
             lesson: lesson.id.clone(),
             title: lesson.title.clone(),
             terminal,
-            step,
+            panel: lesson.uses_panel(),
+            step: u32::try_from(step).unwrap_or_default(),
             steps: lesson.steps.iter().map(LessonStep::from).collect(),
             words: word_list(),
         })
@@ -505,14 +636,11 @@ pub async fn lesson_next(
         .next(&run, choice)
         .ok_or_else(|| failed("This lesson has ended. Start it again."))?;
     if checked.miss.is_none() {
-        let (store, lesson) = (Arc::clone(&store), checked.lesson);
-        super::learn::blocking(move || save(&store, &lesson, checked.step)).await?;
+        let (store, lesson) = (Arc::clone(&store), checked.lesson.clone());
+        let step = checked.step;
+        super::learn::blocking(move || save(&store, &lesson, step)).await?;
     }
-    Ok(LessonProgress {
-        run,
-        step: checked.step,
-        miss: checked.miss,
-    })
+    Ok(checked.progress(&run))
 }
 
 /// How to start the pane of `run`: the lesson's shell in its practice folder (`cwd`, a
@@ -644,6 +772,10 @@ fn check_commands(
 }
 
 #[cfg(test)]
+#[path = "rehearsed.rs"]
+mod rehearsed;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -661,6 +793,7 @@ mod tests {
                 practice,
                 step: 0,
                 opened: false,
+                rehearsal: None,
             },
         );
         let outcome = Outcome {
@@ -692,6 +825,7 @@ mod tests {
             .iter()
             .filter(|l| l.course.is_some())
             .map(|l| {
+                let events = super::rehearsed::events(l);
                 let says = |s: &Step| match &s.todo {
                     Todo::Choose { options, .. } => options
                         .iter()
@@ -699,12 +833,18 @@ mod tests {
                         .collect(),
                     _ => Vec::new(),
                 };
+                let goal = |s: &Step| s.part().map(|p| super::rehearsed::name(&p.goal));
                 serde_json::json!({
                     "id": l.id, "title": l.title, "about": l.about, "minutes": l.minutes,
-                    "course": l.course, "terminal": l.uses_terminal(),
+                    "course": l.course, "terminal": l.uses_terminal(), "panel": l.uses_panel(),
                     "steps": l.steps.iter().map(LessonStep::from).collect::<Vec<_>>(),
                     // Why each option is wrong; `null` for the right one.
                     "wrong": l.steps.iter().map(says).collect::<Vec<_>>(),
+                    // What the panel shows in each step, once it is that step's turn.
+                    "events": events,
+                    "goals": l.steps.iter().map(goal).collect::<Vec<_>>(),
+                    "otherwise": l.steps.iter()
+                        .map(|s| s.part().map(|p| &p.otherwise)).collect::<Vec<_>>(),
                 })
             })
             .collect();
@@ -727,6 +867,7 @@ mod tests {
                 practice,
                 step: 0,
                 opened: true,
+                rehearsal: None,
             },
         );
         let next = |choice| state.next(&run, choice).map(|c| (c.step, c.miss));

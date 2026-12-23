@@ -1,0 +1,152 @@
+id: change
+course: claude
+title: Change it, or say no
+about: Ask for changes, take only what you want, and refuse the rest.
+minutes: 7
+setup:
+  - file: page.html
+    text: |
+      <!doctype html>
+      <html lang="en">
+        <head>
+          <meta charset="utf-8" />
+          <title>Bruno</title>
+          <style>
+            body {
+              font-family: sans-serif;
+              text-align: center;
+              background: white;
+            }
+            h1 {
+              font-size: 64px;
+            }
+          </style>
+        </head>
+        <body>
+          <h1>Bruno</h1>
+          <p>This is my very first web page.</p>
+        </body>
+      </html>
+steps:
+  - title: A page to work on
+    text: >-
+      For this lesson there is a page like the one you made, about a dog called Bruno. Look at it first, so that you notice
+      later what has changed.
+    task: Open the page, look at it, and come back.
+    open: page.html
+  - title: Say what you want to see
+    text: Claude can only aim at what you tell it.
+    ask: You want the page to look friendlier. Which message helps Claude most?
+    options:
+      - label: "“Make it nicer.”"
+        say: Nicer for whom? Claude would guess, and you might get something quite different from what you had in mind.
+      - label: "“Make the background light yellow, and write below the name that Bruno loves to swim.”"
+        say: Yes. You say what you want to see, and where. How it is done, you leave to Claude.
+        right: true
+      - label: "“Change the HTML.”"
+        say: That says what to work on, but not what should be different afterwards.
+  - title: Ask for a change
+    text: You go on in the same conversation. Claude looks at the page as it is now and suggests what to change in it.
+    task: Ask for a light yellow background and a line about swimming.
+    hint: Press “Write it for me”, then Enter.
+    goal: { write: "Make the background light yellow, and write below the name that Bruno loves to swim." }
+  - title: Take only what you want
+    text: >-
+      Red lines go away, green lines are new. This change has three parts, and each has its own buttons. Two of them you asked for.
+      One you didn't: Claude also wants to make the name pink.
+    task: "Press “Reject” at the part with `color: hotpink`. Then press “Accept 2 of 3 parts”."
+    hint: >-
+      The word “hotpink” is in the second part. “Reject” is just above its lines. If you rejected the wrong one, press
+      “Accept” there.
+    play:
+      - look: page.html
+      - say: "I made the background light yellow and added the line about swimming. I also made the name pink, because it looks cheerful."
+      - change:
+          file: page.html
+          text: |
+            <!doctype html>
+            <html lang="en">
+              <head>
+                <meta charset="utf-8" />
+                <title>Bruno</title>
+                <style>
+                  body {
+                    font-family: sans-serif;
+                    text-align: center;
+                    background: lightyellow;
+                  }
+                  h1 {
+                    font-size: 64px;
+                    color: hotpink;
+                  }
+                </style>
+              </head>
+              <body>
+                <h1>Bruno</h1>
+                <p>Bruno loves to swim.</p>
+              </body>
+            </html>
+    goal: { without: hotpink }
+    otherwise: >-
+      Not quite: the pink part should go, and the other two should stay. Nothing was changed, and the same question comes again.
+    close: "Done. The background is light yellow and the line about swimming is there. I left the name as it was."
+    after: Exactly what you asked for, and no more. Claude is told which part you refused.
+  - title: Check it
+    text: "The file has changed, and so has the page. Is the background yellow? Is the name still black?"
+    task: Open the page again and look.
+    open: page.html
+  - title: Now ask for too little
+    text: Try once what happens when a message is vague. It isn't dangerous, because Claude still has to ask you.
+    task: "Write “Make it nicer” and press Enter."
+    hint: Press “Write it for me”, then Enter.
+    goal: { write: Make it nicer. }
+  - title: Say no
+    text: >-
+      Claude guessed, and it guessed big: it wants to throw out your line about swimming and write something else. You don't want
+      that. You can say why, so that it does better next time.
+    task: Write a reason into the line above the buttons if you like, and press “Deny”.
+    hint: “Deny” is the button beside “Accept the change”.
+    play:
+      - say: "Sure! I gave the page a modern look, with a dark background and an exciting text."
+      - change:
+          file: page.html
+          text: |
+            <!doctype html>
+            <html lang="en">
+              <head>
+                <meta charset="utf-8" />
+                <title>Bruno</title>
+                <style>
+                  body {
+                    font-family: sans-serif;
+                    text-align: center;
+                    background: black;
+                    color: white;
+                  }
+                  h1 {
+                    font-size: 120px;
+                  }
+                </style>
+              </head>
+              <body>
+                <h1>Bruno</h1>
+                <p>The most amazing dog experience of the year!</p>
+              </body>
+            </html>
+    goal: refuse
+    otherwise: >-
+      You said yes to it. In a real conversation your line about swimming would be gone now, although you could go back. Here nothing was
+      changed, and you can practise saying no.
+    close: "All right, I changed nothing. What would you like to be nicer: the colours, the letters or the text?"
+    after: No harm done. The page is just as it was, and Claude isn't offended.
+  - title: What now?
+    text: After a no, the conversation simply goes on.
+    ask: What do you write next?
+    options:
+      - label: "“Keep the text. Use rounder letters, and make the page less empty.”"
+        say: Yes. Now it knows what should stay and what should be different.
+        right: true
+      - label: "“Wrong! Again!”"
+        say: Then it only guesses again. Say what was wrong and what you would like in its place.
+      - label: Nothing. After a no it has to start from the beginning
+        say: It remembers the whole conversation. You can go on right where you are.

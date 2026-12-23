@@ -7,6 +7,7 @@ const current: Current = {
     lesson: 'files',
     title: 'Files',
     terminal: true,
+    panel: false,
     step: 0,
     steps: [],
     words: [],

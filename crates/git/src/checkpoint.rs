@@ -138,6 +138,21 @@ impl Checkpoints {
         })
     }
 
+    /// For a folder that isn't a Git project, without looking for one around it.
+    ///
+    /// # Errors
+    /// If there is no such folder.
+    pub fn outside_git(dir: &Path, private: &Path) -> Result<Self> {
+        Ok(Self {
+            root: dir
+                .canonicalize()
+                .map_err(|e| CheckpointError::File(dir.display().to_string(), e))?,
+            store: private.to_owned(),
+            files: Some(BTreeSet::new()),
+            saved: BTreeMap::new(),
+        })
+    }
+
     /// Whether whole projects are saved, or only files that a tool names (outside Git).
     #[must_use]
     pub const fn whole_project(&self) -> bool {

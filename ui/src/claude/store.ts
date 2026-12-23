@@ -4,6 +4,7 @@ import {
   agentAnswer,
   agentCheck,
   agentPastRead,
+  agentPractice,
   agentClose,
   agentSend,
   agentSetMode,
@@ -18,6 +19,7 @@ import {
   type Answer,
   type Mode,
 } from '../ipc/agent';
+import { useLessons } from '../learn/lessons';
 import { flushSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
 import { useUi } from '../store/ui';
@@ -63,6 +65,12 @@ interface AgentStore {
   /** Looks at the focused pane's folder again. */
   look: () => Promise<void>;
   start: (trust: AgentTrust, resume?: AgentResume) => Promise<void>;
+  /** Starts the practice session of a lesson's run, in place of the last one. */
+  practise: (run: string, title: string) => Promise<void>;
+  /** Puts a text into the message box. */
+  draft: (text: string) => void;
+  /** The text `draft` was called with; the box takes it. */
+  drafted: string | null;
   /** Opens an earlier conversation to read, or the session that goes on with it. */
   readPast: (conversation: string, title: string) => Promise<void>;
   show: (id: number | null) => void;
@@ -118,6 +126,7 @@ export const useAgent = create<AgentStore>()((set, get) => {
     place: { at: 'looking' },
     starting: false,
     error: null,
+    drafted: null,
     look: async () => {
       const turn = ++looks;
       const finish = (place: Place): void => {
@@ -172,6 +181,28 @@ export const useAgent = create<AgentStore>()((set, get) => {
         set({ starting: false });
       }
     },
+    practise: async (run, title) => {
+      for (const old of get().sessions.filter((s) => s.practice !== null)) {
+        await get().close(old.id);
+      }
+      try {
+        await (listening ??= onAgentUpdate(receive));
+        early = [];
+        const id = await agentPractice(run);
+        const mine = early.filter((u) => u.session === id);
+        // Its own id also stands for a pane: commands are explained as in a Unix shell.
+        const start = { id, pane: id, folder: '', trusted: true, mode: 'ask' as const };
+        const fresh = newSession({ ...start, practice: { run, title } });
+        const session = mine.reduce((s, u) => apply(s, u.event), fresh);
+        const sessions = [...get().sessions, session];
+        set({ sessions, current: id, past: null, view: 'chat', error: null });
+      } finally {
+        early = null;
+      }
+    },
+    draft: (drafted) => {
+      set({ drafted, view: 'chat' });
+    },
     readPast: async (conversation, title) => {
       const { place, sessions } = get();
       const open = sessions.find((s) => s.conversation === conversation && !s.ended);
@@ -225,9 +256,11 @@ export const useAgent = create<AgentStore>()((set, get) => {
       if (await attempt(() => agentSetModel(id, model))) change(id, (s) => ({ ...s, model }));
     },
     close: async (id) => {
+      const practice = get().sessions.find((s) => s.id === id)?.practice ?? null;
       await attempt(() => agentClose(id));
       const sessions = get().sessions.filter((s) => s.id !== id);
       set({ sessions, current: sessions.at(-1)?.id ?? null, view: 'chat' });
+      if (practice !== null) useLessons.getState().ended(practice);
       useUi.getState().setAgentWaiting(sessions.some((s) => s.asks.length > 0));
     },
   };

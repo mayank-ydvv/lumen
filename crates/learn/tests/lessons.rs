@@ -2,6 +2,7 @@
 
 #![allow(clippy::unwrap_used)]
 
+use lumen_claude_bridge::Part;
 use lumen_learn::{
     Exercise, Lesson, Miss, Outcome, Practice, Shell, Step, Todo, check, lesson, lesson_of,
     lessons, prune, words,
@@ -124,7 +125,7 @@ fn the_solutions_solve_every_lesson() {
 #[test]
 fn lessons_are_complete_and_safe() {
     let all = lessons();
-    assert_eq!(all.len(), 8, "a lesson file is broken");
+    assert_eq!(all.len(), 12, "a lesson file is broken");
     let ids: HashSet<_> = all.iter().map(|l| &l.id).collect();
     assert_eq!(ids.len(), all.len());
     for lesson in all {
@@ -159,7 +160,14 @@ fn the_course_explains_every_word_before_it_uses_it() {
                 assert!(list.iter().any(|w| w.word == *word), "{word} isn't listed");
                 assert!(known.insert(word), "{word} is explained twice");
             }
-            let text = step.texts().join("\n");
+            // What is between backticks is a file's name or a command, not a word to explain.
+            let prose = |t: &str| t.split('`').step_by(2).collect::<Vec<_>>().join(" ");
+            let text = step
+                .texts()
+                .into_iter()
+                .map(prose)
+                .collect::<Vec<_>>()
+                .join("\n");
             for term in list.iter().filter(|w| !known.contains(&w.word)) {
                 let forms: Vec<_> = [&term.word].into_iter().chain(&term.also).collect();
                 for form in forms {
@@ -175,6 +183,49 @@ fn the_course_explains_every_word_before_it_uses_it() {
     }
     let never: Vec<_> = list.iter().filter(|w| !known.contains(&w.word)).collect();
     assert!(never.is_empty(), "never explained: {never:?}");
+}
+
+#[test]
+fn the_agent_only_acts_when_it_was_asked() {
+    use lumen_claude_bridge::rehearsal::Goal;
+    for lesson in lessons().iter().filter(|l| l.uses_panel()) {
+        for (i, step) in lesson.steps.iter().enumerate() {
+            let at = format!("{}: {}", lesson.id, step.title);
+            let next = lesson.steps.get(i + 1).and_then(Step::part);
+            let next_plays = next.is_some_and(Part::plays);
+            let Some(part) = step.part() else {
+                assert!(!next_plays, "{at}: nobody asked for what comes next");
+                continue;
+            };
+            let asked = matches!(part.goal, Goal::Write(_));
+            assert!(!asked || next_plays, "{at}: no answer follows");
+            assert!(asked || part.plays() || !next_plays, "{at}");
+            assert!(
+                part.goal != Goal::Stop || !next_plays,
+                "{at}: it was stopped"
+            );
+        }
+        for done in 0..=lesson.steps.len() {
+            let at = lesson.resume_at(done);
+            let plays = |i: usize| {
+                lesson
+                    .steps
+                    .get(i)
+                    .and_then(Step::part)
+                    .is_some_and(Part::plays)
+            };
+            assert!(at <= done && !plays(at), "{}: {done}", lesson.id);
+        }
+    }
+    let trouble = lesson("trouble").unwrap();
+    let undo = trouble
+        .steps
+        .iter()
+        .position(|s| s.title == "Go back")
+        .unwrap();
+    // The change comes with the answer to the second step.
+    assert_eq!(trouble.resume_at(undo), 1);
+    assert_eq!(trouble.resume_at(undo + 1), undo + 1);
 }
 
 #[test]

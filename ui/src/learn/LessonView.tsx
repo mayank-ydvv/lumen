@@ -1,6 +1,6 @@
 import { ArrowRight, Check, CornerDownLeft, ExternalLink, Lightbulb } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { LessonLink, LessonStep, LessonTodo } from '../ipc/lessons';
+import type { LessonLink, LessonStep, LessonTodo, LessonWord } from '../ipc/lessons';
 import { openUrl } from '../ipc/pty';
 import { useTabs } from '../store/tabs';
 import { Button, Problem } from '../workflows/ui';
@@ -105,6 +105,22 @@ function Step({ current, step }: { current: Current; step: LessonStep }) {
         </div>
       ) : step.todo.type === 'choose' ? (
         <Question ask={step.todo.ask} options={step.todo.options} current={current} />
+      ) : step.todo.type === 'panel' ? (
+        <InPanel todo={step.todo} current={current} />
+      ) : step.todo.type === 'open' ? (
+        <>
+          <Task text={step.todo.task} words={words} />
+          <div className="mt-3 flex">
+            <button
+              type="button"
+              data-next
+              onClick={() => void useLessons.getState().openPage()}
+              className={NEXT}
+            >
+              Open the page <ExternalLink size={13} aria-hidden />
+            </button>
+          </div>
+        </>
       ) : (
         <Exercise todo={step.todo} current={current} />
       )}
@@ -168,29 +184,84 @@ function Question(props: { ask: string; options: string[]; current: Current }) {
   );
 }
 
+function Task({ text, words }: { text: string; words: LessonWord[] }) {
+  return (
+    <p className="mt-3 border-l-2 border-accent pl-3 leading-relaxed font-medium">
+      <LessonText text={text} words={words} />
+    </p>
+  );
+}
+
+function HintText({ text, words }: { text: string; words: LessonWord[] }) {
+  return (
+    <p className="mt-3 leading-relaxed text-fg-muted">
+      <LessonText text={text} words={words} />
+    </p>
+  );
+}
+
+function HintButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button onClick={onClick}>
+      <Lightbulb size={13} aria-hidden /> Hint
+    </Button>
+  );
+}
+
+/** Something to do in the panel below. The core notices when it is done. */
+function InPanel(props: { todo: Extract<LessonTodo, { type: 'panel' }>; current: Current }) {
+  const { todo, current } = props;
+  const { words } = current.run;
+  const [hint, setHint] = useState(false);
+  const message = todo.write ?? null;
+  return (
+    <>
+      {current.miss !== null && (
+        <p role="status" className="mt-3 rounded-control bg-warn-soft px-3 py-2 leading-relaxed">
+          <LessonText text={current.miss} words={words} />
+        </p>
+      )}
+      <Task text={todo.task} words={words} />
+      {hint && <HintText text={todo.hint} words={words} />}
+      <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
+        {!hint && todo.hint !== '' && (
+          <HintButton
+            onClick={() => {
+              setHint(true);
+            }}
+          />
+        )}
+        {message !== null && (
+          <Button
+            onClick={() => {
+              void import('../claude/store').then(({ useAgent }) => {
+                useAgent.getState().draft(message);
+              });
+            }}
+          >
+            <CornerDownLeft size={13} aria-hidden /> Write it for me
+          </Button>
+        )}
+      </div>
+    </>
+  );
+}
+
 function Exercise(props: { todo: Extract<LessonTodo, { type: 'command' }>; current: Current }) {
   const { todo, current } = props;
   const [hint, setHint] = useState(false);
   const [refused, setRefused] = useState(false);
   return (
     <>
-      <p className="mt-3 border-l-2 border-accent pl-3 leading-relaxed font-medium">
-        <LessonText text={todo.task} words={current.run.words} />
-      </p>
-      {hint && (
-        <p className="mt-3 leading-relaxed text-fg-muted">
-          <LessonText text={todo.hint} words={current.run.words} />
-        </p>
-      )}
+      <Task text={todo.task} words={current.run.words} />
+      {hint && <HintText text={todo.hint} words={current.run.words} />}
       <div className="mt-3 flex flex-wrap gap-2">
         {!hint && (
-          <Button
+          <HintButton
             onClick={() => {
               setHint(true);
             }}
-          >
-            <Lightbulb size={13} aria-hidden /> Hint
-          </Button>
+          />
         )}
         <Button
           onClick={() => {

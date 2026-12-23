@@ -9,6 +9,7 @@ import {
   type AgentPoint,
 } from '../ipc/agent';
 import { Button, Problem } from '../workflows/ui';
+import { takeFocus } from './focus';
 import { TextButton } from './parts';
 import type { AgentSession } from './session';
 import { useAgent } from './store';
@@ -98,14 +99,25 @@ export function UndoView({ session }: { session: AgentSession }) {
       </button>
       <h3 className="mt-3 font-semibold">Undo points</h3>
       <p className="mt-1 leading-relaxed text-fg-muted">
-        Lumen saves your files before every change the agent makes. In a Git project, files that Git
-        ignores (such as <code className="font-mono">.env</code>) are not covered. Elsewhere, only
-        files the agent edits are covered, not what a command changes.
+        Lumen saves your files before every change the agent makes.
+        {session.practice === null && (
+          <>
+            {' '}
+            In a Git project, files that Git ignores (such as{' '}
+            <code className="font-mono">.env</code>) are not covered. Elsewhere, only files the
+            agent edits are covered, not what a command changes.
+          </>
+        )}
       </p>
       {session.undoOff !== null && <Problem>{session.undoOff}</Problem>}
       {problem !== null && <Problem>{problem}</Problem>}
       {done && (
-        <p role="status" className="mt-2 rounded-control bg-added px-3 py-2">
+        <p
+          ref={takeFocus}
+          tabIndex={-1}
+          role="status"
+          className="mt-2 rounded-control bg-added px-3 py-2 outline-none"
+        >
           Your files are back. The point at the top undoes that.
         </p>
       )}
@@ -129,7 +141,11 @@ export function UndoView({ session }: { session: AgentSession }) {
               </time>
             </div>
             {chosen === point.number ? (
-              <div className="mt-2 rounded-control border border-line-strong bg-raised p-3">
+              <div
+                ref={takeFocus}
+                tabIndex={-1}
+                className="mt-2 rounded-control border border-line-strong bg-raised p-3 outline-none"
+              >
                 {working ? null : files === null ? (
                   problem === null && <p className="text-fg-muted">Comparing…</p>
                 ) : files.length === 0 ? (

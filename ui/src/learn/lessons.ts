@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { errorMessage } from '../ipc';
 import {
   lessonNext,
+  lessonOpen,
   lessonsList,
   lessonStart,
   onLessonProgress,
@@ -10,6 +11,7 @@ import {
   type LessonRun,
 } from '../ipc/lessons';
 import { useTabs } from '../store/tabs';
+import { useUi } from '../store/ui';
 import { openSessions } from '../terminal/registry';
 
 const PREFIX = 'lesson:';
@@ -51,6 +53,10 @@ interface LessonsStore {
   start: (id: string, again?: boolean) => Promise<void>;
   /** On from a step that is read, or answered with the option `choice`. */
   next: (choice?: number) => Promise<void>;
+  /** Opens the page the step is about in the browser, and goes on. */
+  openPage: () => Promise<void>;
+  /** The practice session of a run is over. */
+  ended: (run: string) => void;
   /** Puts a command at the lesson's prompt; `false` if it can't go there. */
   type: (command: string) => boolean;
 }
@@ -74,8 +80,13 @@ export const useLessons = create<LessonsStore>()((set, get) => ({
   },
   leave: () => {
     const { current } = get();
+    if (current?.run.panel === true) {
+      useUi.getState().setAgentOpen(false);
+      set({ open: true });
+    }
     const over = current !== null && current.step >= current.run.steps.length;
     set({ listing: true, error: null, ...(over ? { current: null } : {}) });
+    if (over && current.run.panel) void endPractice();
     void get().load();
   },
   load: async () => {
@@ -97,7 +108,8 @@ export const useLessons = create<LessonsStore>()((set, get) => ({
   take: async (id) => {
     const { current, start } = get();
     if (current?.run.lesson === id && current.step < current.run.steps.length) {
-      set({ open: true, listing: false });
+      if (current.run.panel) await showPractice(current.run.run);
+      set({ open: !current.run.panel, listing: false });
     } else {
       set({ open: true });
       await start(id);
@@ -112,6 +124,14 @@ export const useLessons = create<LessonsStore>()((set, get) => ({
       set({ current: { run, step: run.step, miss: null }, listing: false, error: null });
       const tabs = useTabs.getState();
       if (run.terminal) tabs.add(`${PREFIX}${run.run}`);
+      if (run.panel) {
+        const { useAgent } = await import('../claude/store');
+        await useAgent.getState().practise(run.run, run.title);
+        useUi.getState().setAgentOpen(true);
+        set({ open: false });
+      } else if (old?.run.panel === true) {
+        await endPractice();
+      }
       // After opening the new one: closing the last tab would close the window.
       if (old) {
         panesOf(old.run.run).forEach((id) => {
@@ -141,6 +161,18 @@ export const useLessons = create<LessonsStore>()((set, get) => ({
       set({ error: errorMessage(err) });
     }
   },
+  openPage: async () => {
+    const run = get().current?.run.run;
+    if (run === undefined) return;
+    try {
+      set({ current: advance(get().current, await lessonOpen(run)), error: null });
+    } catch (err) {
+      set({ error: errorMessage(err) });
+    }
+  },
+  ended: (run) => {
+    if (get().current?.run.run === run) set({ current: null });
+  },
   type: (command) => {
     const run = get().current?.run.run;
     const pane = run === undefined ? undefined : panesOf(run)[0];
@@ -149,6 +181,20 @@ export const useLessons = create<LessonsStore>()((set, get) => ({
     return openSessions.get(pane)?.insertCommand(command) === true;
   },
 }));
+
+/** Loaded only for lessons that need it, like the panel itself. */
+async function endPractice(): Promise<void> {
+  const { useAgent } = await import('../claude/store');
+  const { sessions, close } = useAgent.getState();
+  for (const { id, practice } of sessions) if (practice !== null) await close(id);
+}
+
+async function showPractice(run: string): Promise<void> {
+  const { useAgent } = await import('../claude/store');
+  const { sessions, show } = useAgent.getState();
+  show(sessions.find((s) => s.practice === run)?.id ?? null);
+  useUi.getState().setAgentOpen(true);
+}
 
 const panesOf = (run: string): string[] =>
   Object.entries(useTabs.getState().panes)

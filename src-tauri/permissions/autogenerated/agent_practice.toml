@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-agent-practice"
+description = "Enables the agent_practice command without any pre-configured scope."
+commands.allow = ["agent_practice"]
+
+[[permission]]
+identifier = "deny-agent-practice"
+description = "Denies the agent_practice command without any pre-configured scope."
+commands.deny = ["agent_practice"]

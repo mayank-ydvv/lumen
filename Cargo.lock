@@ -3035,6 +3035,7 @@ name = "lumen-learn"
 version = "0.1.0"
 dependencies = [
  "criterion",
+ "lumen-claude-bridge",
  "lumen-complete",
  "regex",
  "rusqlite",

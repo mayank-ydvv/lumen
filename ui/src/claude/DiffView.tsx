@@ -117,10 +117,8 @@ function Column(props: {
                   {side === 'right' ? '' : 'You refused this part. It isn’t in the file.'}
                 </p>
               )}
-              <div className={refused ? 'opacity-45' : ''}>
-                {side !== 'right' && <Stretch lines={row.left} sign="-" />}
-                {side !== 'left' && <Stretch lines={row.right} sign="+" />}
-              </div>
+              {side !== 'right' && <Stretch lines={row.left} sign="-" refused={refused} />}
+              {side !== 'left' && <Stretch lines={row.right} sign="+" refused={refused} />}
             </div>
           );
         })}
@@ -168,9 +166,11 @@ function PartButtons({ part, choice }: { part: number; choice: Choice }) {
 const LINE = 18;
 
 /** Many lines as three blocks of text, not as three elements per line. */
-function Stretch({ lines, sign }: { lines: Lines; sign: ' ' | '+' | '-' }) {
+function Stretch(props: { lines: Lines; sign: ' ' | '+' | '-'; refused?: boolean }) {
+  const { lines, sign, refused = false } = props;
   if (lines.text.length === 0) return null;
-  const tone = sign === '+' ? 'bg-added' : sign === '-' ? 'bg-removed' : '';
+  // Crossed out instead of faded, so that it can still be read.
+  const tone = refused ? '' : sign === '+' ? 'bg-added' : sign === '-' ? 'bg-removed' : '';
   return (
     // The height is set because a text that ends with an empty line would lose it.
     <div className={`flex ${tone}`} style={{ height: lines.text.length * LINE }}>
@@ -180,7 +180,9 @@ function Stretch({ lines, sign }: { lines: Lines; sign: ' ' | '+' | '-' }) {
       <pre className="w-4 shrink-0 text-fg-muted select-none">
         {lines.text.map((_, i) => (i < lines.count ? sign : '')).join('\n')}
       </pre>
-      <pre className="pr-3 text-fg select-text">{lines.text.join('\n')}</pre>
+      <pre className={`pr-3 select-text ${refused ? 'text-fg-muted line-through' : 'text-fg'}`}>
+        {lines.text.join('\n')}
+      </pre>
     </div>
   );
 }

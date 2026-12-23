@@ -19,6 +19,7 @@ pub mod past;
 pub mod place;
 pub mod policy;
 pub mod process;
+pub mod rehearsal;
 pub mod review;
 pub mod trust;
 
@@ -28,6 +29,7 @@ pub use detect::{Detected, detect};
 pub use event::AgentEvent;
 pub use lumen_diff::{head, hidden};
 pub use process::{Agents, Host, SessionId};
+pub use rehearsal::{Pace, Part, Rehearsal, Stage};
 
 /// Why a session could not be started or used.
 #[derive(Debug, thiserror::Error)]

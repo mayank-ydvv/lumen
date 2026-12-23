@@ -28,6 +28,7 @@ steps:
       You ask. Claude suggests a change. You look at it and decide. Only then is it made, and you can go back
       afterwards. In Lumen this happens in the Agent panel, on the right.
     picture: turns
+    words: [Agent panel]
   - title: It can be wrong
     text: >-
       Claude sounds sure, even when it is mistaken. It can misunderstand you, forget something, or say that a thing works

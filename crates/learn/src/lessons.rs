@@ -2,6 +2,8 @@
 //! it was written, so any correct command counts. The lessons are built into the app.
 
 use crate::practice::inside;
+use lumen_claude_bridge::Part;
+use lumen_claude_bridge::rehearsal::{Beat, Goal};
 use regex::Regex;
 use serde::Deserialize;
 use std::fs;
@@ -110,6 +112,22 @@ pub enum Todo {
     },
     /// Running a command.
     Command(Box<Exercise>),
+    /// Doing something in the Agent panel, which has prepared answers.
+    Panel {
+        /// What to do.
+        task: String,
+        /// Shown when asked for; may be empty.
+        hint: String,
+        /// What the agent does, and what counts as done.
+        part: Box<Part>,
+    },
+    /// Opening a page from the practice folder in the browser.
+    Open {
+        /// What to look at.
+        task: String,
+        /// The page's file.
+        file: String,
+    },
 }
 
 /// An answer to choose.
@@ -154,11 +172,61 @@ struct StepFile {
     hint: Option<String>,
     solution: Option<String>,
     check: Option<Check>,
+    goal: Option<Goal>,
+    #[serde(default)]
+    play: Vec<Beat>,
+    #[serde(default)]
+    otherwise: String,
+    #[serde(default)]
+    close: String,
+    open: Option<String>,
     #[serde(default)]
     after: String,
 }
 
+impl StepFile {
+    /// Takes out a step for the Agent panel, or one that opens a page.
+    fn practice(&mut self) -> Result<Option<Todo>, String> {
+        let leftover =
+            !(self.play.is_empty() && self.otherwise.is_empty() && self.close.is_empty());
+        let play = std::mem::take(&mut self.play);
+        let part = |goal| Part {
+            play,
+            goal,
+            otherwise: std::mem::take(&mut self.otherwise),
+            close: std::mem::take(&mut self.close),
+        };
+        match (self.goal.take().map(part), self.open.take()) {
+            (Some(part), None) => {
+                part.check()
+                    .map_err(|e| format!("“{}”: {e}.", self.title))?;
+                Ok(Some(Todo::Panel {
+                    task: self.task.take().ok_or("a goal needs a `task`")?,
+                    hint: self.hint.take().unwrap_or_default(),
+                    part: Box::new(part),
+                }))
+            }
+            (None, Some(file)) if inside(Path::new("/"), &file).is_some() => Ok(Some(Todo::Open {
+                task: self.task.take().ok_or("`open` needs a `task`")?,
+                file,
+            })),
+            (None, None) if leftover => Err(format!("“{}” needs a `goal`.", self.title)),
+            (None, None) => Ok(None),
+            _ => Err(format!("“{}” mixes two kinds of steps.", self.title)),
+        }
+    }
+}
+
 impl Step {
+    /// What the agent does in it, if it takes place in the Agent panel.
+    #[must_use]
+    pub fn part(&self) -> Option<&Part> {
+        match &self.todo {
+            Todo::Panel { part, .. } => Some(part),
+            _ => None,
+        }
+    }
+
     /// Every text the learner gets to see.
     #[must_use]
     pub fn texts(&self) -> Vec<&str> {
@@ -170,6 +238,11 @@ impl Step {
                 all.extend(options.iter().flat_map(|o| [&*o.label, &*o.say]));
             }
             Todo::Command(e) => all.extend([&*e.task, &*e.hint, &*e.solution]),
+            Todo::Panel { task, hint, part } => {
+                all.extend([&**task, &**hint]);
+                all.extend(part.texts());
+            }
+            Todo::Open { task, .. } => all.push(task),
         }
         all.extend(self.link.iter().map(|l| &*l.label));
         all
@@ -179,11 +252,15 @@ impl Step {
 impl TryFrom<StepFile> for Step {
     type Error = String;
 
-    fn try_from(file: StepFile) -> Result<Self, String> {
+    fn try_from(mut file: StepFile) -> Result<Self, String> {
+        let practice = file.practice()?;
         let mut after = file.after;
         let command = (file.task, file.hint, file.solution, file.check);
         let todo = match (file.ask, file.options, command) {
-            (None, None, (None, None, None, None)) => Todo::Read,
+            (None, None, (None, None, None, None)) => practice.unwrap_or(Todo::Read),
+            _ if practice.is_some() => {
+                return Err(format!("“{}” mixes two kinds of steps.", file.title));
+            }
             (None, None, (Some(task), Some(hint), Some(solution), Some(check))) => {
                 Todo::Command(Box::new(Exercise {
                     task,
@@ -416,10 +493,14 @@ fn permissions(_: &fs::Metadata) -> Option<u32> {
     None
 }
 
-const SOURCES: [&str; 8] = [
+const SOURCES: [&str; 12] = [
     include_str!("../../../lessons/computer.yaml"),
     include_str!("../../../lessons/terminal.yaml"),
     include_str!("../../../lessons/claude.yaml"),
+    include_str!("../../../lessons/page.yaml"),
+    include_str!("../../../lessons/change.yaml"),
+    include_str!("../../../lessons/trouble.yaml"),
+    include_str!("../../../lessons/charge.yaml"),
     include_str!("../../../lessons/navigation.yaml"),
     include_str!("../../../lessons/files.yaml"),
     include_str!("../../../lessons/pipes.yaml"),
@@ -445,6 +526,30 @@ impl Lesson {
     pub fn uses_terminal(&self) -> bool {
         let command = |s: &Step| matches!(s.todo, Todo::Command(_));
         self.steps.iter().any(command)
+    }
+
+    /// Whether it takes place in the Agent panel.
+    #[must_use]
+    pub fn uses_panel(&self) -> bool {
+        self.steps.iter().any(|s| s.part().is_some())
+    }
+
+    /// The step to go on with after `done` steps, in a new session. That is where the agent's
+    /// turn began, because it can't begin in the middle of one; and before a change that is
+    /// undone later, because the new session has no undo points yet. O(steps²), a handful.
+    #[must_use]
+    pub fn resume_at(&self, done: usize) -> usize {
+        let plays = |i: &usize| self.steps[*i].part().is_some_and(Part::plays);
+        let mut at = done.min(self.steps.len());
+        for (later, step) in self.steps.iter().enumerate().skip(at) {
+            if step.part().is_some_and(|p| p.goal == Goal::Undo) {
+                at = at.min((0..later).rev().find(plays).unwrap_or(at));
+            }
+        }
+        while at > 0 && at < self.steps.len() && plays(&at) {
+            at -= 1;
+        }
+        at
     }
 
     /// Reads a lesson that didn't come with Lumen. Its practice files can't be hidden ones or

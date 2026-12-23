@@ -1,0 +1,97 @@
+id: page
+course: claude
+title: Your first page
+about: Ask for a web page, look at it, and say yes. The answers are prepared.
+minutes: 6
+steps:
+  - title: This is the Agent panel
+    text: >-
+      At the top, here, you see what to do. In the middle is the conversation with Claude. At the bottom you write. This is
+      the real panel, but in this lesson its answers are prepared, so nothing is sent and you can't break anything.
+  - title: Ask for something
+    text: >-
+      Say what you want, in your own words. It doesn't have to be perfect: Claude asks when it needs to know more. Because the
+      answers are prepared, you get a page here whatever you write.
+    task: Click into the box at the bottom, write that you want a web page, and press Enter.
+    hint: You can also press “Write it for me” and then Enter.
+    goal: { write: "Make me a web page about my dog Bruno, with his name in big letters." }
+    after: That is all there is to asking. Now Claude gets to work.
+  - title: Answer a question
+    text: >-
+      Claude can't look into your head. When something is open, it asks you, and it waits as long as you like.
+    task: Choose one of the answers, or write your own below them. Then press “Answer”.
+    hint: Click on one of the lines with a small circle, then on the button “Answer”.
+    play:
+      - say: Gladly! One thing I need to know first.
+      - question:
+          key: name
+          question: Which words should be at the top, in big letters?
+          header: Title
+          options:
+            - { label: Bruno, about: The name of a dog }
+            - { label: My garden, about: A page about plants and flowers }
+            - { label: Hello, about: "Simple, and always right" }
+    goal: answer
+    otherwise: >-
+      Not answering is fine too. Claude would then decide for itself. Here it asks once more, because your page needs a title.
+    after: Now it knows. A question from Claude is a good sign, because it is better than a guess.
+  - title: Look before you say yes
+    text: >-
+      Claude wants to create a file called `page.html`. You see all of its text. The green lines are new. You don't have to
+      understand them: web pages are written in a language called HTML, and that is Claude's job. But you can find
+      your title in it.
+    task: Find your title in the green lines. Then press “Create it”.
+    hint: Your title is between `<h1>` and `</h1>`, further down. You can scroll in the box with the green lines.
+    words: [HTML]
+    play:
+      - say: "Thank you. I'll write the page into one file, with **{name}** at the top."
+      - change:
+          file: page.html
+          text: |
+            <!doctype html>
+            <html lang="en">
+              <head>
+                <meta charset="utf-8" />
+                <title>{name}</title>
+                <style>
+                  body {
+                    font-family: sans-serif;
+                    text-align: center;
+                    background: white;
+                  }
+                  h1 {
+                    font-size: 64px;
+                  }
+                </style>
+              </head>
+              <body>
+                <h1>{name}</h1>
+                <p>This is my very first web page.</p>
+              </body>
+            </html>
+    goal: accept
+    otherwise: >-
+      You said no, and so nothing was created. That is always allowed. To go on with the lesson, say yes this time.
+    close: "Your page is in the file `page.html`. Open it in your browser to see how it looks."
+    after: The file is on your computer now. Until you said yes, it wasn't.
+  - title: Look at your page
+    text: >-
+      Claude says that the page is ready. Remember: look for yourself. The page opens in your browser, but it isn't on the
+      internet. Only you can see it.
+    task: Open the page, look at it, and then come back to this window.
+    open: page.html
+  - title: Is it what you asked for?
+    text: You have seen the page now. Checking it means comparing it with what you wanted.
+    ask: What is worth checking on a page that Claude made?
+    options:
+      - label: Whether every line of the HTML is right
+        say: You don't need to be able to read it. What counts for you is what the page looks like and does.
+      - label: Whether what I asked for is there, and nothing I didn't ask for
+        say: Yes. These two questions are enough, for a small page and also for bigger things.
+        right: true
+      - label: Nothing. It opened, so it is right
+        say: It opening is a good start. But your title could be missing or misspelled, and only you would notice.
+  - title: You made a web page
+    text: >-
+      You asked, answered a question, looked at the change, said yes and checked the result. Working with Claude Code is always
+      these few steps, again and again. In the next lesson you change the page, and you say no for the first time.

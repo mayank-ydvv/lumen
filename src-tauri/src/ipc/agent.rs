@@ -6,13 +6,15 @@
 
 use super::IpcError;
 use super::learn::blocking;
+use super::lessons::LessonState;
+use super::practice::{self, Practising};
 use super::settings::stored_settings;
 use lumen_claude_bridge::config;
 use lumen_claude_bridge::past::{self, Hit, Past, PastEntry};
 use lumen_claude_bridge::trust::{self, TrustItem};
 use lumen_claude_bridge::{
-    AgentEvent, Agents, Answer, BridgeError, Change, Claude, Detected, Host, Mode, Resume,
-    SessionId, Start, detect,
+    AgentEvent, Agents, Answer, BridgeError, Change, Claude, Detected, Host, Mode, Rehearsal,
+    Resume, SessionId, Start, detect,
 };
 use lumen_git::{CheckpointError, Checkpoints, FileChange};
 use lumen_pty::{PaneId, PtyManager, ShellEnv};
@@ -40,6 +42,7 @@ const UNDO_POINT: Duration = Duration::from_secs(5);
 pub struct AgentState {
     agents: Agents,
     open: Arc<Mutex<HashMap<SessionId, Arc<Open>>>>,
+    practice: Arc<Mutex<Option<Practising>>>,
     /// Counts searches; a new one ends the one before.
     searches: Arc<AtomicU32>,
 }
@@ -58,10 +61,50 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl AgentState {
-    /// Ends all sessions and waits for up to two seconds. For quitting.
+    /// Ends all real sessions and waits for up to two seconds. Practice goes on: it uses no AI
+    /// and has nothing to end when quitting.
     pub fn close_all(&self) {
         self.agents.close_all();
-        lock(&self.open).clear();
+        lock(&self.open).retain(|id, _| practice::is_practice(*id));
+    }
+
+    /// The practice session with this id; `None` if it is a real one.
+    fn rehearsal(&self, id: SessionId) -> Option<Result<Rehearsal, BridgeError>> {
+        practice::is_practice(id).then(|| {
+            let now = lock(&self.practice);
+            let same = now.as_ref().filter(|p| p.session == id);
+            same.map(|p| p.rehearsal.clone()).ok_or(BridgeError::Ended)
+        })
+    }
+
+    /// Puts a practice session in place of the last one and gives that one.
+    pub(super) fn practise(&self, new: Option<Practising>) -> Option<Practising> {
+        std::mem::replace(&mut *lock(&self.practice), new)
+    }
+
+    /// Makes what a practice session shows its events with.
+    pub(super) fn host(
+        &self,
+        app: &tauri::AppHandle,
+        session: SessionId,
+        points: Result<Checkpoints, String>,
+        conversation: &str,
+    ) -> AppHost {
+        let open = Arc::new(Open {
+            conversation: Mutex::new(conversation.to_owned()),
+            points: Mutex::new(points),
+        });
+        lock(&self.open).insert(session, Arc::clone(&open));
+        AppHost {
+            app: app.clone(),
+            session,
+            open,
+        }
+    }
+
+    /// Lets go of a session's undo points.
+    pub(super) fn forget(&self, session: SessionId) {
+        lock(&self.open).remove(&session);
     }
 
     fn open(&self, id: SessionId) -> Result<Arc<Open>, IpcError> {
@@ -81,13 +124,18 @@ pub struct AgentUpdate {
     pub event: AgentEvent,
 }
 
-struct AppHost {
+/// Shows a session's events and makes its undo points.
+pub(super) struct AppHost {
     app: tauri::AppHandle,
     session: SessionId,
     open: Arc<Open>,
 }
 
 impl AppHost {
+    pub(super) const fn app(&self) -> &tauri::AppHandle {
+        &self.app
+    }
+
     fn emit(&self, event: AgentEvent) {
         let update = AgentUpdate {
             session: self.session,
@@ -465,6 +513,9 @@ pub async fn agent_send(
     if text.len() > MAX_MESSAGE {
         return Err(bad("agent_send", "That message is too long."));
     }
+    if let Some(practice) = state.rehearsal(session) {
+        return Ok(practice?.send()?);
+    }
     let store = Arc::clone(&store);
     if !blocking(move || stored_settings(&store).ai).await? {
         return Err(bad("ai_off", "AI help is switched off."));
@@ -483,6 +534,9 @@ pub async fn agent_answer(
     ask: String,
     answer: Answer,
 ) -> Result<(), IpcError> {
+    if let Some(practice) = state.rehearsal(session) {
+        return Ok(practice?.answer(&ask, answer)?);
+    }
     Ok(state.agents.answer(session, &ask, &answer)?)
 }
 
@@ -492,6 +546,9 @@ pub async fn agent_answer(
 /// Fails if the session has ended.
 #[tauri::command]
 pub async fn agent_stop(state: State<'_, AgentState>, session: SessionId) -> Result<(), IpcError> {
+    if let Some(practice) = state.rehearsal(session) {
+        return Ok(practice?.stop()?);
+    }
     Ok(state.agents.stop(session)?)
 }
 
@@ -505,6 +562,12 @@ pub async fn agent_set_mode(
     session: SessionId,
     mode: Mode,
 ) -> Result<(), IpcError> {
+    if let Some(practice) = state.rehearsal(session) {
+        if mode == Mode::Plan {
+            practice?.plan_first()?;
+        }
+        return Ok(());
+    }
     Ok(state.agents.set_mode(session, mode)?)
 }
 
@@ -529,7 +592,19 @@ pub async fn agent_set_model(
 /// # Errors
 /// Never fails; the signature is what IPC needs.
 #[tauri::command]
-pub async fn agent_close(state: State<'_, AgentState>, session: SessionId) -> Result<(), IpcError> {
+pub async fn agent_close(
+    state: State<'_, AgentState>,
+    lessons: State<'_, LessonState>,
+    session: SessionId,
+) -> Result<(), IpcError> {
+    if let Some(practice) = state.rehearsal(session) {
+        if practice.is_ok()
+            && let Some(old) = state.practise(None)
+        {
+            practice::end(&state, &lessons, &old);
+        }
+        return Ok(());
+    }
     state.agents.close(session);
     lock(&state.open).remove(&session);
     Ok(())
@@ -740,10 +815,14 @@ pub async fn agent_restore(
     session: SessionId,
     point: u32,
 ) -> Result<u32, IpcError> {
-    with_points(&state, session, move |points, id| {
+    let made = with_points(&state, session, move |points, id| {
         points.restore(id, point, Instant::now() + FIRST_LOOK)
     })
-    .await
+    .await?;
+    if let Some(practice) = state.rehearsal(session) {
+        practice?.undone()?;
+    }
+    Ok(made)
 }
 
 #[cfg(test)]
