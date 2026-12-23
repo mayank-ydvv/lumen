@@ -70,3 +70,40 @@ test('skipping means Intermediate, and the palette brings it back for the keyboa
   await expect(tour(page)).toHaveCount(0);
   await expect(box(page)).toBeFocused();
 });
+
+test('who is new to this gets the first lesson at the end', async ({ page }) => {
+  await page.goto('/');
+  await tour(page)
+    .getByRole('radio', { name: /new to this/ })
+    .click();
+  for (let i = 0; i < 4; i++) await tour(page).getByRole('button', { name: 'Next' }).click();
+  const { violations } = await new AxeBuilder({ page })
+    .include('[aria-label="Welcome to Lumen"]')
+    .analyze();
+  expect(violations.map((v) => v.id)).toEqual([]);
+  await page.screenshot({ path: 'results/tour-lesson.png', animations: 'disabled' });
+  await tour(page).getByRole('button', { name: 'Start the first lesson' }).click();
+  await expect(tour(page)).toHaveCount(0);
+  await expect(page.getByRole('complementary', { name: 'Lessons' })).toContainText(
+    'Files, folders, programs',
+  );
+});
+
+test('the Agent panel leads to the lessons, at the first one that isn’t finished', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await tour(page).getByRole('button', { name: 'Skip the tour' }).click();
+  const agent = page.getByRole('complementary', { name: 'Agent panel' });
+  const lessons = page.getByRole('complementary', { name: 'Lessons' });
+  await page.getByRole('button', { name: 'Agent panel' }).click();
+  await agent.getByRole('button', { name: 'Start the first lesson' }).click();
+  await expect(agent).toHaveCount(0);
+  await lessons.getByRole('button', { name: 'Next' }).click();
+
+  // Begun, so it is the one to go on with.
+  await page.getByRole('button', { name: 'Agent panel' }).click();
+  await agent.getByRole('button', { name: 'Go on with “Files, folders, programs”' }).click();
+  await expect(agent).toHaveCount(0);
+  await expect(lessons).toBeVisible();
+});

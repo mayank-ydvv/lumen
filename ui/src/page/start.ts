@@ -35,3 +35,10 @@ export function nextLesson(
   // Who knows the basics isn't sent to the course for beginners.
   return begun ?? open.find((l) => beginner || l.course == null) ?? open[0];
 }
+
+/** The same within the course for beginners. O(n). */
+export const nextInCourse = (lessons: readonly LessonInfo[]): LessonInfo | undefined =>
+  nextLesson(
+    lessons.filter((l) => l.course != null),
+    true,
+  );

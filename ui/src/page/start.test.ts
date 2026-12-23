@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { folderName, gitText, nextLesson, usedText } from './start';
+import { folderName, gitText, nextInCourse, nextLesson, usedText } from './start';
 
 const changes = (files: number) => ({ files, ahead: 0, behind: 0 });
 
@@ -44,5 +44,10 @@ describe('start page', () => {
     expect(nextLesson([course, lesson('a', 0)], true)?.id).toBe('zero');
     expect(nextLesson([course, lesson('a', 0)], false)?.id).toBe('a');
     expect(nextLesson([course, lesson('a', 3)], false)?.id).toBe('zero');
+
+    const second = { ...lesson('one', 0), course: 'claude' };
+    expect(nextInCourse([course, second, lesson('a', 1)])?.id).toBe('zero');
+    expect(nextInCourse([{ ...course, done: 3 }, second])?.id).toBe('one');
+    expect(nextInCourse([{ ...course, done: 3 }, lesson('a', 0)])).toBeUndefined();
   });
 });

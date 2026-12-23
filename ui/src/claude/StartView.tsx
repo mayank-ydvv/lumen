@@ -1,10 +1,12 @@
 import { FolderOpen, LoaderCircle, RefreshCw, ShieldAlert } from 'lucide-react';
 import { useEffect } from 'react';
 import { openUrl } from '../ipc/pty';
+import { CourseInvite } from '../learn/CourseInvite';
 import { inPanel, useLessons } from '../learn/lessons';
 import type { AgentCheck, AgentResume, TrustItem } from '../ipc/agent';
 import { flushSettings, useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
+import { useUi } from '../store/ui';
 import { Button, Problem } from '../workflows/ui';
 import { IconButton, TextButton } from './parts';
 import { useFiles } from './files';
@@ -15,12 +17,22 @@ const INSTALL = 'https://code.claude.com/docs/en/setup';
 
 /** Before a session: what will run, where, and what has to be decided first. */
 export function StartView({ ai }: { ai: boolean }) {
+  const guided = useLessons((s) => inPanel(s.current));
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
       <p className="leading-relaxed">
         This panel runs Claude Code, the program installed on this computer. You see every change
         before it is made, and you can go back afterwards.
       </p>
+      {!guided && (
+        <CourseInvite
+          text="Practise it first, in short lessons that start from zero. In practice nothing is sent, and it costs nothing."
+          onTake={() => {
+            // The lessons need the room; those in this panel open it again.
+            useUi.getState().setAgentOpen(false);
+          }}
+        />
+      )}
       {ai ? <Where /> : <TurnOn />}
     </div>
   );

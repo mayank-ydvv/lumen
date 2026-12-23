@@ -11,6 +11,7 @@ import { focusedSession } from '../terminal/focused';
 import { allThemes } from '../themes';
 import { WINDOW_KIND } from '../windowKind';
 import { Button } from '../workflows/ui';
+import { CourseInvite } from './CourseInvite';
 
 const SKILLS: readonly { value: Skill; label: string; hint: string }[] = [
   { value: 'beginner', label: 'I’m new to this', hint: 'Hints while you type' },
@@ -279,6 +280,7 @@ function AiStep() {
 }
 
 function TipsStep() {
+  const beginner = useSettings((s) => s.settings.skill === 'beginner');
   const keymap = useSettings((s) => s.keymap);
   const keys = (id: ActionId) => {
     const chord = [...keymap].find(([, action]) => action === id)?.[0];
@@ -293,15 +295,23 @@ function TipsStep() {
     { keys: keys('openSettings'), text: 'opens the settings' },
   ];
   return (
-    <ul className="flex flex-col gap-2">
-      {tips.map((tip) => (
-        <li key={tip.text} className="flex items-baseline gap-3">
-          <kbd className="w-24 shrink-0 rounded-control border border-line bg-chrome px-1.5 py-0.5 text-center font-mono text-[12px] text-fg">
-            {tip.keys}
-          </kbd>
-          <span className="text-fg-muted">{tip.text}</span>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="flex flex-col gap-2">
+        {tips.map((tip) => (
+          <li key={tip.text} className="flex items-baseline gap-3">
+            <kbd className="w-24 shrink-0 rounded-control border border-line bg-chrome px-1.5 py-0.5 text-center font-mono text-[12px] text-fg">
+              {tip.keys}
+            </kbd>
+            <span className="text-fg-muted">{tip.text}</span>
+          </li>
+        ))}
+      </ul>
+      {beginner && (
+        <CourseInvite
+          text="Short lessons that start from zero. At the end you have a web page you made with Claude Code."
+          onTake={closeTour}
+        />
+      )}
+    </>
   );
 }
