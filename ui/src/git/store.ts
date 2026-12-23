@@ -86,6 +86,8 @@ export const useGit = create<GitStore>()((set, get) => ({
       ...(moved ? { message: '', amend: false, said: null, error: null } : {}),
       ...(moved || gone ? { view: { page: 'files' } } : {}),
     });
+    // What Git said about the last commit is old news once a merge or a rebase has begun.
+    if (place.at === 'ready' && place.overview.operation !== null) set({ said: null });
     if (place.at === 'ready' && place.overview.message !== null && get().message === '') {
       set({ message: place.overview.message });
     }

@@ -143,7 +143,8 @@ function Unfinished({ overview }: { overview: GitOverview }) {
           {conflicts.length > 0 ? `Resolve the conflicts below, ${next}.` : `Now ${next.slice(5)}.`}
         </span>
       </p>
-      <div className="mt-2 flex flex-wrap gap-2">
+      {/* The usual border can't be seen on this colour. */}
+      <div className="mt-2 flex flex-wrap gap-2 [&>button]:border-fg-faint">
         {proceed !== null && (
           <Button
             primary

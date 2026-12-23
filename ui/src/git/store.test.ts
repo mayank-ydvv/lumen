@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import type { GitOverview } from '../ipc/git';
+import { describe, expect, it, vi } from 'vitest';
+import { gitOverview, type GitOverview } from '../ipc/git';
 import { stillThere, useGit } from './store';
+
+vi.mock('../ipc/git', () => ({ gitOverview: vi.fn(), gitAct: vi.fn() }));
+vi.mock('../terminal/focused', () => ({
+  focusedSession: () => ({ ptyPane: 1, isRemote: false }),
+}));
 
 const overview: GitOverview = {
   root: '/p',
@@ -38,5 +43,17 @@ describe('the Git panel’s state', () => {
     setAmend(true);
     setAmend(false);
     expect(useGit.getState().message).toBe('mine');
+  });
+
+  it('drops the last commit’s result when a merge begins', async () => {
+    const said = '[main 1a2b3c4] Mine';
+    useGit.setState({ place: { at: 'ready', pane: 1, overview }, message: '', said });
+    vi.mocked(gitOverview).mockResolvedValueOnce(overview);
+    await useGit.getState().look();
+    expect(useGit.getState().said).toBe(said);
+    const merging: GitOverview = { ...overview, operation: 'merge', message: 'Merge x' };
+    vi.mocked(gitOverview).mockResolvedValueOnce(merging);
+    await useGit.getState().look();
+    expect(useGit.getState()).toMatchObject({ said: null, message: 'Merge x' });
   });
 });
