@@ -230,18 +230,18 @@ throwaway Git project, and keep Lumen's window at least partly visible: macOS do
 ## Phase 5B: Project panel
 
 `pnpm e2e git.spec.ts tools.spec.ts` walks this in a browser with a mock core ("mock ✅"). `cargo test -p lumen-git` does the
-Git steps with the real `git` in temporary projects ("real `git` ✅"). **Nothing here was clicked through in the real app yet:**
-the Mac's screen was locked. Use a throwaway project, and in Docker a container made for the test.
+Git steps with the real `git` in temporary projects ("real `git` ✅"). "App ✅" was clicked through in
+the real app on macOS 27 (2026-12-23). Use a throwaway project, and in Docker a container made for the test.
 
 | # | Step | Expected | macOS | Linux | Windows |
 |---|---|---|---|---|---|
-| 1 | Folder button at the top right, in a project with changes | Staged and other changes; the branch; push and pull only when they make sense | mock ✅, real `git` ✅ | | |
-| 2 | Open a file with changes in two places, stage one | `git diff --cached` has only that part; the file itself is unchanged | mock ✅, real `git` ✅ | | |
-| 3 | Commit in a project whose `pre-commit` hook fails, then passes | The hook's message is shown and the text stays; then the commit is made | mock ✅, real `git` ✅ | | |
-| 4 | Switch to a branch that would overwrite a change | Git's reason is shown, nothing is lost | mock ✅, real `git` ✅ | | |
-| 5 | `git merge` with a conflict; choose for every part; commit | The file has exactly the chosen lines; the merge is finished | mock ✅, real `git` ✅ | | |
+| 1 | Folder button at the top right, in a project with changes | Staged and other changes; the branch; push and pull only when they make sense | app ✅, mock ✅, real `git` ✅ | | |
+| 2 | Open a file with changes in two places, stage one | `git diff --cached` has only that part; the file itself is unchanged | app ✅, mock ✅, real `git` ✅ | | |
+| 3 | Commit in a project whose `pre-commit` hook fails, then passes | The hook's message is shown and the text stays; then the commit is made | app ✅, mock ✅, real `git` ✅ | | |
+| 4 | Switch to a branch that would overwrite a change | Git's reason is shown, nothing is lost | app ✅, mock ✅, real `git` ✅ | | |
+| 5 | `git merge` with a conflict; choose for every part; commit | The file has exactly the chosen lines; the merge is finished | app ✅, mock ✅, real `git` ✅ | | |
 | 6 | Push and Pull | The command runs in the terminal, and Git asks for a password there | mock ✅ | | |
-| 7 | Scripts tab in a Node project, from a subfolder | The right package manager; a click runs the command in the terminal | mock ✅, commands: tests | | |
-| 8 | `docker run -d --name lumen-check alpine sh -c 'while :; do date; sleep 2; done'`, then the Docker tab: log, stop, start, restart, shell | Each does what it says; other containers are untouched | mock ✅ | | |
+| 7 | Scripts tab in a Node project, from a subfolder | The right package manager; a click runs the command in the terminal | app ✅ (npm, from the project folder), mock ✅, commands: tests | | |
+| 8 | `docker run -d --name lumen-check alpine sh -c 'while :; do date; sleep 2; done'`, then the Docker tab: log, stop, start, restart, shell | Each does what it says; other containers are untouched | app ✅, mock ✅ | | |
 | 9 | The core alone on that container: `LUMEN_TEST_CONTAINER=$(docker inspect -f '{{.Id}}' lumen-check) cargo test -p lumen --lib docker -- --ignored` | Passes | ✅ | | |
 | 10 | Quit Docker, "Look again" | "Docker isn’t running", with what to do | mock ✅, message: tests | | |

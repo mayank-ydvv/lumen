@@ -148,3 +148,13 @@ those messages may be relied on. **To do before Phase 6 publishes anything.**
   safe. Do you want it?
 - **`DOCKER_HOST` set only in your `.zshrc` isn't seen by the Docker tab,** as with `CLAUDE_CONFIG_DIR` in 18. The tab would
   then show another Docker than the terminal does. `docker context use …` works in both.
+
+## 20. macOS 27's Siri badge covers text in the terminal
+macOS draws a small round badge ("Siri Waveform Orb") at the text cursor. Seen in Lumen in a container's shell: it covered
+the `#` prompt. It wasn't there at Lumen's own input box when I looked, but I didn't test that on purpose.
+- **Likely fix:** tell macOS that Lumen's web view doesn't use Writing Tools (`writingToolsBehavior = none`, macOS 15+).
+  Apple's headers say the system then ignores the view. Not tried yet, so not shown to remove the badge.
+- **What it costs:** `objc2` and `objc2-web-kit` as direct dependencies on macOS (MIT, active, already in the app through Tauri,
+  so next to no size), one `unsafe` call (the workspace forbids `unsafe`, so an exception for one small file), and the main
+  window created in Rust instead of in `tauri.conf.json`.
+- **My recommendation:** do it. Without it, macOS 27 users can't read the start of the line they type on.
