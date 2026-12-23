@@ -95,22 +95,32 @@ test('a long question leaves room for everything else', async ({ page }) => {
       (e) => (e.parentElement?.scrollHeight ?? 0) - (e.parentElement?.clientHeight ?? 0),
     ),
   ).toBe(0);
-  // The chat stays at its end while it has less room, until one scrolls up.
+  for (const name of ['Accept the change', 'Deny']) {
+    await expect(question(page).getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('the chat stays at its end until one scrolls up', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 600 });
+  await begin(page);
+  await say(page, 'Fix the failing test');
+  await question(page).getByRole('button', { name: 'Accept the change' }).click();
+  await expect(panel(page)).toContainText('at API prices');
   const chat = page.getByRole('log', { name: 'Conversation' });
   const below = () => chat.evaluate((e) => e.scrollHeight - e.scrollTop - e.clientHeight);
   const toEnd = panel(page).getByRole('button', { name: 'Go to the end' });
-  await page.setViewportSize({ width: 1100, height: 620 });
+  await expect.poll(below).toBeLessThan(2);
+  // A longer message takes room from the chat.
+  await message(page).fill('one\ntwo\nthree\nfour\nfive\nsix');
   await expect.poll(below).toBeLessThan(2);
   await expect(toEnd).toHaveCount(0);
   await chat.hover();
   await page.mouse.wheel(0, -200);
   await expect(toEnd).toBeVisible();
+  await message(page).fill('');
+  expect(await below()).toBeGreaterThan(24);
   await toEnd.click();
   await expect.poll(below).toBeLessThan(2);
-  await page.setViewportSize({ width: 1100, height: 700 });
-  for (const name of ['Accept the change', 'Deny']) {
-    await expect(question(page).getByRole('button', { name })).toBeInViewport({ ratio: 1 });
-  }
 });
 
 test('undo lists the files first, then goes back', async ({ page }) => {
