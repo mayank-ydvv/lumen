@@ -1,6 +1,9 @@
 import { RotateCw, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ContextBar } from '../chrome/ContextBar';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { applyTheme } from '../design/applyTheme';
+import { NARROW, WIDE } from '../page/headings';
+import { ContextBar, PageContext } from '../chrome/ContextBar';
 import { ErrorCard } from '../blocks/ErrorCard';
 import { BlockChrome } from '../blocks/BlockChrome';
 import type { BlockView } from '../blocks/blockView';
@@ -24,6 +27,9 @@ function currentLook(profile: string | undefined) {
   return paneLook(profile, { theme, settings }, useProfiles.getState().profiles);
 }
 
+/** A pane narrower than this gets a slimmer number column. */
+const NARROW_PANE = 640;
+
 function isFocused(paneId: string): boolean {
   const { tabs, activeId } = useTabs.getState();
   return tabs.find((t) => t.id === activeId)?.focusedPaneId === paneId;
@@ -36,6 +42,10 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
   const [blocks, setBlocks] = useState<BlockView>();
   const [ptyPane, setPtyPane] = useState<number>();
   const [noHooks, setNoHooks] = useState(false);
+  const [hooked, setHooked] = useState(true);
+  const [footer, setFooter] = useState<HTMLElement | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
   const base = useSettings((s) => s.theme);
   const baseSettings = useSettings((s) => s.settings);
   const profiles = useProfiles((s) => s.profiles);
@@ -45,6 +55,34 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
     () => paneLook(profile, { theme: base, settings: baseSettings }, profiles),
     [profile, base, baseSettings, profiles],
   );
+  // The page needs to know where prompts and commands are; other panes stay plain terminals.
+  const paged =
+    settings.look === 'notebook' && settings.shellIntegration && !remote && hooked && !noHooks;
+  const page = paged ? (width < NARROW_PANE ? NARROW : WIDE) : null;
+
+  const pageNow = useRef(page);
+  useLayoutEffect(() => {
+    pageNow.current = page;
+  }, [page]);
+
+  // Before the terminal opens, so that the shell starts at the right size.
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const measure = () => {
+      if (el.clientWidth > 0) setWidth(el.clientWidth); // 0 in a hidden tab
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  useLayoutEffect(() => {
+    // Headings and notes in a pane with a theme of its own follow that theme.
+    if (root.current) applyTheme(theme, root.current);
+  }, [theme]);
 
   useEffect(() => {
     const el = container.current;
@@ -110,6 +148,7 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
       { profile: launchProfile ?? null, cwd: restore?.cwd ?? null },
       restore?.scrollback,
       !waitForUser,
+      pageNow.current,
     ).then((s) => {
       if (cancelled) {
         s.dispose();
@@ -119,6 +158,8 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
       session.current = s;
       setBlocks(s.blocks);
       setPtyPane(s.ptyPane);
+      setHooked(s.hooked);
+      setFooter(s.footer);
       openSessions.set(paneId, s);
       const latest = currentLook(launchProfile); // settings may have changed while it opened
       s.setLook(latest.theme, latest.settings);
@@ -139,6 +180,14 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
     session.current?.setLook(theme, settings);
   }, [theme, settings]);
 
+  const searching = useUi((s) => s.findPane === paneId);
+  useEffect(() => {
+    blocks?.setSearching(searching);
+  }, [blocks, searching]);
+  useEffect(() => {
+    if (blocks) session.current?.setPage(page);
+  }, [blocks, page]);
+
   const raw = profiles.find((p) => p.id === (profile ?? baseSettings.defaultProfile))?.rawInput;
   const inputBox = baseSettings.inputBox && raw !== true;
   const broadcast = useTabs((s) => s.tabs.some((t) => t.broadcast && contains(t.root, paneId)));
@@ -155,11 +204,11 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
 
   // Padding lives on the container: FitAddon sizes the grid to its content box.
   return (
-    <div className="flex h-full w-full flex-col">
+    <div ref={root} className="flex h-full w-full flex-col">
       <div className="relative min-h-0 w-full flex-1">
         <div
           ref={container}
-          className="relative box-border h-full w-full overflow-hidden pt-2 pr-1 pb-1 pl-3"
+          className={`relative box-border h-full w-full overflow-hidden ${page ? '' : 'pt-2 pr-1 pb-1 pl-3'}`}
           data-testid="terminal"
         />
         {blocks && (
@@ -193,7 +242,14 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
           }}
         />
       </div>
-      {baseSettings.contextBar && <ContextBar paneId={paneId} view={blocks} />}
+      {baseSettings.contextBar && !(page && inputBox) && (
+        <ContextBar paneId={paneId} view={blocks} />
+      )}
+      {baseSettings.contextBar &&
+        page &&
+        blocks &&
+        footer &&
+        createPortal(<PageContext paneId={paneId} view={blocks} />, footer)}
     </div>
   );
 }

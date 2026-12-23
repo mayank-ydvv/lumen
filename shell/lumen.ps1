@@ -5,7 +5,9 @@
 if ($Global:__LumenLoaded -or -not $env:LUMEN_SI_NONCE) { return }
 $Global:__LumenLoaded = $true
 $Global:__LumenNonce = $env:LUMEN_SI_NONCE
-Remove-Item Env:LUMEN_SI_NONCE -ErrorAction SilentlyContinue
+# Empty lines for the heading Lumen draws.
+$Global:__LumenGap = if ($env:LUMEN_SI_GAP) { "`n`n" } else { '' }
+Remove-Item Env:LUMEN_SI_NONCE, Env:LUMEN_SI_GAP -ErrorAction SilentlyContinue
 $Global:__LumenRan = $false
 $Global:__LumenVenv = ''
 $Global:__LumenPath = ''
@@ -58,7 +60,7 @@ function Global:prompt {
     }
     $inner = if ($Global:__LumenOrigPrompt) { & $Global:__LumenOrigPrompt } else { 'PS> ' }
     $global:LASTEXITCODE = $code
-    $out + (__LumenOsc "133;A;n=$n") + ($inner -join '') + (__LumenOsc "133;B;n=$n")
+    $out + (__LumenOsc "133;A;n=$n") + $Global:__LumenGap + ($inner -join '') + (__LumenOsc "133;B;n=$n")
 }
 
 if (-not (Test-Path Function:\PSConsoleHostReadLine)) {

@@ -1,9 +1,18 @@
-import { ArrowDown, ArrowUp, Folder, GitBranch, GitCommitHorizontal, Server } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Folder,
+  GitBranch,
+  GitCommitHorizontal,
+  Server,
+  Sparkles,
+} from 'lucide-react';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import type { BlockView } from '../blocks/blockView';
+import type { BlockView, PaneStatus } from '../blocks/blockView';
 import { shortFolder } from '../history/rows';
 import { paneContext, type PaneContext } from '../ipc/context';
 import { sshHostId } from '../ssh/hosts';
+import { askForCommand } from '../learn/ask';
 import { useCursorPart } from '../learn/explain';
 import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
@@ -35,28 +44,74 @@ export function ContextBar({ paneId, view }: { paneId: string; view: BlockView |
   );
 }
 
+/** The same facts below the input line of the notebook page. */
+export function PageContext({ paneId, view }: { paneId: string; view: BlockView }) {
+  const status = useSyncExternalStore(view.subscribe, view.status);
+  const context = useContext(paneId, status.cwd, status.prompts, false);
+  const ai = useSettings((s) => s.settings.ai);
+  return (
+    <div
+      role="group"
+      aria-label="Pane context"
+      className="flex items-center gap-4 overflow-hidden whitespace-nowrap text-fg-muted select-none"
+    >
+      <Folders status={status} />
+      {context.git && <Git git={context.git} words />}
+      <Versions venv={status.venv} node={context.node} />
+      {ai && (
+        <button
+          type="button"
+          onMouseDown={(e) => {
+            e.preventDefault();
+          }}
+          onClick={() => {
+            const pane = openSessions.get(paneId)?.ptyPane;
+            if (pane !== undefined) askForCommand(pane);
+          }}
+          className="ml-auto flex shrink-0 items-center gap-1.5 rounded-[4px] outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <Sparkles size={12} aria-hidden className="text-accent" /> Say what you want to do
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Folders({ status }: { status: PaneStatus }) {
+  if (status.cwd === null) return null;
+  return (
+    <Part icon={<Folder size={12} />} title={status.cwd} shrink>
+      {shortFolder(status.cwd)}
+    </Part>
+  );
+}
+
+function Versions({ venv, node }: { venv: string | null; node: string | null }) {
+  return (
+    <>
+      {venv !== null && (
+        <Part title={`Python environment: ${venv}`}>
+          <span className="text-fg-faint">py</span> {lastPart(venv)}
+        </Part>
+      )}
+      {node !== null && (
+        <Part title={`Node.js ${node}`}>
+          <span className="text-fg-faint">node</span> {node}
+        </Part>
+      )}
+    </>
+  );
+}
+
 function Status({ paneId, view, remote }: { paneId: string; view: BlockView; remote: boolean }) {
   const status = useSyncExternalStore(view.subscribe, view.status);
   const context = useContext(paneId, status.cwd, status.prompts, remote);
   const failed = status.exit !== null && status.exit !== 0;
   return (
     <>
-      {!remote && status.cwd !== null && (
-        <Part icon={<Folder size={11} />} title={status.cwd} shrink>
-          {shortFolder(status.cwd)}
-        </Part>
-      )}
+      {!remote && <Folders status={status} />}
       {context.git && <Git git={context.git} />}
-      {!remote && status.venv !== null && (
-        <Part title={`Python environment: ${status.venv}`}>
-          <span className="text-fg-faint">py</span> {lastPart(status.venv)}
-        </Part>
-      )}
-      {context.node !== null && (
-        <Part title={`Node.js ${context.node}`}>
-          <span className="text-fg-faint">node</span> {context.node}
-        </Part>
-      )}
+      <Versions venv={remote ? null : status.venv} node={context.node} />
       <span className="ml-auto" />
       {!remote && !status.running && <Hint paneId={paneId} />}
       {status.running ? (
@@ -94,7 +149,7 @@ function Hint({ paneId }: { paneId: string }) {
   );
 }
 
-function Git({ git }: { git: NonNullable<PaneContext['git']> }) {
+function Git({ git, words }: { git: NonNullable<PaneContext['git']>; words?: true }) {
   const { changes } = git;
   const title = [
     git.detached ? `At commit ${git.name}, on no branch` : `On branch ${git.name}`,
@@ -121,7 +176,9 @@ function Git({ git }: { git: NonNullable<PaneContext['git']> }) {
       </span>
       <span className="truncate">{git.name}</span>
       {changes !== null && changes.files > 0 && (
-        <span className="text-warn tabular-nums">±{changes.files}</span>
+        <span className={words ? 'tabular-nums' : 'text-warn tabular-nums'}>
+          {words ? changesText(changes.files) : `±${String(changes.files)}`}
+        </span>
       )}
       {changes !== null && changes.ahead > 0 && (
         <span className="flex items-center tabular-nums">
@@ -154,6 +211,8 @@ function Part(props: { icon?: ReactNode; title: string; shrink?: boolean; childr
     </span>
   );
 }
+
+const changesText = (n: number) => (n === 1 ? '1 change' : `${String(n)} changes`);
 
 const lastPart = (path: string) =>
   path

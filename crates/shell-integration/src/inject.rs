@@ -36,6 +36,9 @@ const FILES: [(&str, &str); 5] = [
 /// Environment variable that carries the pane's nonce to the hooks (which unset it).
 pub const NONCE_VAR: &str = "LUMEN_SI_NONCE";
 
+/// Set when prompts get two empty lines above them, where Lumen draws a heading.
+pub const GAP_VAR: &str = "LUMEN_SI_GAP";
+
 /// A shell Lumen has hooks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShellKind {
@@ -135,15 +138,20 @@ pub fn new_nonce() -> String {
 
 /// How to start `kind` with hooks from the install folder `scripts`, given its usual
 /// arguments. `getenv` reads the environment the shell would inherit (with the profile's
-/// variables applied). `None` means: start it as it is, without hooks.
+/// variables applied); with `gap`, prompts leave room for a heading. `None` means: start it
+/// as it is, without hooks.
 pub fn inject(
     kind: ShellKind,
     scripts: &Path,
     args: &[OsString],
+    gap: bool,
     getenv: impl Fn(&str) -> Option<String>,
 ) -> Option<Injection> {
     let nonce = new_nonce();
     let mut env = vec![(NONCE_VAR.to_owned(), nonce.clone())];
+    if gap {
+        env.push((GAP_VAR.to_owned(), "1".to_owned()));
+    }
     let dir = |rel: &str| scripts.join(rel).to_str().map(str::to_owned);
     let args = match kind {
         ShellKind::Zsh => {
@@ -256,7 +264,7 @@ mod tests {
     #[test]
     fn zsh_keeps_its_args_and_remembers_the_users_zdotdir() {
         let dir = Path::new("/data/si");
-        let inj = inject(ShellKind::Zsh, dir, &os(&["-l"]), |k| {
+        let inj = inject(ShellKind::Zsh, dir, &os(&["-l"]), false, |k| {
             (k == "ZDOTDIR").then(|| "/u/.config/zsh".into())
         })
         .unwrap();
@@ -264,14 +272,14 @@ mod tests {
         assert_eq!(get(&inj, "ZDOTDIR"), dir.join("zsh").to_str());
         assert_eq!(get(&inj, "LUMEN_ORIG_ZDOTDIR"), Some("/u/.config/zsh"));
         assert_eq!(get(&inj, NONCE_VAR), Some(inj.nonce.as_str()));
-        let unset = inject(ShellKind::Zsh, dir, &[], |_| None).unwrap();
+        let unset = inject(ShellKind::Zsh, dir, &[], false, |_| None).unwrap();
         assert_eq!(get(&unset, "LUMEN_ORIG_ZDOTDIR"), None);
     }
 
     #[test]
     fn bash_login_is_done_by_the_wrapper_and_scripts_get_no_hooks() {
         let dir = Path::new("/data/si");
-        let inj = inject(ShellKind::Bash, dir, &os(&["-l"]), |_| None).unwrap();
+        let inj = inject(ShellKind::Bash, dir, &os(&["-l"]), false, |_| None).unwrap();
         assert_eq!(
             inj.args,
             vec![
@@ -280,14 +288,14 @@ mod tests {
             ]
         );
         assert_eq!(get(&inj, "LUMEN_BASH_LOGIN"), Some("1"));
-        let plain = inject(ShellKind::Bash, dir, &[], |_| None).unwrap();
+        let plain = inject(ShellKind::Bash, dir, &[], false, |_| None).unwrap();
         assert_eq!(get(&plain, "LUMEN_BASH_LOGIN"), None);
         assert_eq!(
-            inject(ShellKind::Bash, dir, &os(&["-c", "make"]), |_| None),
+            inject(ShellKind::Bash, dir, &os(&["-c", "make"]), false, |_| None),
             None
         );
         assert_eq!(
-            inject(ShellKind::Bash, dir, &os(&["script.sh"]), |_| None),
+            inject(ShellKind::Bash, dir, &os(&["script.sh"]), false, |_| None),
             None
         );
     }
@@ -296,13 +304,16 @@ mod tests {
     #[test]
     fn fish_finds_the_hooks_through_xdg_data_dirs_and_gets_them_back() {
         let dir = Path::new("/data/si");
-        let unset = inject(ShellKind::Fish, dir, &[], |_| None).unwrap();
+        let unset = inject(ShellKind::Fish, dir, &[], false, |_| None).unwrap();
         assert_eq!(
             get(&unset, "XDG_DATA_DIRS"),
             Some("/data/si/fish:/usr/local/share:/usr/share")
         );
         assert_eq!(get(&unset, "LUMEN_ORIG_XDG_DATA_DIRS"), None);
-        let set = inject(ShellKind::Fish, dir, &[], |_| Some("/nix/share".into())).unwrap();
+        let set = inject(ShellKind::Fish, dir, &[], false, |_| {
+            Some("/nix/share".into())
+        })
+        .unwrap();
         assert_eq!(get(&set, "XDG_DATA_DIRS"), Some("/data/si/fish:/nix/share"));
         assert_eq!(get(&set, "LUMEN_ORIG_XDG_DATA_DIRS"), Some("/nix/share"));
     }
@@ -310,21 +321,33 @@ mod tests {
     #[test]
     fn pwsh_runs_the_script_after_the_profile_unless_given_a_command() {
         let dir = Path::new("/it's/si");
-        let inj = inject(ShellKind::Pwsh, dir, &os(&["-NoLogo"]), |_| None).unwrap();
+        let inj = inject(ShellKind::Pwsh, dir, &os(&["-NoLogo"]), false, |_| None).unwrap();
         assert_eq!(inj.args[..3], os(&["-NoLogo", "-NoExit", "-Command"]));
         let command = inj.args[3].to_str().unwrap();
         assert!(command.contains("it''s"), "{command}");
         assert!(command.starts_with("Invoke-Expression"));
         assert_eq!(
-            inject(ShellKind::Pwsh, dir, &os(&["-Command", "dir"]), |_| None),
+            inject(
+                ShellKind::Pwsh,
+                dir,
+                &os(&["-Command", "dir"]),
+                false,
+                |_| None
+            ),
             None
         );
         assert_eq!(
-            inject(ShellKind::Pwsh, dir, &os(&["-c", "dir"]), |_| None),
+            inject(ShellKind::Pwsh, dir, &os(&["-c", "dir"]), false, |_| None),
             None
         );
         assert_eq!(
-            inject(ShellKind::Pwsh, dir, &os(&["-File", "x.ps1"]), |_| None),
+            inject(
+                ShellKind::Pwsh,
+                dir,
+                &os(&["-File", "x.ps1"]),
+                false,
+                |_| None
+            ),
             None
         );
     }
@@ -354,5 +377,16 @@ mod tests {
             before
         );
         std::fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn room_for_a_heading_is_asked_for_through_the_environment() {
+        let dir = Path::new("/data/si");
+        let gap = |on| {
+            let inj = inject(ShellKind::Zsh, dir, &[], on, |_| None).unwrap();
+            get(&inj, GAP_VAR).map(str::to_owned)
+        };
+        assert_eq!(gap(false), None);
+        assert_eq!(gap(true).as_deref(), Some("1"));
     }
 }

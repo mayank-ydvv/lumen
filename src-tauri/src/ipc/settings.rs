@@ -60,6 +60,9 @@ pub struct KeyBinding {
 #[serde(rename_all = "camelCase", default)]
 #[allow(clippy::struct_excessive_bools)] // independent on/off preferences, not a state machine
 pub struct Settings {
+    /// The main screen; `None` only in settings saved before there was a choice.
+    #[serde(default)]
+    pub look: Option<Look>,
     /// Theme id, e.g. `lumen-dark`.
     pub theme: String,
     /// Terminal font family name; empty = the bundled font (`JetBrains Mono`).
@@ -123,6 +126,16 @@ pub struct Settings {
     pub quake_hotkey: QuakeHotkey,
 }
 
+/// What the main screen looks like.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Look {
+    /// Numbered commands with headings, a framed input line and notes in the margin.
+    Notebook,
+    /// A plain terminal.
+    Classic,
+}
+
 /// How much Lumen explains. The danger shield doesn't depend on it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
@@ -172,10 +185,16 @@ pub enum QuakeHotkey {
     F12,
 }
 
+/// The standard theme.
+const NOTEBOOK: &str = "notebook";
+/// The standard theme before there was a notebook look.
+const OLD_THEME: &str = "lumen-dark";
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            theme: "lumen-dark".to_owned(),
+            look: Some(Look::Notebook),
+            theme: NOTEBOOK.to_owned(),
             font_family: String::new(),
             font_size: 13.5,
             line_height: 1.2,
@@ -309,6 +328,14 @@ impl Settings {
     #[must_use]
     pub fn clamped(mut self) -> Self {
         let d = Self::default();
+        // Saved before the notebook look: it is the standard now, but a theme the person chose
+        // stays.
+        if self.look.is_none() {
+            self.look = d.look;
+            if self.theme == OLD_THEME {
+                self.theme.clone_from(&d.theme);
+            }
+        }
         let fit = |v: f32, lo: f32, hi: f32, fallback: f32| {
             if v.is_nan() {
                 fallback
@@ -499,6 +526,22 @@ mod tests {
         assert_eq!(partial.cursor_style, CursorStyle::Bar);
         assert!(partial.restore_session);
         assert!(partial.shell_integration);
+    }
+
+    #[test]
+    fn older_settings_get_the_notebook_look_but_keep_what_was_chosen() {
+        let read = |json: &str| serde_json::from_str::<Settings>(json).unwrap().clamped();
+        let standard = read(r#"{"theme":"lumen-dark"}"#);
+        assert_eq!(standard.look, Some(Look::Notebook));
+        assert_eq!(standard.theme, "notebook");
+
+        let chosen = read(r#"{"theme":"nord"}"#);
+        assert_eq!(chosen.look, Some(Look::Notebook));
+        assert_eq!(chosen.theme, "nord");
+
+        let classic = read(r#"{"look":"classic","theme":"lumen-dark"}"#);
+        assert_eq!(classic.look, Some(Look::Classic));
+        assert_eq!(classic.theme, "lumen-dark");
     }
 
     #[test]

@@ -27,7 +27,8 @@ export type { EnvVar, ShellInfo };
 
 /** Mirrors the core's `Settings::default()`; used until the saved settings arrive. */
 export const DEFAULT_SETTINGS: Settings = {
-  theme: 'lumen-dark',
+  look: 'notebook',
+  theme: 'notebook',
   fontFamily: '',
   fontSize: 13.5,
   lineHeight: 1.2,

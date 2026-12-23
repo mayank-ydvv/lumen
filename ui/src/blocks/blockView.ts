@@ -9,7 +9,8 @@
 import type { IDisposable, Terminal } from '@xterm/xterm';
 import type { ShellEvent } from '../ipc/pty';
 import { BlockModel, type Block, type BlockState, type LineMarker } from './blockModel';
-import { blockSpan, spanAt, visibleSpans, type Span } from './blockLayout';
+import { headingLabel, Headings, type Heading, type PageGeometry } from '../page/headings';
+import { blockSpan, promptRows, spanAt, visibleSpans, type Span } from './blockLayout';
 import { linesText, shareMarkdown, typedCommand } from './blockText';
 
 /** Where a mark goes while a full-screen program has the screen: a marker there would be
@@ -22,6 +23,11 @@ const BAR: Record<BlockState, string> = {
   failed: 'bg-danger',
   unknown: 'bg-line',
 };
+/** The line beside the output on the page. */
+const RULE: Record<BlockState, string> = { ...BAR, ok: 'bg-line' };
+
+/** From the top of the input line's frame to its text. */
+const FRAME_TEXT = 11;
 
 /** What the toolbar and the sticky header show. */
 export interface BlockChrome {
@@ -66,11 +72,19 @@ export interface BlockViewDeps {
   guard(command: string, go: () => void): boolean;
   /** The pane's program is running (it can be typed into). */
   live(): boolean;
+  /** The input box has the prompt or is about to: the shell's own prompt can be covered. */
+  hidesPrompt(): boolean;
+  /** The pixels the input box covers, from the top of the pane. */
+  boxArea(): { top: number; bottom: number } | null;
 }
 
 export class BlockView {
   readonly model = new BlockModel<LineMarker>();
   private readonly layer = document.createElement('div');
+  private readonly headingLayer = document.createElement('div');
+  private readonly headings = new Headings(this.headingLayer);
+  private page: PageGeometry | null = null;
+  private searching = false;
   private readonly bars: HTMLDivElement[] = [];
   private readonly badges: HTMLDivElement[] = [];
   private readonly subscriptions: IDisposable[] = [];
@@ -99,6 +113,8 @@ export class BlockView {
   ) {
     this.layer.className = 'pointer-events-none absolute inset-0 z-[5] overflow-hidden';
     this.layer.setAttribute('aria-hidden', 'true');
+    this.headingLayer.className = 'absolute inset-x-0 overflow-hidden';
+    this.layer.append(this.headingLayer);
     host.append(this.layer);
     const redraw = () => {
       this.schedule();
@@ -122,6 +138,23 @@ export class BlockView {
         : { marker: term.registerMarker(0), x: term.buffer.active.cursorX };
     this.model.apply(event, at, Date.now());
     this.updateStatus();
+    this.schedule();
+  }
+
+  /** Draws the notebook page's headings, or (`null`) plain bars and badges. */
+  setPage(page: PageGeometry | null): void {
+    this.page = page;
+    this.schedule();
+  }
+
+  /** While text is searched, headings step aside: a match may be under one. */
+  setSearching(on: boolean): void {
+    this.searching = on;
+    this.schedule();
+  }
+
+  /** Something the drawing depends on changed. */
+  refresh(): void {
     this.schedule();
   }
 
@@ -264,8 +297,9 @@ export class BlockView {
     const { term } = this;
     const buf = term.buffer.active;
     const screen = term.element?.querySelector<HTMLElement>('.xterm-screen');
-    if (!screen || buf.type === 'alternate' || this.model.blocks.length === 0) {
+    if (!screen || buf.type === 'alternate') {
       this.place([], 0, 0, buf.viewportY);
+      this.headingLayer.hidden = true;
       this.setChrome({ hover: null, sticky: null, prompt: null });
       return;
     }
@@ -275,6 +309,7 @@ export class BlockView {
     const rect = screen.getBoundingClientRect();
     const rowHeight = rect.height / term.rows;
     const y0 = rect.top - box.top;
+    this.drawHeadings(spans, cursorLine, y0, rect);
 
     let hover: BlockChrome['hover'] = null;
     if (this.pointerY !== null && term.modes.mouseTrackingMode === 'none') {
@@ -284,7 +319,7 @@ export class BlockView {
       if (span && block) {
         hover = {
           id: span.id,
-          top: y0 + Math.max(0, span.top - buf.viewportY) * rowHeight,
+          top: y0 + Math.max(0, this.toolbarLine(span) - buf.viewportY) * rowHeight,
           state: span.state,
           exit: block.exit,
           duration: block.endedAt === null ? null : block.endedAt - block.startedAt,
@@ -306,12 +341,68 @@ export class BlockView {
     const shown =
       top !== undefined && !top.isDisposed && cursorLine < buf.viewportY + term.rows && !running;
     const prompt = shown
-      ? {
+      ? ((this.page && this.deps.boxArea()) ?? {
           top: Math.round(y0 + Math.max(0, top.line - buf.viewportY) * rowHeight),
           bottom: Math.round(y0 + (cursorLine - buf.viewportY + 1) * rowHeight),
-        }
+        })
       : null;
     this.setChrome({ hover, sticky, prompt });
+  }
+
+  /** The toolbar sits on a block's first line, or on the command of its heading. */
+  private toolbarLine(span: Span): number {
+    return this.page && span.head ? span.head.top + Math.min(2, span.head.rows - 1) : span.top;
+  }
+
+  private drawHeadings(spans: Span[], cursorLine: number, y0: number, rect: DOMRect): void {
+    const { page, term, model, headingLayer } = this;
+    headingLayer.hidden = page === null || this.searching;
+    if (!page || this.searching) return;
+    const { viewportY } = term.buffer.active;
+    const rowHeight = rect.height / term.rows;
+    // Nothing is drawn above the first line, where the pane has its padding.
+    headingLayer.style.top = `${String(y0)}px`;
+    headingLayer.style.height = `${String(rect.height)}px`;
+    const headings = spans.flatMap((span): Heading[] => {
+      const block = this.block(span.id);
+      if (!block || !span.head || span.head.top + span.head.rows <= viewportY) return [];
+      const ms = block.endedAt === null ? null : block.endedAt - block.startedAt;
+      return [
+        {
+          number: span.id,
+          state: span.state,
+          top: (span.head.top - viewportY) * rowHeight,
+          rows: span.head.rows,
+          command: block.command === null ? null : block.command + (block.truncated ? '…' : ''),
+          label: headingLabel(span.state, block.exit, ms),
+        },
+      ];
+    });
+    const rows =
+      model.prompt?.input && !model.running && this.deps.hidesPrompt()
+        ? promptRows(model.prompt, cursorLine + 1)
+        : null;
+    const area = this.deps.boxArea();
+    const top = rows ? (rows.top - viewportY) * rowHeight : 0;
+    const prompt: Heading | null = rows && {
+      number: model.nextNumber,
+      state: 'unknown',
+      top,
+      rows: rows.rows,
+      command: '',
+      label: '',
+      // On the input line, which may have moved up or grown.
+      ...(area && { numberTop: Math.round(area.top - y0 - top + FRAME_TEXT) }),
+    };
+    const { theme, fontFamily, fontSize } = term.options;
+    this.headings.draw(headings, prompt, {
+      ...page,
+      rowHeight,
+      width: rect.width,
+      background: theme?.background ?? '#000000',
+      fontFamily: fontFamily ?? 'monospace',
+      fontSize: fontSize ?? 13,
+    });
   }
 
   /** Positions one bar per visible block, and a badge on each failed one; spare elements
@@ -325,16 +416,21 @@ export class BlockView {
   ): void {
     const rows = this.term.rows;
     let badgeCount = 0;
+    const { page } = this;
     spans.forEach((span, i) => {
-      const top = Math.max(span.top, viewportY) - viewportY;
+      const first = page && span.head ? span.head.top + span.head.rows : span.top;
+      const top = Math.max(first, viewportY) - viewportY;
       const bottom = Math.min(span.bottom, viewportY + rows - 1) - viewportY;
       const bar = (this.bars[i] ??= this.element('absolute left-1 w-[3px] rounded-full'));
-      bar.className = `absolute left-1 w-[3px] rounded-full transition-colors ${BAR[span.state]}`;
+      bar.className = page
+        ? `absolute w-[3px] ${RULE[span.state]}`
+        : `absolute left-1 w-[3px] rounded-full transition-colors ${BAR[span.state]}`;
+      bar.style.left = page ? `${String(page.rule)}px` : '';
       bar.style.top = `${String(y0 + top * rowHeight + 2)}px`;
       bar.style.height = `${String(Math.max(2, (bottom - top + 1) * rowHeight - 4))}px`;
-      bar.hidden = false;
+      bar.hidden = page !== null && bottom < top; // a command without output
       const line = span.commandLine - viewportY;
-      if (span.state === 'failed' && span.id !== hovered && line >= 0 && line < rows) {
+      if (!page && span.state === 'failed' && span.id !== hovered && line >= 0 && line < rows) {
         const badge = (this.badges[badgeCount++] ??= this.element(
           'absolute right-5 flex items-center rounded-full bg-danger/15 px-1.5 font-ui text-[11px] font-medium text-danger',
         ));

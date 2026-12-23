@@ -6,17 +6,19 @@
 
 import { legible } from '../design/color';
 import type { IDisposable, Terminal } from '@xterm/xterm';
+import { promptRows } from '../blocks/blockLayout';
 import type { BlockModel, LineMarker } from '../blocks/blockModel';
 import { typedCommand } from '../blocks/blockText';
 import type { Settings } from '../ipc';
+import { GAP_ROWS, type PageGeometry } from '../page/headings';
 import { OS } from '../platform';
 import { fontStack } from '../terminal/config';
 import { needsPasteWarning, sanitizePaste } from '../terminal/paste';
 import type { Theme } from '../themes/types';
 import type { BoxEditor, EditorHost, HoverPart } from './editor';
-import { placeBox } from './placement';
+import { placeBox, placeFrame } from './placement';
 import { Recall } from './recall';
-import { PromptOwner } from './routing';
+import { MIN_ROOM, PromptOwner } from './routing';
 import type { Suggest } from './suggestions';
 
 export interface InputBoxDeps {
@@ -41,6 +43,8 @@ export interface InputBoxDeps {
   onTyping(): void;
   /** Several lines that would each run: ask first. */
   onRiskyPaste(text: string): void;
+  /** It appeared, left, moved or grew. */
+  onMoved(): void;
 }
 
 // Control characters other than tab and newline have no place in a command.
@@ -50,10 +54,26 @@ const CONTROL = /[\x00-\x08\x0b-\x1f\x7f\x80-\x9f]/g;
 /** Without a frame for this long, update anyway. */
 const NO_FRAME_MS = 50;
 
+/** The page's frame: its edge, and the space between edge and text. */
+const EDGE = 2;
+const PAD = 9;
+/** The row below the frame (folder, branch…), with the space above it. */
+const FOOTER = 28;
+/** Space between the output above and the frame. */
+const ABOVE = 10;
+
 const clean = (text: string) => sanitizePaste(text).replace(/\r\n?/g, '\n').replace(CONTROL, '');
 
 export class InputBox {
   private readonly el = document.createElement('div');
+  private readonly frameEl = document.createElement('div');
+  private readonly body = document.createElement('div');
+  private readonly runButton = document.createElement('button');
+  /** Below the frame on the page; the pane fills it. */
+  readonly footer = document.createElement('div');
+  private page: PageGeometry | null = null;
+  private failed = false;
+  private area: { top: number; bottom: number } | null = null;
   private readonly owner = new PromptOwner();
   private readonly recall: Recall;
   private readonly subscriptions: IDisposable[] = [];
@@ -80,6 +100,7 @@ export class InputBox {
     this.recall = new Recall(() => deps.history());
     this.el.className = 'absolute z-[11] hidden';
     this.el.dataset.testid = 'input-box';
+    this.build();
     parent.append(this.el);
     const redraw = () => {
       this.schedule();
@@ -103,6 +124,41 @@ export class InputBox {
   /** The box has the prompt: text must go here, not to the shell. */
   get active(): boolean {
     return this.owner.owner === 'box';
+  }
+
+  /** The shell's own prompt can be covered: the box has it, or will once its code is loaded and
+   * the prompt has settled. */
+  get hidesPrompt(): boolean {
+    if (this.active) return true;
+    const { model } = this.deps;
+    return (
+      this.wanted &&
+      !this.failed &&
+      this.owner.owner !== 'shell' &&
+      this.deps.live() &&
+      !model.typedAtPrompt &&
+      !this.deps.broadcasting() &&
+      this.room() >= MIN_ROOM
+    );
+  }
+
+  /** The pixels it covers, from the top of the pane; `null` without the prompt. */
+  get covered(): { top: number; bottom: number } | null {
+    return this.active ? this.area : null;
+  }
+
+  /** Draws it as the framed line of the notebook page, or (`null`) right over the prompt. */
+  setPage(page: PageGeometry | null): void {
+    if (page === this.page) return;
+    this.page = page;
+    this.font = '';
+    const framed = page !== null;
+    this.el.classList.toggle('lumen-framed', framed);
+    this.runButton.hidden = !framed;
+    this.footer.hidden = !framed;
+    if (!framed) this.unframe();
+    this.applyColours();
+    this.schedule();
   }
 
   setLook(look: { theme: Theme; settings: Settings }): void {
@@ -198,6 +254,32 @@ export class InputBox {
     this.term.textarea?.removeEventListener('focus', this.onTerminalFocus);
     this.editor?.view.destroy();
     this.el.remove();
+  }
+
+  private build(): void {
+    const { el, frameEl, body, runButton, footer } = this;
+    frameEl.className = 'lumen-frame';
+    body.className = 'lumen-frame-body';
+    runButton.type = 'button';
+    runButton.className = 'lumen-run';
+    runButton.title = 'Run (Enter)';
+    runButton.textContent = 'Run';
+    runButton.hidden = true;
+    runButton.addEventListener('mousedown', (e) => {
+      e.preventDefault(); // the text keeps the keyboard
+    });
+    runButton.addEventListener('click', () => {
+      this.submit();
+    });
+    footer.hidden = true;
+    footer.className = 'lumen-frame-footer';
+    frameEl.append(body, runButton);
+    el.append(frameEl, footer);
+  }
+
+  /** Columns for typing: on the page the box covers the prompt and has them all. */
+  private room(): number {
+    return this.term.cols - (this.page ? 0 : (this.deps.model.prompt?.input?.x ?? 0));
   }
 
   private send(data: string): void {
@@ -320,10 +402,12 @@ export class InputBox {
         prompt: model.promptId,
         empty: this.atEmptyPrompt(),
         typed: model.typedAtPrompt,
-        busy: !deps.live() || model.running !== undefined || !input || input.marker.isDisposed,
+        // A prompt drawn again (Ctrl+L, a resize) has no mark for a moment. That is not `empty`,
+        // which the box may survive for `REDRAW_MS`, but it is no reason to give up at once.
+        busy: !deps.live() || model.running !== undefined,
         altScreen: buf.type === 'alternate',
         broadcast: deps.broadcasting(),
-        room: term.cols - (input?.x ?? 0),
+        room: this.room(),
       },
       performance.now(),
     );
@@ -336,6 +420,7 @@ export class InputBox {
     if (this.owner.owner !== before && this.active) this.recall.reset();
     if (this.active !== (this.el.style.display === 'block')) this.show(this.active);
     if (this.active && input) this.place(input.marker.line - buf.viewportY, input.x);
+    if (this.owner.owner !== before) this.deps.onMoved();
   }
 
   /** Fetches the editor's code once; until then the shell has the prompt. */
@@ -345,11 +430,13 @@ export class InputBox {
     import('./editor')
       .then(({ BoxEditor }) => {
         if (this.disposed) return;
-        this.editor = new BoxEditor(this.el, this.host());
+        this.editor = new BoxEditor(this.body, this.host());
         this.schedule();
       })
       .catch((err: unknown) => {
         console.warn('[lumen] input box unavailable:', err);
+        this.failed = true;
+        this.deps.onMoved();
       });
   }
 
@@ -425,6 +512,10 @@ export class InputBox {
     const cellWidth = rect.width / term.cols;
     const cellHeight = rect.height / term.rows;
     if (cellWidth === 0) return;
+    if (this.page) {
+      this.placeOnPage(this.page, row, rect, box, cellHeight);
+      return;
+    }
     this.applyFont(cellWidth, cellHeight);
     const { style } = el;
     const p = placeBox(
@@ -438,8 +529,74 @@ export class InputBox {
     style.width = `${String(p.width)}px`;
     style.maxHeight = `${String(p.maxHeight)}px`;
     el.classList.toggle('lumen-box-lifted', p.lifted);
+    this.cover(rect.top - box.top + p.top, el.offsetHeight);
     // Several lines may cover output or the error card below.
     el.classList.toggle('lumen-box-tall', editor.view.contentHeight > cellHeight * 1.5);
+  }
+
+  /** The framed box over all lines of the prompt, from the page's left line to the last column. */
+  private placeOnPage(
+    page: PageGeometry,
+    row: number,
+    rect: DOMRect,
+    box: DOMRect,
+    cellHeight: number,
+  ): void {
+    const { term, el, editor, deps } = this;
+    const { prompt } = deps.model;
+    if (!editor || !prompt) return;
+    this.applyPageFont(page, cellHeight);
+    const buf = term.buffer.active;
+    const rows = promptRows(prompt, row + buf.viewportY + 1);
+    if (!rows) return;
+    const px = (n: number) => `${String(Math.round(n))}px`;
+    const around = 2 * (EDGE + PAD);
+    const most = Math.max(cellHeight, box.height - around - FOOTER);
+    const height = Math.min(editor.view.contentHeight, most) + around + FOOTER;
+    const natural =
+      rect.top -
+      box.top +
+      (rows.top - buf.viewportY) * cellHeight +
+      (rows.rows > GAP_ROWS ? ABOVE : 0);
+    const { top, clip } = placeFrame(natural, height, box.height, row < term.rows);
+    const { style } = el;
+    style.left = px(page.rule);
+    style.top = px(top);
+    style.width = px(rect.right - box.left - page.rule);
+    style.clipPath = clip > 0 ? `inset(0 0 ${px(clip)} 0)` : '';
+    this.body.style.maxHeight = px(most);
+    this.cover(top, height);
+  }
+
+  /** Undoes what only the page sets. */
+  private unframe(): void {
+    this.el.style.clipPath = '';
+    this.body.style.maxHeight = '';
+    this.frameEl.style.padding = '';
+  }
+
+  private cover(top: number, height: number): void {
+    const bottom = top + height;
+    if (this.area?.top === top && this.area.bottom === bottom) return;
+    this.area = { top, bottom };
+    this.deps.onMoved();
+  }
+
+  /** On the page the text has a line of its own: a little larger, at its natural width. */
+  private applyPageFont(page: PageGeometry, cellHeight: number): void {
+    const { settings } = this.look;
+    const key = `page|${settings.fontFamily}|${String(settings.fontSize)}|${String(cellHeight)}|${String(page.text)}`;
+    if (key === this.font) return;
+    this.font = key;
+    Object.assign(this.el.style, {
+      fontFamily: fontStack(settings.fontFamily),
+      fontSize: `${String(settings.fontSize + 1)}px`,
+      lineHeight: `${String(cellHeight)}px`,
+      letterSpacing: 'normal',
+      maxHeight: '',
+    });
+    this.frameEl.style.padding = `${String(PAD)}px 10px ${String(PAD)}px ${String(page.text - page.rule - EDGE)}px`;
+    this.editor?.view.requestMeasure();
   }
 
   private applyFont(cellWidth: number, cellHeight: number): void {
@@ -478,11 +635,11 @@ export class InputBox {
     const ink = (name: string, color: string | undefined) => {
       set(name, color && legible(color, [t.background], this.look.theme.highContrast ? 7 : 4.5));
     };
-    ink('--box-command', t.green);
+    ink('--box-command', this.page ? t.blue : t.green);
     ink('--box-string', t.yellow);
     ink('--box-keyword', t.magenta);
     ink('--box-variable', t.cyan);
-    ink('--box-flag', t.blue);
+    ink('--box-flag', this.page ? t.magenta : t.blue);
     ink('--box-comment', t.brightBlack);
   }
 }

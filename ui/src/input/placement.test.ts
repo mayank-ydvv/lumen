@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { placeBox } from './placement';
+import { placeBox, placeFrame } from './placement';
 import { Recall } from './recall';
 
 const grid = { rows: 10, cols: 80, cellWidth: 8, cellHeight: 20 };
@@ -20,6 +20,14 @@ it('starts at the input and grows down, then up, then scrolls', () => {
 it('leaves the screen with its prompt when scrolled', () => {
   expect(placeBox(grid, 14, 0, 20)).toMatchObject({ top: 280, lifted: false });
   expect(placeBox(grid, -2, 0, 20)).toMatchObject({ top: -40, lifted: false });
+});
+
+it('frames the prompt, moves up at the bottom and leaves with the prompt when scrolled', () => {
+  expect(placeFrame(100, 70, 400, true)).toEqual({ top: 100, clip: 0 });
+  expect(placeFrame(360, 70, 400, true)).toEqual({ top: 330, clip: 0 });
+  expect(placeFrame(360, 900, 400, true)).toEqual({ top: 0, clip: 0 });
+  expect(placeFrame(360, 70, 400, false)).toEqual({ top: 360, clip: 30 });
+  expect(placeFrame(900, 70, 400, false)).toEqual({ top: 900, clip: 70 });
 });
 
 it('recalls past commands that start like the draft, and gives the draft back', async () => {

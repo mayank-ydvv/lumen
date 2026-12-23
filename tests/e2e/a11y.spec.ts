@@ -7,9 +7,10 @@ const THEMES = ['lumen-dark', 'lumen-light', 'solarized-light', 'high-contrast-d
 /** Starts with a saved theme and skill level, as after a first launch. */
 async function start(page: Page, settings: Record<string, unknown>): Promise<void> {
   await page.addInitScript((saved) => {
-    if (localStorage.getItem('lumen-mock:settings') === null) {
-      localStorage.setItem('lumen-mock:settings', JSON.stringify(saved));
-    }
+    if (sessionStorage.getItem('started') !== null) return; // a reload keeps later changes
+    sessionStorage.setItem('started', 'yes');
+    const first = JSON.parse(localStorage.getItem('lumen-mock:settings') ?? '{}') as object;
+    localStorage.setItem('lumen-mock:settings', JSON.stringify({ ...first, ...saved }));
   }, settings);
   await page.goto('/');
   await expect(box(page)).toBeFocused();

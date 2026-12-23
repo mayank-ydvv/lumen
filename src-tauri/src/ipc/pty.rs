@@ -10,7 +10,7 @@
 
 use super::IpcError;
 use super::lessons::LessonSink;
-use super::settings::Settings;
+use super::settings::Look;
 use crate::early::{EarlyShell, FirstPane};
 use lumen_pty::{Output, OutputSink, PaneId, PtyManager, SpawnOptions, Trust};
 use lumen_shell_integration::{ShellKind, inject, install};
@@ -127,12 +127,9 @@ pub(crate) fn frame(out: &Output) -> Vec<u8> {
 /// spawn — a few small files, compared before writing — so a deleted folder can never leave
 /// zsh pointed at a missing `ZDOTDIR`.
 fn add_hooks(app: &AppHandle, store: &Store, opts: &mut SpawnOptions) {
-    let on = store
-        .get::<Settings>("settings")
-        .ok()
-        .flatten()
-        .is_none_or(|s| s.shell_integration);
-    let Some(kind) = ShellKind::of(&opts.command.program).filter(|_| on) else {
+    let settings = super::settings::stored_settings(store);
+    let Some(kind) = ShellKind::of(&opts.command.program).filter(|_| settings.shell_integration)
+    else {
         return;
     };
     let scripts = match app
@@ -155,7 +152,13 @@ fn add_hooks(app: &AppHandle, store: &Store, opts: &mut SpawnOptions) {
             .map(|(_, v)| v.clone())
             .or_else(|| std::env::var(key).ok())
     };
-    if let Some(hooks) = inject(kind, &scripts, &opts.command.args, getenv) {
+    if let Some(hooks) = inject(
+        kind,
+        &scripts,
+        &opts.command.args,
+        settings.look == Some(Look::Notebook),
+        getenv,
+    ) {
         opts.command.args = hooks.args;
         opts.env.extend(hooks.env);
         opts.trust = Trust::Nonce(hooks.nonce);

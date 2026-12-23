@@ -34,3 +34,25 @@ export function placeBox(grid: Grid, row: number, col: number, contentHeight: nu
     lifted: top < natural - 0.5,
   };
 }
+
+/** The framed box of the notebook page: empty lines above the prompt are its room. */
+export interface FramePlacement {
+  top: number;
+  /** Pixels cut off at the bottom, when the prompt is scrolled out of view. */
+  clip: number;
+}
+
+/**
+ * The frame starts where the prompt's lines do (`natural`, pixels from the top of the pane) and
+ * grows down; at the pane's bottom it moves up instead, over the output. With the prompt out of
+ * view it leaves together with it. O(1).
+ */
+export function placeFrame(
+  natural: number,
+  height: number,
+  pane: number,
+  inView: boolean,
+): FramePlacement {
+  if (inView) return { top: Math.max(0, Math.min(natural, pane - height)), clip: 0 };
+  return { top: natural, clip: Math.min(height, Math.max(0, natural + height - pane)) };
+}

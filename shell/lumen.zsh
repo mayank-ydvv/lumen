@@ -5,8 +5,9 @@
 [[ -n ${__lumen_loaded-} || -z ${LUMEN_SI_NONCE-} ]] && return
 typeset -g __lumen_loaded=1 __lumen_nonce=$LUMEN_SI_NONCE
 typeset -g __lumen_ran= __lumen_pwd= __lumen_venv= __lumen_ps1= __lumen_path= __lumen_named=
-unset LUMEN_SI_NONCE
-typeset -g __lumen_b=$'\e]133;B;n='$__lumen_nonce$'\a'
+typeset -g __lumen_gap=${LUMEN_SI_GAP:+$'\n\n'}
+unset LUMEN_SI_NONCE LUMEN_SI_GAP
+typeset -g __lumen_a=$'\e]133;A;n='$__lumen_nonce$'\a' __lumen_b=$'\e]133;B;n='$__lumen_nonce$'\a'
 
 __lumen_osc() { builtin printf '\e]%s;n=%s%s\a' "$1" "$__lumen_nonce" "$2" }
 
@@ -63,7 +64,8 @@ __lumen_first() {
 }
 
 # Last precmd hook, so prompt themes have already set PS1. The prompt-start mark is printed
-# here rather than put in PS1, so a theme that rewrites PS1 can't drop it.
+# here rather than only put in PS1, so a theme that rewrites PS1 can't drop it. The gap (two
+# empty lines for the heading Lumen draws) is in PS1, so it is still there after Ctrl+L.
 __lumen_last() {
   emulate -L zsh
   if [[ $PWD != "$__lumen_pwd" ]]; then
@@ -88,6 +90,7 @@ __lumen_last() {
   fi
   if [[ $PS1 != "$__lumen_ps1" ]]; then
     PS1="$PS1%{$__lumen_b%}"
+    [[ -n $__lumen_gap ]] && PS1="%{$__lumen_a%}$__lumen_gap$PS1"
     __lumen_ps1=$PS1
   fi
   __lumen_osc '133;A'

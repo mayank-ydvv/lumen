@@ -29,6 +29,8 @@ export interface Block<M extends LineMarker> {
   cwd: string | null;
   /** Where its prompt started (absent when the prompt mark was missed). */
   prompt: M | null;
+  /** Column where its prompt started: not 0 after output without a line break. */
+  promptX: number;
   /** Where the user started typing. */
   input: At<M> | null;
   /** Where its output starts. */
@@ -71,7 +73,7 @@ export const MAX_BLOCKS = 2000;
 export class BlockModel<M extends LineMarker> {
   readonly blocks: Block<M>[] = [];
   /** The prompt being shown now, before any command was typed at it. */
-  prompt: { start: M | null; input: At<M> | null } | null = null;
+  prompt: { start: M | null; startX: number; input: At<M> | null } | null = null;
   /** Something was typed at this prompt (even if the cursor went back since). */
   private typed = false;
   /** The line at the last prompt is over (Enter, Ctrl+C, a command ran), so the next prompt
@@ -90,6 +92,11 @@ export class BlockModel<M extends LineMarker> {
   private nextId = 1;
   private submitted: string | null = null;
 
+  /** The number the next command gets. */
+  get nextNumber(): number {
+    return this.nextId;
+  }
+
   /** The block still running, if any. */
   get running(): Block<M> | undefined {
     const last = this.blocks.at(-1);
@@ -107,7 +114,8 @@ export class BlockModel<M extends LineMarker> {
       case 'promptStart': {
         this.finish(at, null, now);
         this.dropPrompt();
-        this.prompt = { start: at().marker, input: null };
+        const { marker, x } = at();
+        this.prompt = { start: marker, startX: x, input: null };
         break;
       }
       case 'inputStart': {
@@ -120,7 +128,7 @@ export class BlockModel<M extends LineMarker> {
         const mark = at();
         if (this.prompt?.input) this.prompt.input.marker.dispose();
         if (this.prompt) this.prompt.input = mark;
-        else this.prompt = { start: null, input: mark };
+        else this.prompt = { start: null, startX: 0, input: mark };
         break;
       }
       case 'commandStart': {
@@ -133,6 +141,7 @@ export class BlockModel<M extends LineMarker> {
           truncated: kind.truncated,
           cwd: this.cwd,
           prompt: this.prompt?.start ?? null,
+          promptX: this.prompt?.startX ?? 0,
           input: this.prompt?.input ?? null,
           output,
           placed: !output.isDisposed,

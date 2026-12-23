@@ -428,9 +428,16 @@ function flood(pane: Pane): void {
   next();
 }
 
+/** As the hooks print it: two empty lines make room for a heading in the notebook look. */
+const gap = (pane: Pane): string => {
+  const look = (store.get('settings') as Partial<Settings> | null)?.look ?? 'notebook';
+  return look === 'notebook' && pane.prompt === undefined ? '\r\n\r\n' : '';
+};
+
 const promptMarks = (pane: Pane): (string | Mark)[] => [
   { kind: 'cwd', path: '/Users/me/projects/lumen' },
   { kind: 'promptStart' },
+  gap(pane),
   pane.prompt ?? PROMPT,
   { kind: 'inputStart' },
   '\x1b[?2004h',
@@ -827,7 +834,14 @@ export function installMockCore(): void {
         pane.line = '';
         marked(pane, ['^C\r\n', ...promptMarks(pane)]);
       } else if (ch === '\f') {
-        marked(pane, ['\x1b[2J\x1b[H', pane.prompt ?? PROMPT, { kind: 'inputStart' }, pane.line]);
+        marked(pane, [
+          '\x1b[2J\x1b[H',
+          { kind: 'promptStart' },
+          gap(pane),
+          pane.prompt ?? PROMPT,
+          { kind: 'inputStart' },
+          pane.line,
+        ]);
       } else if (ch === '\n') {
         pane.line += ch;
         send(pane, '\r\n');

@@ -29,7 +29,7 @@
 
 @theme inline {
   /* Surfaces, darkest to lightest (dark themes). */
-  --color-chrome: color-mix(in oklab, var(--t-bg), black var(--t-shade));
+  --color-chrome: var(--t-chrome, color-mix(in oklab, var(--t-bg), black var(--t-shade)));
   --color-canvas: var(--t-bg);
   --color-raised: color-mix(in oklab, var(--t-bg), var(--t-fg) 7%);
   --color-hover: color-mix(in oklab, var(--t-bg), var(--t-fg) 11%);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BlockModel, type LineMarker } from './blockModel';
-import { blockSpan, spanAt, visibleSpans } from './blockLayout';
+import { blockSpan, promptRows, spanAt, visibleSpans } from './blockLayout';
 
 /** The `i`th item, failing the test if there is none. */
 function nth<T>(items: readonly T[], i: number): T {
@@ -113,5 +113,33 @@ describe('visibleSpans', () => {
     expect(blockSpan(nth(m.blocks, 0), 9)).toMatchObject({ top: 7, bottom: 7 });
     expect(spanAt(visibleSpans(m.blocks, 0, 20, 9), 7)?.id).toBe(1);
     expect(spanAt(visibleSpans(m.blocks, 0, 20, 9), 8)).toBeUndefined();
+  });
+});
+
+describe('the lines a heading covers', () => {
+  const at = (line: number, x = 0) => ({ marker: new Mark(line), x });
+  const prompt = (start: number | null, startX: number, input: number) => ({
+    start: start === null ? null : new Mark(start),
+    startX,
+    input: at(input, 3),
+  });
+
+  it('are those of the prompt and the command', () => {
+    expect(promptRows(prompt(4, 0, 6), 7)).toEqual({ top: 4, rows: 3 });
+    const [span] = visibleSpans(model(2, 5).blocks, 0, 40, 30);
+    expect(span?.head).toEqual({ top: 0, rows: 1 });
+  });
+
+  it('leave out a line that ends the output before it', () => {
+    expect(promptRows(prompt(4, 7, 6), 7)).toEqual({ top: 5, rows: 2 });
+    expect(promptRows(prompt(4, 7, 4), 5)).toBeNull();
+  });
+
+  it('start at the input when only that is left, and are none when nothing is', () => {
+    expect(promptRows(prompt(null, 0, 6), 7)).toEqual({ top: 6, rows: 1 });
+    const gone = prompt(4, 0, 6);
+    gone.start?.dispose();
+    gone.input.marker.dispose();
+    expect(promptRows(gone, 7)).toBeNull();
   });
 });

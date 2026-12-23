@@ -34,8 +34,8 @@ export function lookOptions(theme: Theme, settings: Settings): ITerminalOptions 
     cursorStyle: settings.cursorStyle,
     cursorBlink: settings.cursorBlink && !settings.reduceMotion,
     screenReaderMode: settings.screenReader,
-    // Programs choose their own colours; the high-contrast themes make them readable.
-    minimumContrastRatio: theme.highContrast ? 7 : 1,
+    // Programs choose their own colours; some themes make them readable.
+    minimumContrastRatio: theme.highContrast ? 7 : (theme.programContrast ?? 1),
     scrollback: settings.scrollback, // xterm keeps it in a fixed-size ring buffer
   };
 }

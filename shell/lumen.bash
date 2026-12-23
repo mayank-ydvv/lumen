@@ -18,7 +18,8 @@ fi
 if [[ $- == *i* && -n ${LUMEN_SI_NONCE-} && -z ${__lumen_loaded-} ]]; then
 __lumen_loaded=1
 __lumen_nonce=$LUMEN_SI_NONCE
-unset LUMEN_SI_NONCE
+__lumen_gap=${LUMEN_SI_GAP:+$'\n\n'} # empty lines for the heading Lumen draws
+unset LUMEN_SI_NONCE LUMEN_SI_GAP
 __lumen_ran= __lumen_ready= __lumen_pwd= __lumen_venv= __lumen_ps1= __lumen_r= __lumen_path= __lumen_named=
 __lumen_a=$'\033]133;A;n='$__lumen_nonce$'\007'
 __lumen_b=$'\033]133;B;n='$__lumen_nonce$'\007'
@@ -121,7 +122,7 @@ __lumen_prompt_end() {
     __lumen_names
   fi
   if [[ $PS1 != "$__lumen_ps1" ]]; then
-    PS1="\[$__lumen_a\]$PS1\[$__lumen_b\]"
+    PS1="\[$__lumen_a\]$__lumen_gap$PS1\[$__lumen_b\]"
     __lumen_ps1=$PS1
   fi
   __lumen_ready=1

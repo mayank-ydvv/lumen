@@ -60,7 +60,75 @@ export const LUMEN_LIGHT: Theme = {
   },
 };
 
-export const DEFAULT_THEME = LUMEN_DARK;
+/** The page: white paper, blue ink. */
+export const NOTEBOOK: Theme = {
+  id: 'notebook',
+  name: 'Notebook',
+  kind: 'light',
+  accent: '#2b4bd8',
+  programContrast: 4.5,
+  chrome: '#e6ebf2',
+  ownSignals: true,
+  terminal: {
+    background: '#ffffff',
+    foreground: '#17233a',
+    cursor: '#2b4bd8',
+    cursorAccent: '#ffffff',
+    selectionBackground: '#c9d6fb',
+    black: '#17233a',
+    red: '#c02a3e',
+    green: '#0c7a4d',
+    yellow: '#9a5200',
+    blue: '#2b4bd8',
+    magenta: '#8a2bb0',
+    cyan: '#0b7285',
+    white: '#d5dce8',
+    brightBlack: '#56637c',
+    brightRed: '#d13a4e',
+    brightGreen: '#0f8a57',
+    brightYellow: '#a85d00',
+    brightBlue: '#3f5fe6',
+    brightMagenta: '#9d3fc4',
+    brightCyan: '#0e8499',
+    brightWhite: '#f4f7fb',
+  },
+};
+
+/** The same page at night. */
+export const NOTEBOOK_NIGHT: Theme = {
+  id: 'notebook-night',
+  name: 'Notebook Night',
+  kind: 'dark',
+  accent: '#8fa8ff',
+  programContrast: 4.5,
+  chrome: '#0e131e',
+  ownSignals: true,
+  terminal: {
+    background: '#151b29',
+    foreground: '#e3e9f5',
+    cursor: '#8fa8ff',
+    cursorAccent: '#151b29',
+    selectionBackground: '#324070',
+    black: '#0f1420',
+    red: '#ff8593',
+    green: '#6fd6a3',
+    yellow: '#f0bd6c',
+    blue: '#8fa8ff',
+    magenta: '#d79bf2',
+    cyan: '#74cfe0',
+    white: '#c6cfe0',
+    brightBlack: '#8592ab',
+    brightRed: '#ffa3ad',
+    brightGreen: '#92e5bb',
+    brightYellow: '#ffd390',
+    brightBlue: '#adc0ff',
+    brightMagenta: '#e5b8f8',
+    brightCyan: '#98e0ee',
+    brightWhite: '#ffffff',
+  },
+};
+
+export const DEFAULT_THEME = NOTEBOOK;
 
 /** Every colour is at least 7:1 on the background. */
 export const HIGH_CONTRAST_DARK: Theme = {

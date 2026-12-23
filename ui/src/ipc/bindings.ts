@@ -2621,6 +2621,13 @@ export type LineSuggestion = {
 	hits: number[],
 };
 
+/**  What the main screen looks like. */
+export type Look = 
+/**  Numbered commands with headings, a framed input line and notes in the margin. */
+"notebook" | 
+/**  A plain terminal. */
+"classic";
+
 /**  How much a session asks. "Skip all checks" is not offered. */
 export type Mode = 
 /**  Ask before each change and command, unless the person's own rules allow it. */
@@ -3235,6 +3242,8 @@ export type Settings = Settings_Serialize | Settings_Deserialize;
 
 /**  App-wide preferences. Missing fields take their defaults, so older files still load. */
 export type Settings_Deserialize = {
+	/**  The main screen; `None` only in settings saved before there was a choice. */
+	look?: Look | null,
 	/**  Theme id, e.g. `lumen-dark`. */
 	theme?: string,
 	/**  Terminal font family name; empty = the bundled font (`JetBrains Mono`). */
@@ -3306,6 +3315,8 @@ export type Settings_Deserialize = {
 
 /**  App-wide preferences. Missing fields take their defaults, so older files still load. */
 export type Settings_Serialize = {
+	/**  The main screen; `None` only in settings saved before there was a choice. */
+	look: Look | null,
 	/**  Theme id, e.g. `lumen-dark`. */
 	theme: string,
 	/**  Terminal font family name; empty = the bundled font (`JetBrains Mono`). */

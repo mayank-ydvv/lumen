@@ -84,11 +84,18 @@ struct Shell {
 }
 
 impl Shell {
-    fn start(name: &str, program: &Path, args: &[&str], home: &Path, env: &[(&str, &str)]) -> Self {
+    fn start(
+        name: &str,
+        program: &Path,
+        args: &[&str],
+        home: &Path,
+        env: &[(&str, &str)],
+        gap: bool,
+    ) -> Self {
         let scripts = install(&home.join(".lumen-data")).unwrap();
         let kind = ShellKind::of(program).unwrap();
         let args: Vec<OsString> = args.iter().map(OsString::from).collect();
-        let injection = inject(kind, &scripts, &args, |_| None).expect("hooks for this shell");
+        let injection = inject(kind, &scripts, &args, gap, |_| None).expect("hooks for this shell");
         let pair = native_pty_system()
             .openpty(PtySize {
                 rows: 40,
@@ -387,6 +394,24 @@ fn input_box(sh: &mut Shell) {
     );
 }
 
+/// Whether a new prompt has two empty lines above it, for the heading.
+#[cfg(unix)]
+fn room_above(sh: &mut Shell, prompt: &str) -> bool {
+    sh.tail.clear();
+    sh.run("true");
+    sh.settle(Duration::from_millis(300));
+    two_lines_before(&sh.tail, prompt)
+}
+
+#[cfg(unix)]
+fn two_lines_before(tail: &[u8], prompt: &str) -> bool {
+    let shown = String::from_utf8_lossy(tail).replace('\r', "");
+    let at = shown.rfind(prompt).expect("a prompt");
+    // The end of the command's own line is the first; colours may be reset in between.
+    let above: String = shown[..at].chars().rev().take(12).collect();
+    above.matches('\n').count() >= 2
+}
+
 /// The same checks for every shell.
 fn exercise(sh: &mut Shell, syntax: &Syntax, home: &Path) {
     sh.wait(0, "the first prompt", |e| {
@@ -508,9 +533,10 @@ fn bash_login_and_interactive() {
     let Some(bash) = find("bash") else {
         return skip("bash");
     };
-    for (label, args, env) in [
-        ("bash -l", &["-l"][..], &[][..]),
-        ("bash", &[][..], &[("HISTCONTROL", "ignoreboth")][..]),
+    for (label, args, env, gap) in [
+        ("bash -l", &["-l"][..], &[][..], false),
+        ("bash", &[][..], &[("HISTCONTROL", "ignoreboth")][..], false),
+        ("bash with room", &["-l"][..], &[][..], true),
     ] {
         let home = temp_home("bash");
         std::fs::write(
@@ -519,8 +545,9 @@ fn bash_login_and_interactive() {
         )
         .unwrap();
         std::fs::write(home.join(".bash_profile"), ". ~/.bashrc\n").unwrap();
-        let mut sh = Shell::start(label, &bash, args, &home, env);
+        let mut sh = Shell::start(label, &bash, args, &home, env, gap);
         exercise(&mut sh, &POSIX, &home);
+        assert_eq!(room_above(&mut sh, "$ "), gap, "{label}");
     }
 }
 
@@ -530,6 +557,13 @@ fn zsh_with_a_theme_that_sets_the_prompt_each_time() {
     let Some(zsh) = find("zsh") else {
         return skip("zsh");
     };
+    for gap in [false, true] {
+        zsh_theme(&zsh, gap);
+    }
+}
+
+#[cfg(unix)]
+fn zsh_theme(zsh: &Path, gap: bool) {
     let home = temp_home("zsh");
     // Ubuntu's /etc/zsh/zshrc runs compinit, which stops to ask about the runner's folders;
     // setting this in the user's .zshenv also checks that the shim still loads that file.
@@ -539,8 +573,14 @@ fn zsh_with_a_theme_that_sets_the_prompt_each_time() {
         "alias lumals=ls\nlumfn() { :; }\ntheme() { PS1='theme %# ' }\nprecmd_functions+=(theme)\nHISTSIZE=100\nSAVEHIST=100\n",
     )
     .unwrap();
-    let mut sh = Shell::start("zsh -l", &zsh, &["-l"], &home, &[]);
+    let mut sh = Shell::start("zsh -l", zsh, &["-l"], &home, &[], gap);
     exercise(&mut sh, &POSIX, &home);
+    assert_eq!(room_above(&mut sh, "theme % "), gap);
+    // Ctrl+L draws the prompt again, room included.
+    sh.tail.clear();
+    sh.send("\x0c");
+    sh.settle(Duration::from_millis(300));
+    assert_eq!(two_lines_before(&sh.tail, "theme % "), gap);
 }
 
 /// Oh My Zsh and others turn these on; they rewrite pasted text.
@@ -557,7 +597,7 @@ fn zsh_with_paste_magic() {
         "autoload -Uz bracketed-paste-magic url-quote-magic\nzle -N bracketed-paste bracketed-paste-magic\nzle -N self-insert url-quote-magic\nPS1='%# '\n",
     )
     .unwrap();
-    let mut sh = Shell::start("zsh with paste magic", &zsh, &["-l"], &home, &[]);
+    let mut sh = Shell::start("zsh with paste magic", &zsh, &["-l"], &home, &[], true);
     sh.wait(0, "the first prompt", |e| {
         e.contains(&EventKind::InputStart)
     });
@@ -580,8 +620,10 @@ fn fish() {
         "set -g fish_greeting\nfunction fish_prompt; echo -n '> '; end\nalias lumals=ls\nfunction lumfn; end\n",
     )
     .unwrap();
-    let mut sh = Shell::start("fish", &fish, &[], &home, &[]);
-    exercise(&mut sh, &FISH, &home);
+    for gap in [false, true] {
+        let mut sh = Shell::start("fish", &fish, &[], &home, &[], gap);
+        exercise(&mut sh, &FISH, &home);
+    }
 }
 
 #[test]
@@ -590,6 +632,8 @@ fn powershell() {
         return skip("pwsh");
     };
     let home = temp_home("pwsh");
-    let mut sh = Shell::start("pwsh", &pwsh, &["-NoLogo", "-NoProfile"], &home, &[]);
-    exercise(&mut sh, &PWSH, &home);
+    for gap in [false, true] {
+        let mut sh = Shell::start("pwsh", &pwsh, &["-NoLogo", "-NoProfile"], &home, &[], gap);
+        exercise(&mut sh, &PWSH, &home);
+    }
 }

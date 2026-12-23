@@ -4,6 +4,8 @@ import {
   HIGH_CONTRAST_LIGHT,
   LUMEN_DARK,
   LUMEN_LIGHT,
+  NOTEBOOK,
+  NOTEBOOK_NIGHT,
 } from './builtin';
 import {
   CATPPUCCIN_MOCHA,
@@ -20,6 +22,8 @@ export { DEFAULT_THEME };
 
 /** Every bundled theme, in gallery order. */
 export const THEMES: readonly Theme[] = [
+  NOTEBOOK,
+  NOTEBOOK_NIGHT,
   LUMEN_DARK,
   LUMEN_LIGHT,
   CATPPUCCIN_MOCHA,

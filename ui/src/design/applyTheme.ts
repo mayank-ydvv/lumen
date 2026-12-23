@@ -21,13 +21,16 @@ export interface TextColors {
 /** How much of the accent a selected row or a notice shows (`--color-accent-soft`). */
 const SOFT = 0.2;
 
+const chromeColor = (theme: Theme): string =>
+  theme.chrome ?? mix(theme.terminal.background, '#000000', SHADE[theme.kind]);
+
 /** The surfaces text is drawn on: chrome, terminal, raised, hovered, and a selected row in the
  * terminal's or the raised colour (`tokens.css`). */
 export function surfaces(theme: Theme, accent: string): string[] {
   const { background: bg, foreground: fg } = theme.terminal;
   const raised = mix(bg, fg, 0.07);
   return [
-    mix(bg, '#000000', SHADE[theme.kind]),
+    chromeColor(theme),
     bg,
     raised,
     mix(bg, fg, 0.11),
@@ -55,8 +58,8 @@ export function textColors(theme: Theme): TextColors {
     muted: read(mix(fg, bg, 0.32)),
     faint: read(mix(fg, bg, 0.55)),
     accent,
-    danger: read('#f0717d'),
-    ok: read('#6fcf97'),
+    danger: read((theme.ownSignals && theme.terminal.red) ?? '#f0717d'),
+    ok: read((theme.ownSignals && theme.terminal.green) ?? '#6fcf97'),
     warn: read('#f2b25c'),
   };
 }
@@ -67,6 +70,8 @@ export function applyTheme(theme: Theme, root: HTMLElement = document.documentEl
   style.setProperty('--t-bg', theme.terminal.background);
   style.setProperty('--t-fg', theme.terminal.foreground);
   style.setProperty('--t-shade', `${String(SHADE[theme.kind] * 100)}%`);
+  if (theme.chrome === undefined) style.removeProperty('--t-chrome');
+  else style.setProperty('--t-chrome', theme.chrome);
   for (const [name, color] of Object.entries(textColors(theme))) {
     style.setProperty(`--t-${name}`, color as string);
   }

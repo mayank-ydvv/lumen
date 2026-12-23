@@ -15,6 +15,10 @@ set -q LUMEN_SI_NONCE; or exit 0
 set -g __lumen_loaded 1
 set -g __lumen_nonce $LUMEN_SI_NONCE
 set -e LUMEN_SI_NONCE
+# Empty lines for the heading Lumen draws.
+set -g __lumen_gap ''
+set -q LUMEN_SI_GAP; and set -g __lumen_gap '\n\n'
+set -e LUMEN_SI_GAP
 set -g __lumen_ran ''
 set -g __lumen_pwd ''
 set -g __lumen_venv ''
@@ -86,6 +90,7 @@ function __lumen_prompt --on-event fish_prompt
         functions -c fish_prompt __lumen_orig_prompt
         function fish_prompt
             printf '\e]133;A;n=%s\a' $__lumen_nonce
+            printf $__lumen_gap
             __lumen_orig_prompt
             printf '\e]133;B;n=%s\a' $__lumen_nonce
         end

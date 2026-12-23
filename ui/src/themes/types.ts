@@ -9,5 +9,11 @@ export interface Theme {
   accent: string;
   /** All window text reaches 7:1, edges are stronger, and program colours are adjusted. */
   highContrast?: true;
+  /** Program colours are adjusted until they reach this contrast. */
+  programContrast?: number;
+  /** The title bar's colour; without it, a shade darker than the terminal. */
+  chrome?: string;
+  /** The window's red and green are the terminal's own. */
+  ownSignals?: true;
   terminal: ITheme & { background: string; foreground: string };
 }

@@ -4,6 +4,16 @@ import { defineConfig } from '@playwright/test';
 const PORT = 1421;
 const ci = process.env.CI !== undefined;
 
+const look = (name: string, theme: string) => ({
+  cookies: [],
+  origins: [
+    {
+      origin: `http://localhost:${String(PORT)}`,
+      localStorage: [{ name: 'lumen-mock:settings', value: JSON.stringify({ look: name, theme }) }],
+    },
+  ],
+});
+
 /** The UI with the mock core: no Rust and no real shell. */
 export default defineConfig({
   testDir: '.',
@@ -18,6 +28,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${String(PORT)}`,
     actionTimeout: 5000,
+    // These tests look at the plain terminal; the notebook page has its own (notebook.spec.ts).
+    storageState: look('classic', 'lumen-dark'),
     viewport: { width: 1200, height: 800 },
     // CI downloads Chromium; elsewhere the installed Chrome is used.
     ...(ci ? {} : { channel: 'chrome' }),

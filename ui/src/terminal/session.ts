@@ -36,6 +36,7 @@ import type { HoverPart } from '../input/editor';
 import { completeLine } from '../ipc/complete';
 import { searchHistory } from '../ipc/history';
 import { BlockView } from '../blocks/blockView';
+import type { PageGeometry } from '../page/headings';
 import { blockState } from '../blocks/blockModel';
 import { isTyping, typedCommand } from '../blocks/blockText';
 import type { PaneWatcher, RunPort } from '../workflows/run';
@@ -128,6 +129,8 @@ export class TerminalSession {
   private settings: Settings;
   /** Every command Lumen sends goes through this. */
   private readonly guard: SendGuard;
+  /** The shell was started with Lumen's hooks. */
+  hooked = false;
   /** Waiting for the first Enter, to see whether the shell's hooks work. */
   private armed = false;
   private lastTyped = 0;
@@ -185,10 +188,11 @@ export class TerminalSession {
     launch: Launch = {},
     restored?: string,
     connect = true,
+    page: PageGeometry | null = null,
   ): Promise<TerminalSession> {
     await fontsReady(settings);
     const session = new TerminalSession(container, theme, settings, events, launch);
-    session.mount();
+    session.mount(page);
     if (restored) session.showRestored(restored, connect ? 'restored' : 'disconnected');
     if (connect) await session.start();
     return session;
@@ -230,6 +234,23 @@ export class TerminalSession {
         this.onContainerResize();
       });
     }
+  }
+
+  /** Draws the pane as a notebook page, or (`null`) as a plain terminal. */
+  setPage(page: PageGeometry | null): void {
+    this.blocks?.setPage(page);
+    this.box?.setPage(page);
+    // On xterm's own element, whose padding FitAddon takes into account.
+    const { element } = this.term;
+    const padding = page ? `8px 16px 28px ${String(page.text)}px` : '';
+    if (!element || element.style.padding === padding) return;
+    element.style.padding = padding;
+    this.onContainerResize();
+  }
+
+  /** The row below the input line on the page. */
+  get footer(): HTMLElement | null {
+    return this.box?.footer ?? null;
   }
 
   focus(): void {
@@ -431,7 +452,7 @@ export class TerminalSession {
     this.term.dispose();
   }
 
-  private mount(): void {
+  private mount(page: PageGeometry | null): void {
     const { term } = this;
     term.loadAddon(this.fit);
     term.loadAddon(this.serializer);
@@ -449,10 +470,13 @@ export class TerminalSession {
         fillBox: (command) => this.fillBox(command),
         guard: (command, go) => this.guard.send({ commands: () => [command], go }),
         live: () => this.pane !== undefined && !this.ended,
+        hidesPrompt: () => this.box?.hidesPrompt === true,
+        boxArea: () => this.box?.covered ?? null,
       },
     );
     if (!this.isRemote) this.mountBox(this.blocks);
     this.loadWebgl();
+    this.setPage(page);
     this.fit.fit();
     this.grid.update(term.cols, term.rows);
 
@@ -554,6 +578,9 @@ export class TerminalSession {
         searchHistory: () => this.events.onSearchHistory?.(),
         onTyping: () => this.watcher?.typed(),
         onRiskyPaste: (text) => this.events.onRiskyPaste?.(text),
+        onMoved: () => {
+          blocks.refresh();
+        },
       },
     );
   }
@@ -609,6 +636,7 @@ export class TerminalSession {
       });
       this.connection.push(unlisten);
       this.armed = integration;
+      this.hooked = integration;
       const onData = term.onData((data) => {
         bench?.markInput();
         if (!isTyping(data) || !this.guard.hold(data)) this.onKeys(data);
