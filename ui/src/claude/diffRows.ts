@@ -1,4 +1,4 @@
-import type { Chunk } from '../ipc/agent';
+import type { Chunk, FileDiff } from '../ipc/agent';
 
 /** A stretch of lines in one column. A number is `null` when
  * it isn't known. */
@@ -23,6 +23,20 @@ const lines = (first: number, text: string[], height = text.length): Lines => {
     count: text.length,
   };
 };
+
+/** How many lines come and go without the refused parts. O(chunks). */
+export function accepted(
+  diff: FileDiff,
+  refused?: ReadonlySet<number>,
+): { added: number; removed: number } {
+  let { added, removed } = diff;
+  for (const chunk of diff.chunks) {
+    if (chunk.type !== 'part' || !refused?.has(chunk.part)) continue;
+    added -= chunk.added.length;
+    removed -= chunk.removed.length;
+  }
+  return { added, removed };
+}
 
 /** The chunks as rows. With `level`, both sides of a part get the same height, so that two
  * columns stay next to each other. O(lines). */

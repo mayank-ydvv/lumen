@@ -333,12 +333,20 @@ pub async fn agent_start(
                 "The terminal is in another folder now. Look at it again.",
             ));
         }
-        let found = place.found.filter(|f| f.supported).ok_or_else(|| {
+        // While it updates itself, there is no `claude` for up to a minute.
+        let found = place.found.ok_or_else(|| {
             bad(
                 "agent_missing",
-                "Claude Code isn’t installed here, or this version isn’t supported.",
+                "Claude Code can’t be found right now. If it is updating itself, try again in a \
+                 minute.",
             )
         })?;
+        if !found.supported {
+            return Err(bad(
+                "agent_version",
+                "Lumen doesn’t know this version of Claude Code yet. It still works in a tab.",
+            ));
+        }
         let trusted = decide(&app, &store, &place.folder, &trust)?;
         let start = Start {
             program: found.program,

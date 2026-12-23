@@ -65,13 +65,16 @@ export function AskCard({ ask, pane, wide, more, onAnswer }: Props) {
   return (
     <section
       aria-label="The agent asks"
-      className="flex max-h-[65%] shrink-0 flex-col border-t-2 border-accent bg-raised"
+      className="flex max-h-[65%] min-h-44 flex-col border-t-2 border-accent bg-raised"
     >
       {/* Says it to screen readers without moving the focus. */}
       <p role="status" className="sr-only">
         The agent is waiting for your answer: {heading(ask)}
       </p>
-      <div className="min-h-0 overflow-y-auto px-4 pt-3">
+      {/* Where something longer follows, that gives way instead. */}
+      <div
+        className={`overflow-y-auto px-4 pt-3 ${['command', 'other'].includes(ask.body.type) ? 'min-h-0' : 'max-h-40 shrink-0'}`}
+      >
         <h3 className="font-semibold">
           {heading(ask)}
           {more > 0 && (

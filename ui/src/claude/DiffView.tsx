@@ -9,15 +9,18 @@ export interface Choice {
 }
 
 /** What changes in a file: two columns when there is room, else one. Lines are never wrapped,
- * so both columns stay level. With `choice`, each part can be accepted or refused. */
+ * so both columns stay level. With `choice`, each part can be accepted or refused; `refused`
+ * are parts that were, once that is decided. */
 export const DiffView = memo(function DiffView(props: {
   diff: FileDiff;
   wide: boolean;
   choice?: Choice;
+  refused?: ReadonlySet<number> | undefined;
 }) {
   const { diff, wide } = props;
   const list = useMemo(() => rows(diff.chunks, wide), [diff, wide]);
   const choice = diff.byPart ? props.choice : undefined;
+  const shared = { list, choice, refused: choice?.refused ?? props.refused };
   return (
     <div
       role="group"
@@ -26,11 +29,11 @@ export const DiffView = memo(function DiffView(props: {
     >
       {wide ? (
         <div className="grid grid-cols-2 divide-x divide-line">
-          <Column list={list} side="left" choice={choice} />
-          <Column list={list} side="right" choice={choice} />
+          <Column {...shared} side="left" />
+          <Column {...shared} side="right" />
         </div>
       ) : (
-        <Column list={list} side="both" choice={choice} />
+        <Column {...shared} side="both" />
       )}
       {diff.cut && (
         <p className="border-t border-line px-3 py-1.5 font-ui text-fg-muted">
@@ -45,6 +48,7 @@ function Column(props: {
   list: Row[];
   side: 'left' | 'right' | 'both';
   choice: Choice | undefined;
+  refused: ReadonlySet<number> | undefined;
 }) {
   const { list, side, choice } = props;
   return (
@@ -72,13 +76,19 @@ function Column(props: {
           if (row.kind === 'same') {
             return <Stretch key={i} lines={side === 'left' ? row.left : row.right} sign=" " />;
           }
-          const refused = choice?.refused.has(row.part) === true;
+          const refused = props.refused?.has(row.part) === true;
           return (
             <div key={i}>
               {choice && (
                 <div className="sticky left-0 flex h-7 w-fit items-center gap-1 px-2 font-ui">
                   {side !== 'left' && <PartButtons part={row.part} choice={choice} />}
                 </div>
+              )}
+              {!choice && refused && (
+                // The same height in both columns.
+                <p className="h-6 px-3 font-ui text-[11.5px] leading-6 text-fg-muted">
+                  {side === 'right' ? '' : 'You refused this part. It isn’t in the file.'}
+                </p>
               )}
               <div className={refused ? 'opacity-45' : ''}>
                 {side !== 'right' && <Stretch lines={row.left} sign="-" />}

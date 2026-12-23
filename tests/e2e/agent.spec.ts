@@ -71,6 +71,33 @@ test('a change is reviewed part by part, and can be undone', async ({ page }) =>
   await question(page).getByRole('button', { name: 'Accept 1 of 2 parts' }).click();
   await expect(question(page)).toHaveCount(0);
   expect((await log(page)).answers).toEqual([{ type: 'allow', always: false, parts: [0] }]);
+  // The chat shows what was really done.
+  await expect(panel(page)).toContainText('You refused this part. It isn’t in the file.');
+  await panel(page).getByRole('button', { name: 'Make the panel narrow' }).click();
+  await shot(page, 'agent-part-refused');
+});
+
+test('a long question leaves room for everything else', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await begin(page);
+  await panel(page).getByRole('button', { name: 'New session' }).click();
+  await panel(page).getByRole('button', { name: 'Start a session' }).click();
+  await say(page, 'Fix the failing test');
+  await expect(question(page)).toBeVisible();
+  await shot(page, 'agent-tight');
+  const inner = await panel(page).evaluate((e) => [e.scrollHeight, e.clientHeight]);
+  expect(inner[0]).toBe(inner[1]);
+  const tabs = panel(page).getByRole('list', { name: 'Sessions' });
+  expect(await tabs.evaluate((e) => e.scrollHeight - e.clientHeight)).toBe(0);
+  const heading = question(page).getByRole('heading');
+  expect(
+    await heading.evaluate(
+      (e) => (e.parentElement?.scrollHeight ?? 0) - (e.parentElement?.clientHeight ?? 0),
+    ),
+  ).toBe(0);
+  for (const name of ['Accept the change', 'Deny']) {
+    await expect(question(page).getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test('undo lists the files first, then goes back', async ({ page }) => {

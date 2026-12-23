@@ -15,6 +15,7 @@ import { memo, useState } from 'react';
 import { errorMessage } from '../ipc';
 import { agentOutput, type ToolCard as Card } from '../ipc/agent';
 import { DiffView } from './DiffView';
+import { accepted } from './diffRows';
 import { TextButton } from './parts';
 import type { Item, Mark } from './session';
 import { useAgent } from './store';
@@ -40,7 +41,11 @@ export const ToolCard = memo(function ToolCard(props: {
   wide: boolean;
 }) {
   const { session, item, mark, wide } = props;
-  const { card, diff, state } = item;
+  const { card, state } = item;
+  // Only what was accepted is in the file.
+  const refused = mark?.reviewed?.refused;
+  const diff = mark?.reviewed?.diff ?? item.diff;
+  const count = diff && accepted(diff, refused);
   const [open, setOpen] = useState(diff !== null && diff.added + diff.removed <= OPEN_LINES);
   const Icon = ICONS[card.kind];
   return (
@@ -57,9 +62,9 @@ export const ToolCard = memo(function ToolCard(props: {
       >
         <Icon size={14} className="shrink-0 text-fg-muted" aria-hidden />
         <span className="min-w-0 flex-1 truncate font-mono text-[12px]">{card.title}</span>
-        {diff && (
+        {count && (
           <span className="shrink-0 font-mono text-[11.5px] text-fg-muted tabular-nums">
-            +{diff.added} −{diff.removed}
+            +{count.added} −{count.removed}
           </span>
         )}
         <State state={state} />
@@ -72,7 +77,7 @@ export const ToolCard = memo(function ToolCard(props: {
       {open && (
         <div className="border-t border-line px-2.5 py-2">
           {diff ? (
-            <DiffView diff={diff} wide={wide} />
+            <DiffView diff={diff} wide={wide} refused={refused} />
           ) : (
             <pre className="max-h-48 overflow-auto font-mono text-[12px] break-all whitespace-pre-wrap text-fg-muted select-text">
               {card.detail}

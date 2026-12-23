@@ -44,7 +44,7 @@ export function AgentPanel() {
         wide ? 'absolute inset-0 z-10' : 'w-[min(420px,50vw)] shrink-0'
       }`}
     >
-      <header className="flex items-center gap-1 border-b border-line py-1.5 pr-2 pl-4">
+      <header className="flex shrink-0 items-center gap-1 border-b border-line py-1.5 pr-2 pl-4">
         <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold">
           {session?.title ?? past?.title ?? 'Agent panel'}
         </h2>
@@ -133,7 +133,7 @@ function Sessions(props: { sessions: AgentSession[]; current: number | null }) {
   return (
     <ul
       aria-label="Sessions"
-      className="flex gap-1 overflow-x-auto border-b border-line px-2 py-1.5"
+      className="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-2 py-1.5"
     >
       {props.sessions.map((s) => (
         <li

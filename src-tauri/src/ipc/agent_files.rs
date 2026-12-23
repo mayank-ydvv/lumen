@@ -166,7 +166,7 @@ pub async fn agent_file_edit(
             let found = place(env)?;
             let program = found
                 .found
-                .ok_or_else(|| bad("agent_missing", "Claude Code isn’t installed."))?
+                .ok_or_else(|| bad("agent_missing", "Claude Code can’t be found right now."))?
                 .program;
             let claude = mcp::Claude {
                 program: &program,

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { AgentEvent, Ask, Block } from '../ipc/agent';
-import { rows } from './diffRows';
-import { apply, MAX_ITEMS, newSession, sent, short, type AgentSession } from './session';
+import type { AgentEvent, Ask, Block, Chunk, FileDiff } from '../ipc/agent';
+import { accepted, rows } from './diffRows';
+import { answered, apply, MAX_ITEMS, newSession, sent, short, type AgentSession } from './session';
 
 const start = (): AgentSession =>
   newSession({ id: 1, pane: 1, folder: '/work/proj', trusted: true, mode: 'ask' });
@@ -54,6 +54,41 @@ describe('a session', () => {
       { key: 'b', state: 'running' },
     ]);
     expect(s.marks).toEqual({ b: { point: 3, accepted: true } });
+  });
+
+  it('remembers which parts of a change were refused', () => {
+    const part = (n: number): Chunk => ({
+      type: 'part',
+      part: n,
+      old: n + 1,
+      new: n + 1,
+      removed: ['a'],
+      added: ['b', 'c'],
+    });
+    const diff: FileDiff = {
+      path: 'a.txt',
+      created: false,
+      byPart: true,
+      cut: false,
+      added: 4,
+      removed: 2,
+      chunks: [part(0), part(1)],
+    };
+    const s = play([
+      tool('t'),
+      { type: 'ask', ask: { ...ask('q'), body: { type: 'change', diff } } },
+    ]);
+    const some = answered(s, 'q', { type: 'allow', always: false, parts: [0] });
+    expect(some.asks).toEqual([]);
+    expect(some.marks).toEqual({ t: { reviewed: { diff, refused: new Set([1]) } } });
+    expect(accepted(diff, some.marks.t?.reviewed?.refused)).toEqual({ added: 2, removed: 1 });
+    // All or nothing: the card already says it.
+    for (const answer of [
+      { type: 'allow', always: false, parts: null },
+      { type: 'deny', reason: '' },
+    ] as const) {
+      expect(answered(s, 'q', answer)).toMatchObject({ asks: [], marks: {} });
+    }
   });
 
   it('drops open questions when a turn or the session ends', () => {

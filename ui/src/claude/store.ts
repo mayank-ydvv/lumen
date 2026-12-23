@@ -23,7 +23,15 @@ import { useTabs } from '../store/tabs';
 import { useUi } from '../store/ui';
 import { openSessions } from '../terminal/registry';
 import { focusedSession } from '../terminal/focused';
-import { apply, newSession, pastItems, sent, type AgentSession, type Item } from './session';
+import {
+  answered,
+  apply,
+  newSession,
+  pastItems,
+  sent,
+  type AgentSession,
+  type Item,
+} from './session';
 
 /** What the core said about the focused pane's folder. */
 export type Place =
@@ -203,7 +211,7 @@ export const useAgent = create<AgentStore>()((set, get) => {
         ?.asks.some((a) => a.id === ask && a.body.type === 'plan');
       const ok = await attempt(() => agentAnswer(id, ask, answer));
       if (!ok) return;
-      change(id, (s) => ({ ...s, asks: s.asks.filter((a) => a.id !== ask) }));
+      change(id, (s) => answered(s, ask, answer));
       // Claude Code leaves plan mode by itself once a plan is accepted.
       if (plan === true && answer.type === 'allow') await get().setMode(id, 'ask');
     },

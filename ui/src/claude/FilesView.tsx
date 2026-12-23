@@ -94,7 +94,7 @@ export function FilesView({ pane }: { pane: number }) {
       )}
       {file && (
         // Another file starts anew, also with what is hidden in it.
-        <div key={`${page}/${scope}`} className="mt-3 flex min-h-0 flex-1 flex-col">
+        <div key={`${page}/${scope}`} className="mt-3 flex flex-1 flex-col">
           {text ? (
             <TextEditor pane={pane} preview={!json} />
           ) : (

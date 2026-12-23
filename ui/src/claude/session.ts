@@ -1,6 +1,7 @@
 import type {
   Account,
   AgentEvent,
+  Answer,
   Ask,
   Block,
   FileDiff,
@@ -40,6 +41,8 @@ export interface Mark {
   point?: number;
   /** Why there is none. */
   problem?: string;
+  /** The change as it was reviewed, when only some of its parts were accepted. */
+  reviewed?: { diff: FileDiff; refused: ReadonlySet<number> };
 }
 
 export interface AgentSession {
@@ -160,6 +163,18 @@ const mark = (s: AgentSession, id: string, add: Mark): AgentSession => ({
   ...s,
   marks: { ...s.marks, [id]: { ...s.marks[id], ...add } },
 });
+
+/** The session once a question is answered. Remembers which parts of a change were refused. */
+export function answered(s: AgentSession, ask: string, answer: Answer): AgentSession {
+  const about = s.asks.find((a) => a.id === ask);
+  const next = { ...s, asks: s.asks.filter((a) => a.id !== ask) };
+  if (about?.body.type !== 'change' || answer.type !== 'allow' || !answer.parts) return next;
+  const { diff } = about.body;
+  const kept = new Set(answer.parts);
+  const all = diff.chunks.flatMap((c) => (c.type === 'part' ? [c.part] : []));
+  const refused = new Set(all.filter((part) => !kept.has(part)));
+  return mark(next, about.toolUse, { reviewed: { diff, refused } });
+}
 
 /** The person's message, on its way. */
 export function sent(s: AgentSession, text: string): AgentSession {

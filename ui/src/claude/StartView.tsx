@@ -110,7 +110,8 @@ function Missing() {
   return (
     <div className="mt-4 leading-relaxed">
       <p>
-        Claude Code isn’t installed, or the terminal can’t find it. Install it, then look again.
+        Claude Code isn’t installed, or the terminal can’t find it. Install it, then look again. If
+        it is updating itself, that takes up to a minute.
       </p>
       <p className="mt-2">
         <TextButton
