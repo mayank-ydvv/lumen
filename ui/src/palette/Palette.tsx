@@ -15,7 +15,8 @@ import { useBuilder } from '../learn/builder';
 import { useExplain } from '../learn/explain';
 import { useWorkflows } from '../store/workflows';
 import { focusedSession } from '../terminal/focused';
-import { THEMES } from '../themes';
+import { allThemes } from '../themes';
+import { usePlugins } from '../plugins/store';
 import { highlight, paletteItems, type PaletteItem } from './items';
 
 const PAST_COMMANDS = 5;
@@ -42,6 +43,7 @@ function PaletteDialog() {
   const shells = useProfiles((s) => s.shells);
   const hosts = useSshHosts((s) => s.hosts);
   const workflows = useWorkflows((s) => s.saved);
+  const plugins = usePlugins((s) => s.plugins);
   const [query, setQuery] = useState('');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [selected, setSelected] = useState(0);
@@ -62,8 +64,11 @@ function PaletteDialog() {
         profiles,
         shells,
         hosts,
-        themes: THEMES,
+        themes: allThemes(),
         workflows,
+        plugins,
+        runPlugin: usePlugins.getState().run,
+        openPluginPanel: usePlugins.getState().openPanel,
         openWorkflow: ({ id, workflow }) => {
           useWorkflows.getState().show({ kind: 'run', id, workflow });
         },
@@ -74,7 +79,7 @@ function PaletteDialog() {
           useSettings.getState().update({ theme });
         },
       }),
-    [keymap, profiles, shells, hosts, workflows],
+    [keymap, profiles, shells, hosts, workflows, plugins],
   );
   const all = useMemo(
     () => items.map((item) => ({ key: item.key, title: item.title, hits: [], item })),
@@ -155,7 +160,7 @@ function PaletteDialog() {
                 ui.searchOpen ||
                 ui.historyOpen ||
                 ui.findPane ||
-                document.activeElement?.closest('aside') || // the lessons drawer
+                document.activeElement?.closest('aside, [data-region="panel"]') || // the lessons drawer, the tour
                 useWorkflows.getState().view ||
                 useAsk.getState().open ||
                 useBuilder.getState().open ||
