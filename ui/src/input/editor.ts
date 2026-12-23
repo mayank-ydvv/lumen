@@ -7,6 +7,7 @@ import {
   history,
   historyKeymap,
   insertNewline,
+  isolateHistory,
   redo,
   standardKeymap,
   undo,
@@ -156,6 +157,8 @@ export class BoxEditor {
       changes: { from: 0, to: state.doc.length, insert: text },
       selection: EditorSelection.cursor(state.toText(text).length),
       scrollIntoView: true,
+      // One undo brings back what was typed, even just before.
+      annotations: isolateHistory.of('full'),
     });
   }
 

@@ -38,7 +38,6 @@ export function StartPage(props: {
   const start = useStart(view);
   const pro = useSettings((s) => s.settings.skill === 'pro');
   const [folders, setFolders] = useState<(RecentFolder & { used: string })[]>([]);
-  const [, refused] = useState(0);
   const fresh = start !== null;
 
   useEffect(() => {
@@ -78,7 +77,7 @@ export function StartPage(props: {
                 key={f.path}
                 title={`${f.path}\nRuns ${command}`}
                 onClick={() => {
-                  if (session?.run(command) !== true) refused((n) => n + 1);
+                  session?.run(command);
                 }}
                 right={f.used}
                 about={gitText(f.git)}

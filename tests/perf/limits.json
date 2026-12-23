@@ -16,6 +16,11 @@
     "unit": "ms",
     "budget": 16
   },
+  "scrollPage": {
+    "what": "The same through 60 commands with notes, 95th percentile",
+    "unit": "ms",
+    "budget": 16
+  },
   "flood": { "what": "Longest pause while 100 MB of output arrive", "unit": "ms", "budget": 250 },
   "start": {
     "what": "Launch to first prompt, median",

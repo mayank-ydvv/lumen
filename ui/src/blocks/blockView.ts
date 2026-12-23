@@ -51,8 +51,9 @@ export interface BlockChrome {
   } | null;
   /** The running command, when its first line has scrolled out of view. */
   sticky: { id: number; command: string | null; startedAt: number } | null;
-  /** The prompt being shown, when its lines are in view: where help for it can go. */
-  prompt: { top: number; bottom: number } | null;
+  /** The prompt being shown, when its lines are in view: where help for it can go.
+   * `boxed`: the input line has it, so the shell shows nothing below it. */
+  prompt: { top: number; bottom: number; boxed: boolean } | null;
 }
 
 /** A command in view, for the notes beside the page. */
@@ -397,11 +398,15 @@ export class BlockView {
     const top = this.model.prompt?.start ?? this.model.prompt?.input?.marker;
     const shown =
       top !== undefined && !top.isDisposed && cursorLine < buf.viewportY + term.rows && !running;
+    const area = this.page && this.deps.boxArea();
     const prompt = shown
-      ? ((this.page && this.deps.boxArea()) ?? {
-          top: Math.round(y0 + Math.max(0, top.line - buf.viewportY) * rowHeight),
-          bottom: Math.round(y0 + (cursorLine - buf.viewportY + 1) * rowHeight),
-        })
+      ? {
+          ...(area ?? {
+            top: Math.round(y0 + Math.max(0, top.line - buf.viewportY) * rowHeight),
+            bottom: Math.round(y0 + (cursorLine - buf.viewportY + 1) * rowHeight),
+          }),
+          boxed: area !== null,
+        }
       : null;
     this.setChrome({ hover, sticky, prompt });
   }

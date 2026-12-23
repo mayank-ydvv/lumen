@@ -357,9 +357,11 @@ export class TerminalSession {
   }
 
   /** Puts a command on the input line and runs it, as if typed there (the danger shield looks
-   * at it too). `false` when the input line isn't in charge. */
-  run(command: string): boolean {
-    return this.box?.active === true && this.insertCommand(command) && this.box.submit();
+   * at it too). In place of something typed it is only put there: undo brings that back. */
+  run(command: string): void {
+    if (this.box?.active !== true) return;
+    const { empty } = this.box;
+    if (this.insertCommand(command) && empty) this.box.submit();
   }
 
   /** Text on the empty input line. */

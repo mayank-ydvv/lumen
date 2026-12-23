@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { check } from './axe.js';
-import { box, ran } from './helpers.js';
+import { box, palette, ran } from './helpers.js';
 import { look } from './playwright.config.js';
 
 test.use({ storageState: look('notebook', 'notebook') });
@@ -166,6 +166,26 @@ test.describe('the start page', () => {
     await expect(heading(page, 'weather-app')).toBeVisible();
     await expect(startPage(page)).toHaveCount(0);
     expect(await ran(page)).toEqual(['cd /Users/ada/projects/weather-app']);
+  });
+
+  test('it steps aside while the shell has the line', async ({ page }) => {
+    await start(page);
+    await page.keyboard.type('git ');
+    await expect(startPage(page)).toBeVisible();
+    await palette(page, 'edit in the shell', 'Edit in the shell');
+    await expect(startPage(page)).toHaveCount(0);
+  });
+
+  test('something half typed is not lost to a folder', async ({ page }) => {
+    await start(page);
+    await page.keyboard.type('git commit');
+    await startPage(page)
+      .getByRole('button', { name: /weather-app/ })
+      .click();
+    await expect(box(page)).toHaveText('cd /Users/ada/projects/weather-app');
+    expect(await ran(page)).toEqual([]);
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(box(page)).toHaveText('git commit');
   });
 
   test('a command to try is only put on the line', async ({ page }) => {

@@ -288,7 +288,7 @@ export class InputBox {
   }
 
   private showHint(): void {
-    this.hint.hidden = (this.editor?.text ?? '') !== '';
+    this.hint.hidden = !this.empty;
   }
 
   /** Columns for typing: on the page the box covers the prompt and has them all. */
@@ -309,17 +309,22 @@ export class InputBox {
     this.show(false);
   }
 
-  /** Runs what is in the box. `false` when it can't. */
-  submit(): boolean {
-    if (!this.active || !this.editor) return false;
+  /** Nothing is typed in the box. */
+  get empty(): boolean {
+    return (this.editor?.text ?? '') === '';
+  }
+
+  /** Runs what is in the box. */
+  submit(): void {
+    if (!this.active || !this.editor) return;
     const { text } = this.editor;
     // Never on top of text the shell has: both would run as one line.
     if (!this.atEmptyPrompt()) {
       this.release();
-      return false;
+      return;
     }
     const typed = text.trim() === '' ? '' : typedCommand(text, this.multiline());
-    if (typed === null) return false;
+    if (typed === null) return;
     const done = () => {
       this.checking = false;
       return this.active && this.editor?.text === text;
@@ -342,7 +347,6 @@ export class InputBox {
       },
     );
     if (!started) this.checking = false;
-    return started;
   }
 
   private control(byte: string): void {

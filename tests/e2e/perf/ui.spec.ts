@@ -5,19 +5,25 @@ import { box, ran } from '../helpers.js';
 const KEYS = 120;
 
 async function start(page: Page, settings: object): Promise<void> {
-  await page.addInitScript((saved) => {
-    localStorage.setItem('lumen-mock:settings', JSON.stringify({ skill: 'pro', ...saved }));
-    // Without WebGL, xterm.js draws with elements, whose changes a test can see.
-    const context = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (
-      this: HTMLCanvasElement,
-      ...args: unknown[]
-    ) {
-      return args[0] === 'webgl2' ? null : Reflect.apply(context, this, args);
-    } as typeof context;
-  }, settings);
+  await page.addInitScript(
+    (saved) => {
+      localStorage.setItem('lumen-mock:settings', JSON.stringify({ skill: 'pro', ...saved }));
+      // Without WebGL, xterm.js draws with elements, whose changes a test can see.
+      const context = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (
+        this: HTMLCanvasElement,
+        ...args: unknown[]
+      ) {
+        return args[0] === 'webgl2' ? null : Reflect.apply(context, this, args);
+      } as typeof context;
+    },
+    { ...settings, ...OVERRIDES },
+  );
   await page.goto('/');
 }
+
+/** For comparing looks and levels: `LUMEN_PERF_SETTINGS='{"look":"classic"}' pnpm perf:ui`. */
+const OVERRIDES = JSON.parse(process.env.LUMEN_PERF_SETTINGS ?? '{}') as object;
 
 /** Types into the focused place and gives each key's time until the change in `where` is painted. */
 async function keyTimes(page: Page, where: string): Promise<number[]> {
@@ -139,4 +145,27 @@ test('100 MB of output, then scrolling through it', async ({ page }) => {
     ),
   };
   expect(report(measured)).toBe(true);
+});
+
+test('scrolling through many commands, with notes beside them', async ({ page }) => {
+  await start(page, { skill: 'beginner' });
+  await expect(box(page)).toBeFocused();
+  const commands = ['ls', 'git status', 'pnpm test', 'gti status'];
+  for (let n = 0; n < 60; n++) {
+    await page.keyboard.type(commands[n % 4] as string);
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await ran(page)).length).toBe(n + 1);
+    await expect(box(page)).toBeFocused();
+  }
+  const at100 = await page.locator('.xterm').boundingBox();
+  await page.mouse.move((at100?.x ?? 0) + 300, (at100?.y ?? 0) + 200);
+  const scroll = await frames(page);
+  for (const step of [-120, 120]) {
+    for (let n = 0; n < 75; n++) {
+      await page.mouse.wheel(0, step);
+      await page.waitForTimeout(16);
+    }
+  }
+  const work = (await scroll()).map((frame) => frame.work);
+  expect(report({ scrollPage: at(work, 0.95) })).toBe(true);
 });

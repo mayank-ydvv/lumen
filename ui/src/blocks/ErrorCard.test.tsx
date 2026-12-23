@@ -24,7 +24,7 @@ function fakeView() {
     fullScreen: false,
     prompts: 1,
   };
-  const chrome = { hover: null, sticky: null, prompt: { top: 10, bottom: 30 } };
+  const chrome = { hover: null, sticky: null, prompt: { top: 10, bottom: 30, boxed: false } };
   const blocks: { id: number; command: string; truncated: boolean }[] = [];
   const listeners = new Set<() => void>();
   const insert = vi.fn(() => true);

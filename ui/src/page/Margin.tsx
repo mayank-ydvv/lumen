@@ -130,7 +130,8 @@ export function Margin(props: { view: BlockView; pane: number; paneId: string })
 
 function Note(props: {
   anchor: number;
-  /** Lines that are always shown. */ least?: number;
+  /** Lines that are always shown. */
+  least?: number;
   onMore?: () => void;
   children: ReactNode;
 }) {
