@@ -50,6 +50,8 @@ pub struct LessonInfo {
     pub done: u32,
     /// Why it can't be started here.
     pub problem: Option<String>,
+    /// The plugin it comes from; `null` for Lumen's own.
+    pub plugin: Option<String>,
 }
 
 /// The lessons and what was learned so far.
@@ -107,7 +109,7 @@ pub struct LessonProgress {
 
 /// A started lesson.
 struct Run {
-    lesson: &'static Lesson,
+    lesson: Lesson,
     practice: Practice,
     step: usize,
     /// Its pane was opened, so the folder may go once the pane has.
@@ -147,7 +149,7 @@ impl LessonState {
             run.step += 1;
         }
         Some(Checked {
-            lesson: &run.lesson.id,
+            lesson: run.lesson.id.clone(),
             step: u32::try_from(run.step).unwrap_or(u32::MAX),
             miss,
         })
@@ -155,7 +157,7 @@ impl LessonState {
 }
 
 struct Checked {
-    lesson: &'static str,
+    lesson: String,
     step: u32,
     miss: Option<Miss>,
 }
@@ -219,18 +221,33 @@ fn launch_options(
         })
 }
 
+/// The lesson `id`, Lumen's own or a plugin's.
+fn find(app: &AppHandle, store: &Store, id: &str) -> Option<Lesson> {
+    if let Some(own) = lesson(id) {
+        return Some(own.clone());
+    }
+    let mut added = super::plugins::lessons(app, store).into_iter();
+    added.find(|(_, l)| l.id == id).map(|(_, l)| l)
+}
+
 /// The lessons, with progress.
 ///
 /// # Errors
 /// Fails if the background job could not run, or on a database error.
 #[tauri::command]
-pub async fn lessons_list(store: State<'_, Arc<Store>>) -> Result<LessonList, IpcError> {
+pub async fn lessons_list(
+    app: AppHandle,
+    store: State<'_, Arc<Store>>,
+) -> Result<LessonList, IpcError> {
     let store = Arc::clone(&store);
     super::learn::blocking(move || {
         let done: HashMap<_, _> = store.lesson_steps()?.into_iter().collect();
-        let infos: Vec<_> = lessons()
-            .iter()
-            .map(|l| {
+        let built_in = lessons().iter().map(|l| (None, l.clone()));
+        let added = super::plugins::lessons(&app, &store);
+        let added = added.into_iter().map(|(plugin, l)| (Some(plugin), l));
+        let infos: Vec<_> = built_in
+            .chain(added)
+            .map(|(plugin, l)| {
                 let steps = u32::try_from(l.steps.len()).unwrap_or(u32::MAX);
                 LessonInfo {
                     id: l.id.clone(),
@@ -240,7 +257,10 @@ pub async fn lessons_list(store: State<'_, Arc<Store>>) -> Result<LessonList, Ip
                     steps,
                     // A lesson may get shorter in an update.
                     done: done.get(&l.id).copied().unwrap_or(0).min(steps),
-                    problem: launch_options(&store, l, (80, 24)).err().map(|e| e.message),
+                    problem: launch_options(&store, &l, (80, 24))
+                        .err()
+                        .map(|e| e.message),
+                    plugin,
                 }
             })
             .collect();
@@ -267,8 +287,8 @@ pub async fn lesson_start(
 ) -> Result<LessonRun, IpcError> {
     let (store, state, root) = (Arc::clone(&store), state.inner().clone(), root(&app)?);
     super::learn::blocking(move || {
-        let lesson = lesson(&id).ok_or_else(|| failed("There is no such lesson."))?;
-        launch_options(&store, lesson, (80, 24))?;
+        let lesson = find(&app, &store, &id).ok_or_else(|| failed("There is no such lesson."))?;
+        launch_options(&store, &lesson, (80, 24))?;
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default();
@@ -285,13 +305,13 @@ pub async fn lesson_start(
             live.runs.remove(&run);
         }
         prune(&root, |run| live.uses(run));
-        let practice = Practice::create(&root, lesson, number)
+        let practice = Practice::create(&root, &lesson, number)
             .map_err(|e| failed(format!("The practice folder could not be made: {e}")))?;
         let run = practice.run.clone();
         live.runs.insert(
             run.clone(),
             Run {
-                lesson,
+                lesson: lesson.clone(),
                 practice,
                 step: 0,
                 opened: false,
@@ -329,7 +349,7 @@ pub(crate) fn launch(
     size: (u16, u16),
 ) -> Option<SpawnOptions> {
     let practice = Practice::find(&root(app).ok()?, run)?;
-    let mut opts = launch_options(store, lesson(lesson_of(run)?)?, size).ok()?;
+    let mut opts = launch_options(store, &find(app, store, lesson_of(run)?)?, size).ok()?;
     let start = practice.path();
     let inside = cwd
         .map(PathBuf::from)
@@ -437,7 +457,7 @@ fn check_commands(
         if checked.miss.is_none() {
             let saved = app
                 .state::<Arc<Store>>()
-                .save_lesson_steps(checked.lesson, checked.step);
+                .save_lesson_steps(&checked.lesson, checked.step);
             if let Err(err) = saved {
                 eprintln!("lumen: lesson progress not saved: {err}");
             }
@@ -465,7 +485,7 @@ mod tests {
         state.live().runs.insert(
             run.clone(),
             Run {
-                lesson,
+                lesson: lesson.clone(),
                 practice,
                 step: 0,
                 opened: false,

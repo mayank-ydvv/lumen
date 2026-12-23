@@ -9,7 +9,7 @@ import { create } from 'zustand';
 
 /** Transient UI state that is never saved. */
 export type SettingsSection =
-  'appearance' | 'terminal' | 'learn' | 'ai' | 'profiles' | 'ssh' | 'keyboard';
+  'appearance' | 'terminal' | 'learn' | 'ai' | 'profiles' | 'ssh' | 'plugins' | 'keyboard';
 
 /** A tab of the project panel. */
 export type Tool = 'git' | 'scripts' | 'docker';
@@ -43,6 +43,10 @@ interface UiStore {
   /** The project panel: Git and the like. It takes the Agent panel's place. */
   toolsOpen: boolean;
   tool: Tool;
+  /** The plugin whose panel is open. It takes the same place too. */
+  pluginPanel: string | null;
+  showPluginPanel: (plugin: string) => void;
+  closePluginPanel: () => void;
   /** Opens the project panel at a tab. */
   showTool: (tool: Tool) => void;
   closeTools: () => void;
@@ -102,7 +106,7 @@ export const useUi = create<UiStore>()((set) => ({
   },
   agentOpen: false,
   setAgentOpen: (agentOpen) => {
-    set(agentOpen ? { agentOpen, toolsOpen: false } : { agentOpen });
+    set(agentOpen ? { agentOpen, toolsOpen: false, pluginPanel: null } : { agentOpen });
   },
   agentWaiting: false,
   setAgentWaiting: (agentWaiting) => {
@@ -111,7 +115,14 @@ export const useUi = create<UiStore>()((set) => ({
   toolsOpen: false,
   tool: 'git',
   showTool: (tool) => {
-    set({ tool, toolsOpen: true, agentOpen: false });
+    set({ tool, toolsOpen: true, agentOpen: false, pluginPanel: null });
+  },
+  pluginPanel: null,
+  showPluginPanel: (pluginPanel) => {
+    set({ pluginPanel, toolsOpen: false, agentOpen: false });
+  },
+  closePluginPanel: () => {
+    set({ pluginPanel: null });
   },
   closeTools: () => {
     set({ toolsOpen: false });

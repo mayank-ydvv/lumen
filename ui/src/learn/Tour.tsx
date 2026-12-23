@@ -8,7 +8,7 @@ import { useProfiles } from '../store/profiles';
 import { flushSettings, useSettings } from '../store/settings';
 import { useUi } from '../store/ui';
 import { focusedSession } from '../terminal/focused';
-import { THEMES } from '../themes';
+import { allThemes } from '../themes';
 import { WINDOW_KIND } from '../windowKind';
 import { Button } from '../workflows/ui';
 
@@ -50,7 +50,7 @@ function closeTour(): void {
 export function Tour() {
   const tour = useUi((s) => s.tour);
   // It would cover the buttons of the panel on the right.
-  const covers = useUi((s) => s.agentOpen || s.toolsOpen);
+  const covers = useUi((s) => s.agentOpen || s.toolsOpen || s.pluginPanel !== null);
   const card = useRef<HTMLDivElement>(null);
   const byHand = tour?.byHand === true;
   const hidden = tour === null || covers || WINDOW_KIND !== 'main';
@@ -181,7 +181,7 @@ function ThemeStep() {
         }}
         className="grid grid-cols-5 gap-2"
       >
-        {THEMES.map((t) => (
+        {allThemes().map((t) => (
           <RadioGroup.Item
             key={t.id}
             value={t.id}

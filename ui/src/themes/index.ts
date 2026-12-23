@@ -32,6 +32,16 @@ export const THEMES: readonly Theme[] = [
   HIGH_CONTRAST_LIGHT,
 ];
 
+let added: readonly Theme[] = [];
+
+/** Sets the themes that come from plugins. */
+export function setPluginThemes(themes: readonly Theme[]): void {
+  added = themes;
+}
+
+/** Bundled themes, then those of plugins. */
+export const allThemes = (): readonly Theme[] => [...THEMES, ...added];
+
 export function themeById(id: string): Theme {
-  return THEMES.find((t) => t.id === id) ?? DEFAULT_THEME;
+  return allThemes().find((t) => t.id === id) ?? DEFAULT_THEME;
 }

@@ -42,6 +42,7 @@ pub struct Lesson {
     #[serde(default = "yes")]
     pub windows: bool,
     /// What is in the practice folder at the start.
+    #[serde(default)]
     pub(crate) setup: Vec<Item>,
     /// In order.
     pub steps: Vec<Step>,
@@ -292,6 +293,45 @@ static LESSONS: LazyLock<Vec<Lesson>> = LazyLock::new(|| {
 #[must_use]
 pub fn lessons() -> &'static [Lesson] {
     &LESSONS
+}
+
+impl Lesson {
+    /// Reads a lesson that didn't come with Lumen. Its practice files can't be hidden ones or
+    /// make a Git project: a `.git/config` can name programs that Git then runs by itself, also
+    /// from a shell's prompt.
+    ///
+    /// # Errors
+    /// Says what is wrong with it.
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let lesson: Self = serde_saphyr::from_str(text).map_err(|e| e.to_string())?;
+        // The id becomes part of a folder's name.
+        let plain = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-';
+        if lesson.id.is_empty() || lesson.id.len() > 40 || !lesson.id.bytes().all(plain) {
+            return Err("`id` must be small letters, digits and hyphens, at most 40.".to_owned());
+        }
+        if lesson.steps.is_empty() || lesson.shells.is_empty() {
+            return Err("A lesson needs `steps` and `shells`.".to_owned());
+        }
+        let harmless = |part: &str| {
+            !part.is_empty()
+                && !part.starts_with(['.', '-', ' '])
+                && !part.eq_ignore_ascii_case("HEAD") // with it, a folder can be a bare project
+                && part.chars().all(|c| c.is_alphanumeric() || " .-_".contains(c))
+        };
+        let names = lesson
+            .setup
+            .iter()
+            .flat_map(|i| [&i.file, &i.folder])
+            .flatten();
+        for name in names {
+            if !name.split('/').all(harmless) {
+                return Err(format!(
+                    "`{name}`: practice files need plain names that don't start with a dot."
+                ));
+            }
+        }
+        Ok(lesson)
+    }
 }
 
 /// The lesson called `id`.

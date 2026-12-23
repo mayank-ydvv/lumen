@@ -1,0 +1,15 @@
+{
+  "id": "hello-lumen",
+  "name": "Hello Lumen",
+  "version": "1.0.0",
+  "about": "An example with a command, a panel, a theme and a lesson.",
+  "main": "main.js",
+  "commands": [
+    { "id": "date", "title": "Insert the date command" },
+    { "id": "count", "title": "Count the lines of the last output" }
+  ],
+  "panel": { "title": "Last command", "page": "panel.html" },
+  "themes": ["dusk.json"],
+  "lessons": ["lessons/hello.yaml"],
+  "permissions": ["pty.read", "pty.write"]
+}

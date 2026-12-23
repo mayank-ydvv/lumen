@@ -1,0 +1,9 @@
+{
+  "name": "@lumen/plugin-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Types for writing Lumen plugins.",
+  "license": "MIT OR Apache-2.0",
+  "types": "index.d.ts",
+  "files": ["index.d.ts"]
+}

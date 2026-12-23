@@ -14,6 +14,8 @@ interface SettingsStore {
   keymap: Keymap;
   /** Loads the saved settings from the core. Falls back to defaults on failure. */
   load: () => Promise<void>;
+  /** Looks the theme up again, after the list of themes changed. */
+  restyle: () => void;
   /** Applies a change at once and saves it shortly after. */
   update: (patch: Partial<Settings>) => void;
 }
@@ -52,6 +54,9 @@ export const useSettings = create<SettingsStore>()((set, get) => ({
     } catch (err) {
       console.warn(`lumen: using default settings: ${errorMessage(err)}`);
     }
+  },
+  restyle: () => {
+    set(derive({ ...get().settings }));
   },
   update: (patch) => {
     set(derive({ ...get().settings, ...patch }));

@@ -296,6 +296,49 @@ export const commands = {
 	 */
 	lessonStart: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<LessonRun>("lesson_start", { id }, options),
 	/**
+	 * The installed plugins, in the order they were installed.
+	 * 
+	 * # Errors
+	 * Fails if the background job could not run, or on a database error.
+	 */
+	pluginsList: (options?: InvokeOptions) => __TAURI_INVOKE<PluginInfo_Serialize[]>("plugins_list", undefined, options),
+	/**
+	 * Reads the plugin in `folder` and says what it is and wants. Installs nothing.
+	 * 
+	 * # Errors
+	 * Says why it isn't a plugin, or what is wrong with it.
+	 */
+	pluginLook: (folder: string, options?: InvokeOptions) => __TAURI_INVOKE<PluginPreview_Serialize>("plugin_look", { folder }, options),
+	/**
+	 * Installs what [`plugin_look`] showed, and switches it on. Exactly those files: the folder is
+	 * not read again.
+	 * 
+	 * # Errors
+	 * Fails if something else was looked at since, or if the files can't be written.
+	 */
+	pluginInstall: (look: number, options?: InvokeOptions) => __TAURI_INVOKE<PluginInfo_Serialize[]>("plugin_install", { look }, options),
+	/**
+	 * Switches a plugin on or off.
+	 * 
+	 * # Errors
+	 * Fails if the background job could not run, or on a database error.
+	 */
+	pluginEnable: (id: string, on: boolean, options?: InvokeOptions) => __TAURI_INVOKE<PluginInfo_Serialize[]>("plugin_enable", { id, on }, options),
+	/**
+	 * Deletes an installed plugin. The folder it came from stays.
+	 * 
+	 * # Errors
+	 * Fails for an unknown plugin, or if its files can't be deleted.
+	 */
+	pluginRemove: (id: string, options?: InvokeOptions) => __TAURI_INVOKE<PluginInfo_Serialize[]>("plugin_remove", { id }, options),
+	/**
+	 * Whether the running plugin `id` was given `permission`. Asked again for every call.
+	 * 
+	 * # Errors
+	 * Fails on a database error.
+	 */
+	pluginMay: (id: string, permission: PluginPermission, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("plugin_may", { id, permission }, options),
+	/**
 	 * Writes the text a question would send, without its secrets. Sends nothing.
 	 * 
 	 * # Errors
@@ -2412,6 +2455,8 @@ export type LessonInfo_Deserialize = {
 	done: number,
 	/**  Why it can't be started here. */
 	problem?: string | null,
+	/**  The plugin it comes from; `null` for Lumen's own. */
+	plugin?: string | null,
 };
 
 /**  A lesson in the list. */
@@ -2430,6 +2475,8 @@ export type LessonInfo_Serialize = {
 	done: number,
 	/**  Why it can't be started here. */
 	problem: string | null,
+	/**  The plugin it comes from; `null` for Lumen's own. */
+	plugin: string | null,
 };
 
 /**  The lessons and what was learned so far. */
@@ -2753,6 +2800,133 @@ export type PathOpened =
 "opened" | 
 /**  A program: shown in the file manager rather than run. */
 "revealed";
+
+/**  An entry in the command palette. */
+export type PluginCommand = {
+	/**  What the plugin's code calls it. */
+	id: string,
+	/**  What people see. */
+	title: string,
+};
+
+/**  A plugin, installed or about to be. */
+export type PluginInfo = PluginInfo_Serialize | PluginInfo_Deserialize;
+
+/**  A plugin, installed or about to be. */
+export type PluginInfo_Deserialize = {
+	/**  Its short name. */
+	id: string,
+	/**  What people see. */
+	name: string,
+	/**  `1.2.3`. */
+	version: string,
+	/**  One line on what it does. */
+	about: string,
+	/**  Switched on. */
+	enabled: boolean,
+	/**  Why it can't be used, or used fully. */
+	problem?: string | null,
+	/**  The hidden page that answers its commands; `null` if it has none or can't run. */
+	mainUrl?: string | null,
+	/**  What it adds to the command palette. */
+	commands: PluginCommand[],
+	/**  Its page beside the terminal. */
+	panel?: PluginPage | null,
+	/**  Its themes. */
+	themes: PluginTheme[],
+	/**  The names of its lessons. */
+	lessons: string[],
+	/**  What it may do with the terminal. */
+	permissions: PluginPermission[],
+	/**  The servers it may talk to. */
+	network: string[],
+};
+
+/**  A plugin, installed or about to be. */
+export type PluginInfo_Serialize = {
+	/**  Its short name. */
+	id: string,
+	/**  What people see. */
+	name: string,
+	/**  `1.2.3`. */
+	version: string,
+	/**  One line on what it does. */
+	about: string,
+	/**  Switched on. */
+	enabled: boolean,
+	/**  Why it can't be used, or used fully. */
+	problem: string | null,
+	/**  The hidden page that answers its commands; `null` if it has none or can't run. */
+	mainUrl: string | null,
+	/**  What it adds to the command palette. */
+	commands: PluginCommand[],
+	/**  Its page beside the terminal. */
+	panel: PluginPage | null,
+	/**  Its themes. */
+	themes: PluginTheme[],
+	/**  The names of its lessons. */
+	lessons: string[],
+	/**  What it may do with the terminal. */
+	permissions: PluginPermission[],
+	/**  The servers it may talk to. */
+	network: string[],
+};
+
+/**  A page beside the terminal. */
+export type PluginPage = {
+	/**  What people see. */
+	title: string,
+	/**  Its address in the sandbox. */
+	url: string,
+};
+
+/**  Something a plugin may do with the terminal. */
+export type PluginPermission = 
+/**  Read the last command and its output. */
+"read" | 
+/**  Put text at the prompt. */
+"write";
+
+/**  A plugin's folder, looked at but not installed. */
+export type PluginPreview = PluginPreview_Serialize | PluginPreview_Deserialize;
+
+/**  A plugin's folder, looked at but not installed. */
+export type PluginPreview_Deserialize = {
+	/**  Names this look for [`plugin_install`]. */
+	look: number,
+	/**  What it is and what it wants. */
+	plugin: PluginInfo_Deserialize,
+	/**  The installed version that it would replace. */
+	replaces?: string | null,
+	/**  It wants more than the installed version. */
+	gains: boolean,
+};
+
+/**  A plugin's folder, looked at but not installed. */
+export type PluginPreview_Serialize = {
+	/**  Names this look for [`plugin_install`]. */
+	look: number,
+	/**  What it is and what it wants. */
+	plugin: PluginInfo_Serialize,
+	/**  The installed version that it would replace. */
+	replaces: string | null,
+	/**  It wants more than the installed version. */
+	gains: boolean,
+};
+
+/**  A theme from a plugin. */
+export type PluginTheme = {
+	/**  `<plugin>.<theme>`. */
+	id: string,
+	/**  What people see. */
+	name: string,
+	/**  Dark, else light. */
+	dark: boolean,
+	/**  `#rrggbb`. */
+	accent: string,
+	/**  The terminal's colours, `#rrggbb` by name. */
+	terminal: { [key in string]: string },
+};
 
 /**  How to start a shell: program, arguments, folder, environment and look. */
 export type Profile = Profile_Serialize | Profile_Deserialize;

@@ -2,6 +2,7 @@ import {
   GraduationCap,
   Keyboard,
   Palette,
+  Puzzle,
   Server,
   Sparkles,
   SquareTerminal,
@@ -15,6 +16,7 @@ import { AiPanel } from './AiPanel';
 import { AppearancePanel } from './AppearancePanel';
 import { KeyboardPanel } from './KeyboardPanel';
 import { LearnPanel } from './LearnPanel';
+import { PluginsPanel } from './PluginsPanel';
 import { ProfilesPanel } from './ProfilesPanel';
 import { SshPanel } from './SshPanel';
 import { TerminalPanel } from './TerminalPanel';
@@ -26,6 +28,7 @@ const SECTIONS = [
   { id: 'ai', label: 'AI', Icon: Sparkles, Panel: AiPanel },
   { id: 'profiles', label: 'Profiles', Icon: UserRound, Panel: ProfilesPanel },
   { id: 'ssh', label: 'SSH', Icon: Server, Panel: SshPanel },
+  { id: 'plugins', label: 'Plugins', Icon: Puzzle, Panel: PluginsPanel },
   { id: 'keyboard', label: 'Shortcuts', Icon: Keyboard, Panel: KeyboardPanel },
 ] as const satisfies readonly {
   id: SettingsSection;

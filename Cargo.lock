@@ -2913,6 +2913,7 @@ dependencies = [
  "lumen-diff",
  "lumen-git",
  "lumen-learn",
+ "lumen-plugins",
  "lumen-pty",
  "lumen-shell-integration",
  "lumen-ssh",
@@ -3021,6 +3022,17 @@ dependencies = [
  "thiserror 2.0.21",
  "tree-sitter",
  "tree-sitter-bash",
+]
+
+[[package]]
+name = "lumen-plugins"
+version = "0.1.0"
+dependencies = [
+ "lumen-diff",
+ "lumen-learn",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

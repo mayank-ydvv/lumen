@@ -116,7 +116,10 @@ impl Practice {
 #[must_use]
 pub fn lesson_of(run: &str) -> Option<&str> {
     let (id, number) = run.rsplit_once('-')?;
-    let id_ok = !id.is_empty() && id.bytes().all(|b| b.is_ascii_lowercase() || b == b'-');
+    let plain = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-';
+    // A plugin's lesson is `<plugin>.<lesson>`.
+    let parts: Vec<_> = id.split('.').collect();
+    let id_ok = parts.len() <= 2 && parts.iter().all(|p| !p.is_empty() && p.bytes().all(plain));
     let number_ok = !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit());
     (id_ok && number_ok).then_some(id)
 }

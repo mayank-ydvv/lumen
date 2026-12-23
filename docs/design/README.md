@@ -101,3 +101,5 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `6-1-high-contrast.png` | The high-contrast theme: all text at least 7:1, edges that can be seen |
 | `6-2-tour.png` | First launch: the welcome tour, beside a terminal that already works |
 | `6-3-tour-look.png` | Picking a look, applied at once |
+| `6-4-plugin-install.png` | What a plugin may do, shown before it is installed |
+| `6-5-plugin-panel.png` | A plugin’s panel and message, both always with its name |

@@ -54,6 +54,34 @@ fn create_main_window(app: &App) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Everything between Tauri's start and the first window.
+fn set_up(app: &mut App, ipc: &tauri_specta::Builder<tauri::Wry>) -> anyhow::Result<()> {
+    trace::mark("setup");
+    ipc.mount_events(app)?;
+    let store = Arc::new(open_store(app)?);
+    let settings = ipc::settings::stored_settings(&store);
+    // Finished commands go to history from each pane's output thread.
+    match lumen_blocks::HistoryWriter::start(Arc::clone(&store), settings.history_bytes()) {
+        Ok(writer) => {
+            app.state::<PtyManager>().set_observers(writer.observers());
+            app.manage(writer);
+        }
+        Err(err) => eprintln!("lumen: command history unavailable: {err}"),
+    }
+    quake::set_hotkey(app.handle(), settings.quake_hotkey);
+    app.manage(store);
+    early::start(app.handle());
+    create_main_window(app)?;
+    #[cfg(target_os = "macos")]
+    {
+        app.set_menu(ipc::lifecycle::app_menu(app.handle())?)?;
+        if let Some(window) = app.get_webview_window("main") {
+            siri_badge::switch_off(&window)?;
+        }
+    }
+    Ok(())
+}
+
 /// Builds and runs the Tauri application until the last window closes.
 ///
 /// # Errors
@@ -79,6 +107,16 @@ pub fn run() -> anyhow::Result<()> {
                 .build(),
         )
         .plugin(tauri_plugin_notification::init())
+        .manage(ipc::plugins::PluginState::default())
+        .register_asynchronous_uri_scheme_protocol(
+            ipc::plugins::SCHEME,
+            |ctx, request, responder| {
+                let app = ctx.app_handle().clone();
+                std::thread::spawn(move || {
+                    responder.respond(ipc::plugins::serve(&app, request.uri()));
+                });
+            },
+        )
         .invoke_handler(ipc.invoke_handler())
         .on_menu_event(|app, event| {
             if event.id() == ipc::lifecycle::QUIT_MENU_ID {
@@ -93,32 +131,7 @@ pub fn run() -> anyhow::Result<()> {
                 });
             }
         })
-        .setup(move |app| {
-            trace::mark("setup");
-            ipc.mount_events(app)?;
-            let store = Arc::new(open_store(app)?);
-            let settings = ipc::settings::stored_settings(&store);
-            // Finished commands go to history from each pane's output thread.
-            match lumen_blocks::HistoryWriter::start(Arc::clone(&store), settings.history_bytes()) {
-                Ok(writer) => {
-                    app.state::<PtyManager>().set_observers(writer.observers());
-                    app.manage(writer);
-                }
-                Err(err) => eprintln!("lumen: command history unavailable: {err}"),
-            }
-            quake::set_hotkey(app.handle(), settings.quake_hotkey);
-            app.manage(store);
-            early::start(app.handle());
-            create_main_window(app)?;
-            #[cfg(target_os = "macos")]
-            {
-                app.set_menu(ipc::lifecycle::app_menu(app.handle())?)?;
-                if let Some(window) = app.get_webview_window("main") {
-                    siri_badge::switch_off(&window)?;
-                }
-            }
-            Ok(())
-        })
+        .setup(move |app| Ok(set_up(app, &ipc)?))
         .on_window_event(|window, event| {
             let quake = window.label() == quake::LABEL;
             match event {

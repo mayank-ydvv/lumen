@@ -1,0 +1,24 @@
+body {
+  margin: 16px;
+  background: var(--lumen-background);
+  color: var(--lumen-text);
+  font: 13px system-ui, sans-serif;
+}
+button {
+  padding: 6px 12px;
+  border: 1px solid var(--lumen-border);
+  border-radius: 6px;
+  background: var(--lumen-surface);
+  color: inherit;
+  font: inherit;
+}
+button:focus-visible {
+  outline: 2px solid var(--lumen-accent);
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+p {
+  color: var(--lumen-muted);
+}

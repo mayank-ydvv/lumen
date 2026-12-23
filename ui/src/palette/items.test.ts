@@ -4,11 +4,29 @@ import { blankHost } from '../ssh/hosts';
 import { tabOps, useTabs } from '../store/tabs';
 import { openSessions } from '../terminal/registry';
 import type { TerminalSession } from '../terminal/session';
+import type { PluginInfo } from '../ipc/plugins';
 import { highlight, paletteItems, type PaletteSources } from './items';
 
 const openTab = vi.fn();
 const setTheme = vi.fn();
 const openWorkflow = vi.fn();
+const runPlugin = vi.fn();
+const openPluginPanel = vi.fn();
+const PLUGIN: PluginInfo = {
+  id: 'hello',
+  name: 'Hello',
+  version: '1.0.0',
+  about: '',
+  enabled: true,
+  problem: null,
+  mainUrl: null,
+  commands: [{ id: 'greet', title: 'Greet' }],
+  panel: { title: 'Greetings', url: '' },
+  themes: [],
+  lessons: [],
+  permissions: [],
+  network: [],
+};
 const sources = (): PaletteSources => ({
   keymap: buildKeymap('lumen', 'macos'),
   os: 'macos',
@@ -20,6 +38,9 @@ const sources = (): PaletteSources => ({
   ],
   workflows: [{ id: 4, workflow: { name: 'Release', description: '', params: [], steps: [] } }],
   themes: [{ id: 'nord', name: 'Nord' }],
+  plugins: [PLUGIN, { ...PLUGIN, id: 'off', enabled: false }],
+  runPlugin,
+  openPluginPanel,
   openWorkflow,
   openTab,
   setTheme,
@@ -41,6 +62,14 @@ describe('paletteItems', () => {
     expect(items.filter((i) => i.category === 'SSH').map((i) => i.title)).toEqual([
       'Connect to web', // the unfinished host is left out
     ]);
+    expect(keys.filter((k) => k.startsWith('plugin'))).toEqual([
+      'plugin:hello:greet',
+      'plugin-panel:hello', // the one that is off is left out
+    ]);
+    items.find((i) => i.key === 'plugin:hello:greet')?.run();
+    expect(runPlugin).toHaveBeenCalledWith('hello', 'greet');
+    items.find((i) => i.key === 'plugin-panel:hello')?.run();
+    expect(openPluginPanel).toHaveBeenCalledWith('hello');
     items.find((i) => i.key === 'profile:p1')?.run();
     items.find((i) => i.key === 'theme:nord')?.run();
     items.find((i) => i.title === 'Run workflow: Release')?.run();

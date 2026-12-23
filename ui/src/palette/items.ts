@@ -2,6 +2,7 @@
 import type { Profile } from '../ipc';
 import type { ShellInfo } from '../ipc';
 import type { SshHost } from '../ipc/bindings';
+import type { PluginInfo } from '../ipc/plugins';
 import type { SavedWorkflow } from '../ipc/workflows';
 import { ACTIONS, type Keymap } from '../keys/keymap';
 import type { Os } from '../platform';
@@ -26,6 +27,9 @@ export interface PaletteSources {
   hosts: readonly SshHost[];
   workflows: readonly SavedWorkflow[];
   themes: readonly Pick<Theme, 'id' | 'name'>[];
+  plugins: readonly PluginInfo[];
+  runPlugin: (plugin: string, command: string) => void;
+  openPluginPanel: (plugin: string) => void;
   openTab: (profile: string) => void;
   setTheme: (id: string) => void;
   openWorkflow: (saved: SavedWorkflow) => void;
@@ -60,6 +64,30 @@ export function paletteItems(s: PaletteSources): PaletteItem[] {
         s.openWorkflow(w);
       },
     })),
+    ...s.plugins
+      .filter((p) => p.enabled)
+      .flatMap((p) => [
+        ...p.commands.map((c) => ({
+          key: `plugin:${p.id}:${c.id}`,
+          title: c.title,
+          category: p.name,
+          run: () => {
+            s.runPlugin(p.id, c.id);
+          },
+        })),
+        ...(p.panel
+          ? [
+              {
+                key: `plugin-panel:${p.id}`,
+                title: `Open panel: ${p.panel.title}`,
+                category: p.name,
+                run: () => {
+                  s.openPluginPanel(p.id);
+                },
+              },
+            ]
+          : []),
+      ]),
     ...s.profiles.map((p) => open('profile', p.id, p.name, 'Profile')),
     ...s.shells.map((p) => open('shell', p.id, p.name, 'Shell')),
     ...s.hosts

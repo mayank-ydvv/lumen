@@ -15,6 +15,7 @@ import type { LessonList, LessonStep } from '../ipc/lessons';
 import type { ShellEvent } from '../ipc/pty';
 import { mockAgent } from './mockAgent';
 import { mockGit } from './mockGit';
+import { mockPlugins } from './mockPlugins';
 import { mockTools } from './mockTools';
 
 const PROMPT = '\x1b[38;2;245;196;81m❯\x1b[0m \x1b[36m~/projects/lumen\x1b[0m \x1b[2mmain\x1b[0m ';
@@ -494,6 +495,7 @@ function mockLessons(): LessonList {
     minutes: 5,
     done: id === 'navigation' ? lessonBest : 0,
     problem: problem || null,
+    plugin: null,
   });
   return {
     lessons: [
@@ -811,6 +813,7 @@ export function installMockCore(): void {
         return mockAgent(cmd, a, settings?.ai === true);
       }
       if (cmd.startsWith('git_')) return mockGit(cmd, a);
+      if (cmd.startsWith('plugin')) return mockPlugins(cmd, a);
       if (cmd.startsWith('docker_') || cmd === 'scripts_list') return mockTools(cmd, a);
       switch (cmd) {
         case 'app_version':

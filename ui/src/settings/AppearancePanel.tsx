@@ -2,7 +2,7 @@ import { RadioGroup } from 'radix-ui';
 import { useEffect, useState } from 'react';
 import { listFonts, type Settings } from '../ipc';
 import { useSettings } from '../store/settings';
-import { THEMES } from '../themes';
+import { allThemes } from '../themes';
 import { Row, Section, Segmented, Select, Slider, Switch } from './controls';
 import { ThemeCard } from './ThemeCard';
 
@@ -57,7 +57,7 @@ export function AppearancePanel() {
           }}
           className="grid grid-cols-3 gap-2.5 pt-2"
         >
-          {THEMES.map((t) => (
+          {allThemes().map((t) => (
             <ThemeCard key={t.id} theme={t} selected={t.id === settings.theme} />
           ))}
         </RadioGroup.Root>

@@ -25,6 +25,7 @@ pub mod lifecycle;
 pub mod links;
 pub mod notify;
 pub mod palette;
+pub mod plugins;
 pub mod pty;
 pub mod scripts;
 pub mod search;
@@ -38,7 +39,7 @@ use specta::Type;
 use tauri_specta::{Builder, collect_commands, collect_events};
 
 /// Version of the IPC contract. The UI refuses to run against a different version.
-pub const IPC_SCHEMA: u32 = 7;
+pub const IPC_SCHEMA: u32 = 8;
 
 /// Path of the generated TypeScript bindings, relative to `src-tauri/`.
 pub const BINDINGS_PATH: &str = "../ui/src/ipc/bindings.ts";
@@ -135,6 +136,12 @@ pub fn builder() -> Builder<tauri::Wry> {
             learn::danger_rules,
             lessons::lessons_list,
             lessons::lesson_start,
+            plugins::plugins_list,
+            plugins::plugin_look,
+            plugins::plugin_install,
+            plugins::plugin_enable,
+            plugins::plugin_remove,
+            plugins::plugin_may,
             ai::ai_prepare,
             ai::ai_send,
             ai::ai_cancel,

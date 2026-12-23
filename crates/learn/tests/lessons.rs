@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-use lumen_learn::{Lesson, Miss, Outcome, Practice, Shell, check, lessons, prune};
+use lumen_learn::{Lesson, Miss, Outcome, Practice, Shell, check, lesson_of, lessons, prune};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -134,4 +134,43 @@ fn says_what_is_missing() {
     assert_eq!(step.check.test(nowhere, &outcome(1)), Err(Miss::Failed));
     let miss = step.check.test(nowhere, &outcome(0)).unwrap_err();
     assert_eq!(miss.describe(), "There is no `projects` yet.");
+}
+
+#[test]
+fn a_plugins_lesson_cant_bring_hidden_files_or_a_git_project() {
+    let with = |id: &str, item: &str| {
+        Lesson::parse(&format!(
+            "id: {id}\ntitle: T\nabout: A\nminutes: 1\nshells: [posix]\nsetup:\n  - {item}\nsteps:\n  - {{ title: t, text: t, task: t, hint: h, solution: ls, check: {{}} }}\n"
+        ))
+    };
+    assert!(with("hello-2", "{ file: notes/a b.txt, text: hi }").is_ok());
+    for item in [
+        "{ file: .git/config, text: x }",
+        "{ file: a/.GIT/config, text: x }",
+        "{ folder: .vim }",
+        "{ file: head, text: x }",
+        "{ file: repo/HEAD, text: x }",
+        "{ file: GIT~1/config, text: x }",
+        "{ file: ../up, text: x }",
+        "{ file: /etc/x, text: x }",
+    ] {
+        assert!(with("hello", item).is_err(), "{item}");
+    }
+    for id in ["Hello", "a.b", "../a", "\"\""] {
+        assert!(with(id, "{ folder: a }").is_err(), "{id}");
+    }
+}
+
+#[test]
+fn a_run_names_its_lesson() {
+    assert_eq!(lesson_of("git-12"), Some("git"));
+    assert_eq!(
+        lesson_of("hello-lumen.part-2-17"),
+        Some("hello-lumen.part-2")
+    );
+    for bad in [
+        "a..b-1", ".a-1", "a.-1", "a.b.c-1", "../a-1", "-1", "a-", "A-1",
+    ] {
+        assert_eq!(lesson_of(bad), None, "{bad}");
+    }
 }

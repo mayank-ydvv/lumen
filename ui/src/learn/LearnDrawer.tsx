@@ -109,6 +109,9 @@ function Entry({ lesson }: { lesson: LessonInfo }) {
           {lesson.title}
         </span>
         <span className="block text-[12px] text-fg-muted">{lesson.problem ?? lesson.about}</span>
+        {lesson.plugin != null && (
+          <span className="block text-[11px] text-fg-faint">From the plugin {lesson.plugin}</span>
+        )}
         <span className="mt-0.5 block text-[11px] text-fg-faint tabular-nums">
           {finished
             ? 'Done'

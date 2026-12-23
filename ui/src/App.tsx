@@ -16,6 +16,9 @@ import { DangerDialog } from './learn/DangerDialog';
 import { CommandBuilder } from './learn/CommandBuilder';
 import { ExplainCard } from './learn/ExplainCard';
 import { AskPanel } from './learn/AskPanel';
+import { PluginHost } from './plugins/PluginHost';
+import { PluginNote } from './plugins/PluginNote';
+import { usePlugins } from './plugins/store';
 import { LearnDrawer } from './learn/LearnDrawer';
 import { Tour } from './learn/Tour';
 import { PaneGrid } from './layout/PaneGrid';
@@ -117,6 +120,7 @@ function Workspace({ version }: { version: string }) {
         <LearnDrawer />
         <AgentHost />
         <ToolsHost />
+        <PluginHost />
       </div>
       <SettingsHost />
       <PasteDialog />
@@ -131,6 +135,7 @@ function Workspace({ version }: { version: string }) {
       <Palette />
       <WorkflowsPanel />
       <SshPromptDialog />
+      <PluginNote />
       <Announcer />
       <BenchOverlay />
     </div>
@@ -161,6 +166,7 @@ export function App() {
       useSettings.getState().load(),
       useProfiles.getState().load(),
       useSshHosts.getState().load(),
+      usePlugins.getState().load(), // the saved theme may be a plugin's
     ])
       .then(() => restoreSession(session)) // needs the "restore session" setting
       .finally(() => {

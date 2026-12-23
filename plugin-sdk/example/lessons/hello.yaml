@@ -1,0 +1,19 @@
+id: hello
+title: Say hello
+about: Print a line and keep it in a file.
+minutes: 2
+shells: [posix, fish, powershell]
+steps:
+  - title: Print a line
+    text: "`echo` prints whatever you give it."
+    task: "Print the word `hello`."
+    hint: "`echo`, a space, then the word."
+    solution: echo hello
+    check: { output: [hello] }
+  - title: Keep it
+    text: "`>` sends what a command prints into a file."
+    task: "Put `hello` into a file named `greeting.txt`."
+    hint: "The same command, then `> greeting.txt`."
+    solution: echo hello > greeting.txt
+    check: { text: { file: greeting.txt, has: hello } }
+    after: It printed nothing, because the text went into the file.

@@ -1,0 +1,28 @@
+{
+  "id": "dusk",
+  "name": "Dusk",
+  "kind": "dark",
+  "accent": "#f2a65a",
+  "terminal": {
+    "background": "#1d1a26",
+    "foreground": "#e6e0f0",
+    "cursor": "#f2a65a",
+    "selectionBackground": "#453d5c",
+    "black": "#2b2638",
+    "red": "#ef6f7c",
+    "green": "#8fcf8a",
+    "yellow": "#f2c46d",
+    "blue": "#7fa8f0",
+    "magenta": "#c79bf0",
+    "cyan": "#7fd0d6",
+    "white": "#d3cce0",
+    "brightBlack": "#8a819e",
+    "brightRed": "#ff8f99",
+    "brightGreen": "#a9e3a4",
+    "brightYellow": "#ffd88a",
+    "brightBlue": "#9fc0ff",
+    "brightMagenta": "#dcb6ff",
+    "brightCyan": "#9fe6eb",
+    "brightWhite": "#ffffff"
+  }
+}

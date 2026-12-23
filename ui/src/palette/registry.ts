@@ -143,6 +143,7 @@ export function runAction(action: Action): void {
       break;
     case 'tour': {
       const { closeTools, setAgentOpen, setTour } = useUi.getState();
+      useUi.getState().closePluginPanel();
       closeTools(); // it would be hidden behind them
       setAgentOpen(false);
       setTour({ step: 0, byHand: true });

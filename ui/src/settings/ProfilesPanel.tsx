@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Profile } from '../ipc';
 import { envToText, newProfileId, paneLook, parseEnv, useProfiles } from '../store/profiles';
 import { useSettings } from '../store/settings';
-import { THEMES } from '../themes';
+import { allThemes } from '../themes';
 import { Row, Section, Select, Switch, TextField } from './controls';
 import { PreviewTerminal } from './PreviewTerminal';
 
@@ -119,7 +119,7 @@ function ProfileEditor({
             value={profile.theme ?? DEFAULT}
             options={[
               { value: DEFAULT, label: 'Same as app' },
-              ...THEMES.map((t) => ({ value: t.id, label: t.name })),
+              ...allThemes().map((t) => ({ value: t.id, label: t.name })),
             ]}
             onChange={(v) => {
               onChange({ ...profile, theme: v === DEFAULT ? null : v });

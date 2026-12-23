@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-plugin-may"
+description = "Enables the plugin_may command without any pre-configured scope."
+commands.allow = ["plugin_may"]
+
+[[permission]]
+identifier = "deny-plugin-may"
+description = "Denies the plugin_may command without any pre-configured scope."
+commands.deny = ["plugin_may"]
