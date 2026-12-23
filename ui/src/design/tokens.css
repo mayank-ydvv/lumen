@@ -15,6 +15,7 @@
   --t-danger: #f0717d;
   --t-ok: #6fcf97;
   --t-warn: #f2b25c;
+  --t-mark: #54492a;
   --t-line: 13%;
   --t-line-strong: 24%;
   --t-shade: 22%;
@@ -52,6 +53,7 @@
   --color-removed: color-mix(in oklab, #f0717d 17%, transparent);
   /* Modes that change what your typing does (broadcast input). */
   --color-warn: var(--t-warn);
+  --color-mark: var(--t-mark);
   --color-warn-soft: color-mix(in oklab, var(--t-warn) 14%, transparent);
 
   --font-ui:

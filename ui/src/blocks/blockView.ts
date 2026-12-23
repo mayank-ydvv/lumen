@@ -9,7 +9,13 @@
 import type { IDisposable, Terminal } from '@xterm/xterm';
 import type { ShellEvent } from '../ipc/pty';
 import { BlockModel, type Block, type BlockState, type LineMarker } from './blockModel';
-import { headingLabel, Headings, type Heading, type PageGeometry } from '../page/headings';
+import {
+  headingLabel,
+  Headings,
+  type Heading,
+  type PageGeometry,
+  commandBox,
+} from '../page/headings';
 import { blockSpan, promptRows, spanAt, visibleSpans, type Span } from './blockLayout';
 import { linesText, shareMarkdown, typedCommand } from './blockText';
 
@@ -49,6 +55,14 @@ export interface BlockChrome {
   prompt: { top: number; bottom: number } | null;
 }
 
+/** A command in view, for the notes beside the page. */
+export interface Mark {
+  id: number;
+  /** Its line, in pixels from the top of the pane; at the top once that scrolled out. */
+  top: number;
+  command: string | null;
+}
+
 /** What the context bar shows. */
 export interface PaneStatus {
   cwd: string | null;
@@ -59,6 +73,8 @@ export interface PaneStatus {
   /** The prompt right after that command has been used. */
   past: boolean;
   running: boolean;
+  /** A full-screen program (vim, htop) has the pane. */
+  fullScreen: boolean;
   /** Changes at every new prompt: time to look at the folder again. */
   prompts: number;
 }
@@ -98,8 +114,12 @@ export class BlockView {
     exit: null,
     past: false,
     running: false,
+    fullScreen: false,
     prompts: 0,
   };
+  private marksNow: readonly Mark[] = [];
+  private marksKey = '';
+  private readonly markListeners = new Set<() => void>();
   private pointerY: number | null = null;
   private frame = 0;
 
@@ -123,7 +143,10 @@ export class BlockView {
       term.onRender(redraw),
       term.onScroll(redraw),
       term.onResize(redraw),
-      term.buffer.onBufferChange(redraw),
+      term.buffer.onBufferChange(() => {
+        this.updateStatus();
+        redraw();
+      }),
     );
     pointerArea.addEventListener('mousemove', this.onPointer);
     pointerArea.addEventListener('mouseleave', this.onLeave);
@@ -176,6 +199,7 @@ export class BlockView {
       exit: model.blocks.at(-1)?.exit ?? null,
       past: model.promptsSinceEnd > 1,
       running: model.running !== undefined,
+      fullScreen: this.term.buffer.active.type === 'alternate',
       prompts: model.promptId,
     };
     if ((Object.keys(next) as (keyof PaneStatus)[]).every((k) => next[k] === old[k])) return;
@@ -191,6 +215,22 @@ export class BlockView {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
+
+  /** The commands in view on the page, for `useSyncExternalStore`. */
+  readonly marks = (): readonly Mark[] => this.marksNow;
+  readonly subscribeMarks = (listener: () => void): (() => void) => {
+    this.markListeners.add(listener);
+    return () => this.markListeners.delete(listener);
+  };
+
+  private setMarks(marks: readonly Mark[]): void {
+    if (this.markListeners.size === 0) return; // no margin
+    const key = JSON.stringify(marks);
+    if (key === this.marksKey) return;
+    this.marksKey = key;
+    this.marksNow = marks;
+    for (const listener of this.markListeners) listener();
+  }
 
   private readonly onPointer = (event: MouseEvent): void => {
     this.pointerY = event.clientY;
@@ -300,6 +340,7 @@ export class BlockView {
     if (!screen || buf.type === 'alternate') {
       this.place([], 0, 0, buf.viewportY);
       this.headingLayer.hidden = true;
+      this.setMarks([]);
       this.setChrome({ hover: null, sticky: null, prompt: null });
       return;
     }
@@ -310,6 +351,15 @@ export class BlockView {
     const rowHeight = rect.height / term.rows;
     const y0 = rect.top - box.top;
     this.drawHeadings(spans, cursorLine, y0, rect);
+    this.setMarks(
+      spans.flatMap(({ id, head }) => {
+        const block = this.block(id);
+        if (!this.page || !head || !block) return [];
+        const line = (head.top - buf.viewportY) * rowHeight + commandBox(head.rows, rowHeight).top;
+        const command = block.truncated ? null : block.command;
+        return [{ id, top: Math.round(y0 + Math.max(0, line)), command }];
+      }),
+    );
 
     let hover: BlockChrome['hover'] = null;
     if (this.pointerY !== null && term.modes.mouseTrackingMode === 'none') {

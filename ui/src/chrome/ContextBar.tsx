@@ -46,7 +46,8 @@ export function ContextBar({ paneId, view }: { paneId: string; view: BlockView |
 }
 
 /** The same facts below the input line of the notebook page. */
-export function PageContext({ paneId, view }: { paneId: string; view: BlockView }) {
+export function PageContext(props: { paneId: string; view: BlockView; hint: boolean }) {
+  const { paneId, view, hint } = props;
   const status = useSyncExternalStore(view.subscribe, view.status);
   const context = useContext(paneId, status.cwd, status.prompts, false);
   const ai = useSettings((s) => s.settings.ai);
@@ -59,6 +60,7 @@ export function PageContext({ paneId, view }: { paneId: string; view: BlockView 
       <Folders status={status} />
       {context.git && <Git git={context.git} words />}
       <Versions venv={status.venv} node={context.node} />
+      {hint && !status.running && <Hint paneId={paneId} />}
       {ai && (
         <button
           type="button"

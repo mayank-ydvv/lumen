@@ -64,10 +64,15 @@ export function textColors(theme: Theme): TextColors {
   };
 }
 
+/** Behind a word that matters, like a highlighter pen. */
+const markColor = (theme: Theme): string =>
+  theme.kind === 'light' ? '#ffe58a' : mix(theme.terminal.background, '#facc15', 0.28);
+
 /** Points the design tokens at `theme`. O(1); every surface updates through CSS. */
 export function applyTheme(theme: Theme, root: HTMLElement = document.documentElement): void {
   const { style } = root;
   style.setProperty('--t-bg', theme.terminal.background);
+  style.setProperty('--t-mark', markColor(theme));
   style.setProperty('--t-fg', theme.terminal.foreground);
   style.setProperty('--t-shade', `${String(SHADE[theme.kind] * 100)}%`);
   if (theme.chrome === undefined) style.removeProperty('--t-chrome');

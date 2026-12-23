@@ -52,6 +52,7 @@ describe('ContextBar', () => {
       exit: 2,
       past: false,
       running: false,
+      fullScreen: false,
       prompts: 1,
     });
     render(<ContextBar paneId="p" view={view} />);

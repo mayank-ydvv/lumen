@@ -6,6 +6,7 @@ import {
   type ExplainedPart,
   type Skill,
 } from '../ipc/learn';
+import { noteLines, type NoteLine } from '../page/notes';
 import { useSettings } from '../store/settings';
 
 /** The command shown in the explanation card. */
@@ -24,19 +25,28 @@ export const NOT_INSERTED =
 /** Until the person chooses, hints are as for Intermediate. */
 export const skill = (): Skill => useSettings.getState().settings.skill ?? 'intermediate';
 
-let last: { key: string; found: Promise<CommandExplanation | null> } | undefined;
+/** Answers kept: the commands in view, and what is being typed. */
+const KEPT = 60;
+const answers = new Map<string, Promise<CommandExplanation | null>>();
 
-/** Explains a command; the pointer and the cursor ask about the same text many times, so the
- * last answer is kept. */
+/** Explains a command. The pointer, the cursor and the margin ask about the same text many
+ * times, so the last answers are kept. */
 export function explained(pane: number, command: string): Promise<CommandExplanation | null> {
   const key = `${String(pane)} ${command}`;
-  if (last?.key === key) return last.found;
+  const known = answers.get(key);
+  if (known) {
+    answers.delete(key); // to the end: used last
+    answers.set(key, known);
+    return known;
+  }
   const found = commandExplain(pane, command).catch((err: unknown) => {
     console.warn('[lumen] no explanation:', err);
-    if (last?.key === key) last = undefined;
+    answers.delete(key);
     return null;
   });
-  last = { key, found };
+  answers.set(key, found);
+  const oldest = answers.keys().next();
+  if (answers.size > KEPT && oldest.done !== true) answers.delete(oldest.value);
   return found;
 }
 
@@ -78,10 +88,12 @@ export async function hoverPart(pane: number, text: string, at: number): Promise
   return { start: part.start, end: part.end, dom };
 }
 
-/** The part at the cursor of each pane's input box, for the context bar (Beginner only). */
-export const useCursorPart = create<{ parts: Record<string, ExplainedPart | null> }>()(() => ({
-  parts: {},
-}));
+/** What is being typed in each pane's input box: the part at the cursor, for the context bar,
+ * and notes on all of it, for the margin (Beginner only). */
+export const useCursorPart = create<{
+  parts: Record<string, ExplainedPart | null>;
+  lines: Record<string, { lines: NoteLine[]; at: number } | null>;
+}>()(() => ({ parts: {}, lines: {} }));
 
 const HINT_MS = 150;
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -89,22 +101,27 @@ const timers = new Map<string, ReturnType<typeof setTimeout>>();
 /** The cursor moved. Looks once typing pauses, so key presses never wait for it. */
 export function noteCursor(paneId: string, pane: number, text: string, at: number): void {
   clearTimeout(timers.get(paneId));
-  const set = (part: ExplainedPart | null) => {
-    const { parts } = useCursorPart.getState();
-    if ((parts[paneId] ?? null) !== part) {
-      useCursorPart.setState({ parts: { ...parts, [paneId]: part } });
-    }
+  const set = (part: ExplainedPart | null, note: { lines: NoteLine[]; at: number } | null) => {
+    const { parts, lines } = useCursorPart.getState();
+    if (part === null && note === null && !parts[paneId] && !lines[paneId]) return;
+    useCursorPart.setState({
+      parts: { ...parts, [paneId]: part },
+      lines: { ...lines, [paneId]: note },
+    });
   };
   if (skill() !== 'beginner' || text.trim() === '') {
     timers.delete(paneId);
-    set(null);
+    set(null, null);
     return;
   }
   const timer = setTimeout(() => {
     void explained(pane, text).then((found) => {
       if (timers.get(paneId) !== timer) return; // moved on meanwhile
       // The part before the cursor is the one being typed.
-      set(found && (partAt(found.parts, at - 1) ?? partAt(found.parts, at)));
+      set(
+        found && (partAt(found.parts, at - 1) ?? partAt(found.parts, at)),
+        found && { lines: noteLines(found.parts), at },
+      );
     });
   }, HINT_MS);
   timers.set(paneId, timer);
@@ -114,8 +131,8 @@ export function noteCursor(paneId: string, pane: number, text: string, at: numbe
 export function forgetCursor(paneId: string): void {
   clearTimeout(timers.get(paneId));
   timers.delete(paneId);
-  const { parts } = useCursorPart.getState();
-  useCursorPart.setState({
-    parts: Object.fromEntries(Object.entries(parts).filter(([id]) => id !== paneId)),
-  });
+  const without = <T>(of: Record<string, T>) =>
+    Object.fromEntries(Object.entries(of).filter(([id]) => id !== paneId));
+  const { parts, lines } = useCursorPart.getState();
+  useCursorPart.setState({ parts: without(parts), lines: without(lines) });
 }

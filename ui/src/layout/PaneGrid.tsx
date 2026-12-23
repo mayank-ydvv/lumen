@@ -95,7 +95,10 @@ export function PaneGrid({ tab, active }: { tab: Tab; active: boolean }) {
                 <TerminalPane paneId={id} focused={active && focused} />
                 {findPane === id && !hidden && <FindBar paneId={id} />}
                 {multi && !focused && !tab.zoomed && !broadcast && (
-                  <div aria-hidden className="pointer-events-none absolute inset-0 bg-chrome/35" />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 z-20 bg-chrome/35"
+                  />
                 )}
                 {broadcast && !hidden && (
                   <div

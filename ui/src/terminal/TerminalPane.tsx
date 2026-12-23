@@ -1,8 +1,9 @@
 import { RotateCw, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { applyTheme } from '../design/applyTheme';
 import { NARROW, WIDE } from '../page/headings';
+import { Margin, MARGIN } from '../page/Margin';
 import { ContextBar, PageContext } from '../chrome/ContextBar';
 import { ErrorCard } from '../blocks/ErrorCard';
 import { BlockChrome } from '../blocks/BlockChrome';
@@ -29,6 +30,11 @@ function currentLook(profile: string | undefined) {
 
 /** A pane narrower than this gets a slimmer number column. */
 const NARROW_PANE = 640;
+
+/** Beside the margin, the terminal keeps at least this many characters a line. */
+const COLUMNS = 80;
+
+const never = () => () => undefined;
 
 function isFocused(paneId: string): boolean {
   const { tabs, activeId } = useTabs.getState();
@@ -59,6 +65,13 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
   const paged =
     settings.look === 'notebook' && settings.shellIntegration && !remote && hooked && !noHooks;
   const page = paged ? (width < NARROW_PANE ? NARROW : WIDE) : null;
+  const fullScreen = useSyncExternalStore(
+    blocks?.subscribe ?? never,
+    () => blocks?.status().fullScreen ?? false,
+  );
+  const columns = WIDE.text + COLUMNS * settings.fontSize * 0.6 + 24;
+  const margin =
+    page !== null && baseSettings.skill !== 'pro' && !fullScreen && width >= columns + MARGIN;
 
   const pageNow = useRef(page);
   useLayoutEffect(() => {
@@ -208,42 +221,55 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
   // Padding lives on the container: FitAddon sizes the grid to its content box.
   return (
     <div ref={root} className="flex h-full w-full flex-col">
-      <div className="relative min-h-0 w-full flex-1">
-        <div
-          ref={container}
-          className={`relative box-border h-full w-full overflow-hidden ${page ? '' : 'pt-2 pr-1 pb-1 pl-3'}`}
-          data-testid="terminal"
-        />
-        {blocks && (
-          <BlockChrome
-            view={blocks}
-            onExplain={
-              ptyPane === undefined || remote
-                ? undefined
-                : (command) => {
-                    useExplain.setState({ open: { pane: ptyPane, command } });
-                  }
-            }
+      <div className="flex min-h-0 w-full flex-1">
+        <div className="relative min-w-0 flex-1">
+          <div
+            ref={container}
+            className={`relative box-border h-full w-full overflow-hidden ${page ? '' : 'pt-2 pr-1 pb-1 pl-3'}`}
+            data-testid="terminal"
           />
-        )}
-        {blocks && ptyPane !== undefined && !remote && (
-          <ErrorCard view={blocks} pane={ptyPane} onClose={() => session.current?.focus()} />
-        )}
-        <RunCard paneId={paneId} />
-        {noHooks && (
-          <NoHooksHint
-            onDismiss={() => {
-              setNoHooks(false);
+          {blocks && (
+            <BlockChrome
+              view={blocks}
+              onExplain={
+                ptyPane === undefined || remote
+                  ? undefined
+                  : (command) => {
+                      useExplain.setState({ open: { pane: ptyPane, command } });
+                    }
+              }
+            />
+          )}
+          {blocks && ptyPane !== undefined && !remote && !margin && (
+            <ErrorCard
+              view={blocks}
+              pane={ptyPane}
+              {...(page && { left: page.rule })}
+              onClose={() => session.current?.focus()}
+            />
+          )}
+          <RunCard paneId={paneId} />
+          {noHooks && (
+            <NoHooksHint
+              onDismiss={() => {
+                setNoHooks(false);
+              }}
+            />
+          )}
+          <Reconnect
+            paneId={paneId}
+            onReconnect={() => {
+              useTabs.getState().updatePane(paneId, { disconnected: false, exitCode: undefined });
+              void session.current?.connect().then(() => session.current?.focus());
             }}
           />
-        )}
-        <Reconnect
-          paneId={paneId}
-          onReconnect={() => {
-            useTabs.getState().updatePane(paneId, { disconnected: false, exitCode: undefined });
-            void session.current?.connect().then(() => session.current?.focus());
-          }}
-        />
+        </div>
+        {margin &&
+          (blocks && ptyPane !== undefined ? (
+            <Margin view={blocks} pane={ptyPane} paneId={paneId} />
+          ) : (
+            <div style={{ width: MARGIN }} className="shrink-0 bg-chrome/45" />
+          ))}
       </div>
       {baseSettings.contextBar && !(page && inputBox) && (
         <ContextBar paneId={paneId} view={blocks} />
@@ -252,7 +278,7 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
         page &&
         blocks &&
         footer &&
-        createPortal(<PageContext paneId={paneId} view={blocks} />, footer)}
+        createPortal(<PageContext paneId={paneId} view={blocks} hint={!margin} />, footer)}
     </div>
   );
 }

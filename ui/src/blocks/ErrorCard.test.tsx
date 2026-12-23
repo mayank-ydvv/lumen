@@ -21,6 +21,7 @@ function fakeView() {
     exit: null,
     past: false,
     running: false,
+    fullScreen: false,
     prompts: 1,
   };
   const chrome = { hover: null, sticky: null, prompt: { top: 10, bottom: 30 } };

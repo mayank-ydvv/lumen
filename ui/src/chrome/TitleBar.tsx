@@ -28,7 +28,8 @@ import { WindowControls } from './WindowControls';
 export function TitleBar() {
   // The drop-down window has no title-bar buttons to make room for.
   const notebook = useNotebook();
-  const leftInset = OS === 'macos' && WINDOW_KIND === 'main' ? 'pl-[78px]' : 'pl-2';
+  const leftInset =
+    OS === 'macos' && WINDOW_KIND === 'main' ? (notebook ? 'pl-[88px]' : 'pl-[78px]') : 'pl-2';
   return (
     <header
       data-region="titlebar"

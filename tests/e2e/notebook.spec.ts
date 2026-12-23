@@ -80,12 +80,74 @@ test('Classic is one setting away, and back', async ({ page }) => {
 for (const theme of ['notebook', 'notebook-night', 'lumen-dark', 'solarized-light']) {
   test.describe(theme, () => {
     // A blinking cursor never settles, and the check waits for that.
-    test.use({ storageState: look('notebook', theme, { reduceMotion: true }) });
+    test.use({ storageState: look('notebook', theme, { reduceMotion: true, skill: 'beginner' }) });
     test('is readable on the page', async ({ page }) => {
       await start(page);
       await run(page, 'ls');
-      await run(page, 'pnpm test');
+      await run(page, 'gti status');
+      await expect(margin(page).getByText('isn’t a command')).toBeVisible();
       await check(page, theme);
     });
   });
 }
+
+const margin = (page: Page) => page.getByTestId('margin');
+
+test.describe('beginner', () => {
+  test.use({
+    storageState: look('notebook', 'notebook', { skill: 'beginner', reduceMotion: true }),
+  });
+
+  test('the margin says what each command does, also the one being typed', async ({ page }) => {
+    await start(page);
+    await run(page, 'git status');
+    await expect(margin(page)).toContainText('git Distributed version control system.');
+    await page.keyboard.type('git commit -m');
+    await expect(margin(page).getByTestId('typing-note')).toContainText('commit Commit files');
+
+    // Beside its command, clear of the page.
+    const note = await margin(page).getByText('Distributed').boundingBox();
+    const command = await heading(page, 'git status').boundingBox();
+    expect(note && command && note.x >= command.x + command.width).toBe(true);
+    expect(note && command && note.y < command.y + command.height && note.y > command.y).toBe(true);
+  });
+
+  test('a narrow window has no margin; help is below the input line', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 600 });
+    await start(page);
+    await run(page, 'gti status');
+    await expect(margin(page)).toHaveCount(0);
+    await expect(page.getByRole('status', { name: 'Why the command failed' })).toBeVisible();
+    await page.setViewportSize({ width: 1200, height: 700 });
+    await expect(margin(page).getByText('isn’t a command')).toBeVisible();
+  });
+
+  test('is readable', async ({ page }) => {
+    await start(page);
+    await run(page, 'gti status');
+    await page.keyboard.type('git commit -m x');
+    await expect(margin(page).getByTestId('typing-note')).toBeVisible();
+    await check(page, 'margin');
+  });
+});
+
+test('Intermediate gets a note only on a failure, and its fix only fills in the line', async ({
+  page,
+}) => {
+  await start(page);
+  await run(page, 'git status');
+  await expect(margin(page)).toHaveText('');
+  await run(page, 'gti status');
+  await margin(page).getByRole('button', { name: 'Use this fix' }).click();
+  await expect(box(page)).toHaveText('git status');
+  expect(await ran(page)).toEqual(['git status', 'gti status']);
+});
+
+test.describe('pro', () => {
+  test.use({ storageState: look('notebook', 'notebook', { skill: 'pro' }) });
+  test('has no margin', async ({ page }) => {
+    await start(page);
+    await run(page, 'ls');
+    await expect(margin(page)).toHaveCount(0);
+  });
+});

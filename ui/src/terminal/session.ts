@@ -123,6 +123,7 @@ export class TerminalSession {
   /** The shell's program name (`zsh`, `pwsh`…), once it started. */
   shellName = '';
   /** The folder the shell's hooks last reported (local panes only). */
+  private page: PageGeometry | null = null;
   private shellCwd: string | null = null;
   /** Command blocks; created when the terminal is mounted. */
   blocks?: BlockView;
@@ -242,9 +243,19 @@ export class TerminalSession {
   setPage(page: PageGeometry | null): void {
     this.blocks?.setPage(page);
     this.box?.setPage(page);
+    this.page = page;
+    this.pad();
+  }
+
+  /** The page's margins; a full-screen program (vim, htop) gets the whole pane instead. */
+  private pad(): void {
     // On xterm's own element, whose padding FitAddon takes into account.
-    const { element } = this.term;
-    const padding = page ? `8px 16px 28px ${String(page.text)}px` : '';
+    const { element, buffer } = this.term;
+    const { page } = this;
+    const padding =
+      page === null || buffer.active.type === 'alternate'
+        ? ''
+        : `8px 16px 28px ${String(page.text)}px`;
     if (!element || element.style.padding === padding) return;
     element.style.padding = padding;
     this.onContainerResize();
@@ -482,6 +493,12 @@ export class TerminalSession {
     if (!this.isRemote) this.mountBox(this.blocks);
     this.loadWebgl();
     this.setPage(page);
+    const buffers = term.buffer.onBufferChange(() => {
+      this.pad();
+    });
+    this.cleanups.push(() => {
+      buffers.dispose();
+    });
     this.fit.fit();
     this.grid.update(term.cols, term.rows);
 
