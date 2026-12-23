@@ -72,22 +72,6 @@ impl std::fmt::Debug for Agents {
     }
 }
 
-/// Keeps Windows from opening a console window for a program.
-#[cfg_attr(
-    not(windows),
-    expect(clippy::missing_const_for_fn, reason = "not on Windows")
-)]
-pub(crate) fn no_window(command: &mut Command) {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
-    #[cfg(not(windows))]
-    let _ = command;
-}
-
 impl Agents {
     /// Starts a session. `host` is made with the session's id.
     ///
@@ -116,7 +100,7 @@ impl Agents {
         for name in OWN_VARIABLES {
             command.env_remove(name);
         }
-        no_window(&mut command);
+        lumen_tools::no_window(&mut command);
         #[cfg(unix)]
         std::os::unix::process::CommandExt::process_group(&mut command, 0);
         let program = start.program.display().to_string();
@@ -321,9 +305,9 @@ impl Session {
         let mut child = lock(&self.child);
         if matches!(child.try_wait(), Ok(None)) {
             #[cfg(windows)]
-            kill_tree(child.id());
+            lumen_tools::kill_tree(child.id());
             #[cfg(unix)]
-            kill_group(child.id(), nix::sys::signal::Signal::SIGKILL);
+            lumen_tools::kill_group(child.id(), nix::sys::signal::Signal::SIGKILL);
             let _ = child.kill();
             let _ = child.wait();
         }
@@ -334,27 +318,9 @@ impl Session {
     fn signal(&self, signal: nix::sys::signal::Signal) {
         let mut child = lock(&self.child);
         if matches!(child.try_wait(), Ok(None)) {
-            kill_group(child.id(), signal);
+            lumen_tools::kill_group(child.id(), signal);
         }
     }
-}
-
-#[cfg(unix)]
-fn kill_group(id: u32, signal: nix::sys::signal::Signal) {
-    if let Ok(id) = i32::try_from(id) {
-        let _ = nix::sys::signal::killpg(nix::unistd::Pid::from_raw(id), signal);
-    }
-}
-
-/// Windows has no process groups to signal; `taskkill` follows the tree.
-#[cfg(windows)]
-fn kill_tree(id: u32) {
-    let root = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
-    let taskkill = std::path::Path::new(&root).join(r"System32\taskkill.exe");
-    let mut command = Command::new(taskkill);
-    command.args(["/PID", &id.to_string(), "/T", "/F"]);
-    no_window(&mut command);
-    let _ = command.stdout(Stdio::null()).stderr(Stdio::null()).status();
 }
 
 enum Line {

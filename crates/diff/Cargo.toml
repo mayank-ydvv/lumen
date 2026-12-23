@@ -1,0 +1,16 @@
+[package]
+name = "lumen-diff"
+description = "Changes in text, cut into parts that can be chosen one by one, with nothing hidden in what is shown."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+similar.workspace = true
+specta.workspace = true

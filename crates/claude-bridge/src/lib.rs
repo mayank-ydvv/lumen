@@ -13,7 +13,6 @@ pub mod claude;
 pub mod config;
 pub mod detect;
 pub mod event;
-pub mod hidden;
 pub mod markdown;
 pub mod mcp;
 pub mod past;
@@ -27,6 +26,7 @@ pub use adapter::{AgentAdapter, Answer, Change, Incoming, Mode, Resume, Start};
 pub use claude::Claude;
 pub use detect::{Detected, detect};
 pub use event::AgentEvent;
+pub use lumen_diff::{head, hidden};
 pub use process::{Agents, Host, SessionId};
 
 /// Why a session could not be started or used.
@@ -44,17 +44,4 @@ pub enum BridgeError {
     /// The question was answered or withdrawn before.
     #[error("that question is no longer open")]
     NoQuestion,
-}
-
-/// The first `max` bytes of `text`, ending at a character boundary, and whether any were cut.
-#[must_use]
-pub fn head(text: &str, max: usize) -> (&str, bool) {
-    if text.len() <= max {
-        return (text, false);
-    }
-    let end = (0..=max)
-        .rev()
-        .find(|i| text.is_char_boundary(*i))
-        .unwrap_or(0);
-    (&text[..end], true)
 }

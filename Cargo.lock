@@ -2958,11 +2958,12 @@ dependencies = [
 name = "lumen-claude-bridge"
 version = "0.1.0"
 dependencies = [
+ "lumen-diff",
+ "lumen-tools",
  "nix 0.28.0",
  "pulldown-cmark",
  "serde",
  "serde_json",
- "similar",
  "specta",
  "thiserror 2.0.21",
 ]
@@ -2979,6 +2980,16 @@ dependencies = [
  "serde-saphyr",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "lumen-diff"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "similar",
+ "specta",
 ]
 
 [[package]]
@@ -3048,6 +3059,13 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "lumen-tools"
+version = "0.1.0"
+dependencies = [
+ "nix 0.28.0",
 ]
 
 [[package]]

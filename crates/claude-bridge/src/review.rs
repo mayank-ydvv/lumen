@@ -5,95 +5,25 @@
 //! parts. Edits that replace every match can only be taken whole.
 
 use crate::claude::file_of;
-use crate::head;
-use crate::hidden::visible;
-use serde::Serialize;
+use lumen_diff::hidden::visible;
+use lumen_diff::{CONTEXT, Compared, head};
+pub use lumen_diff::{Chunk, FileDiff};
 use serde_json::{Value, json};
-use similar::{DiffOp, TextDiff};
-use specta::Type;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
-use std::time::Duration;
 
 /// Larger files are compared without looking at the rest of the file.
 const MAX_FILE: u64 = 4 * 1024 * 1024;
-/// Unchanged lines shown around a part.
-const CONTEXT: usize = 3;
-/// The most lines shown, and the longest line, in bytes.
-const MAX_LINES: usize = 5_000;
-const MAX_LINE: usize = 2_000;
-/// After this, the comparison gets coarser instead of slower.
-const TIME_LIMIT: Duration = Duration::from_millis(300);
 /// The most text about refused parts sent to the agent.
 const MAX_NOTE: usize = 4 * 1024;
-
-/// A changed file.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Type)]
-#[serde(rename_all = "camelCase")]
-pub struct FileDiff {
-    /// The file, from the project folder if it is in there.
-    pub path: String,
-    /// It doesn't exist yet.
-    pub created: bool,
-    /// Its parts can be accepted one by one.
-    pub by_part: bool,
-    /// Not everything is shown.
-    pub cut: bool,
-    /// Lines added.
-    pub added: u32,
-    /// Lines removed.
-    pub removed: u32,
-    /// Parts and what is between them, from top to bottom.
-    pub chunks: Vec<Chunk>,
-}
-
-/// A stretch of a changed file. Line numbers start at 1; 0 means unknown.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
-#[serde(
-    tag = "type",
-    rename_all = "camelCase",
-    rename_all_fields = "camelCase"
-)]
-pub enum Chunk {
-    /// Unchanged lines around a part.
-    Same {
-        /// First line before the change.
-        old: u32,
-        /// First line after it.
-        new: u32,
-        /// The lines.
-        lines: Vec<String>,
-    },
-    /// Unchanged lines that aren't shown.
-    Skipped {
-        /// How many.
-        lines: u32,
-    },
-    /// Lines that change together.
-    Part {
-        /// Names it in the answer.
-        part: u32,
-        /// First line before the change.
-        old: u32,
-        /// First line after it.
-        new: u32,
-        /// Lines that go.
-        removed: Vec<String>,
-        /// Lines that come.
-        added: Vec<String>,
-    },
-}
 
 /// A change, with what is needed to accept only parts of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Review {
     /// What to show.
     pub diff: FileDiff,
-    old: String,
-    new: String,
-    /// In lines of `old` and `new`.
-    ops: Vec<DiffOp>,
+    compared: Compared,
     /// What was added around the edited text to make whole lines.
     before: usize,
     after: usize,
@@ -176,145 +106,46 @@ impl Review {
         around: (usize, usize),
         field: &'static str,
     ) -> Self {
-        let compared = TextDiff::configure()
-            .timeout(TIME_LIMIT)
-            .diff_lines(old, new);
-        let ops = compared.ops().to_vec();
-        let mut review = Self {
-            diff: FileDiff::default(),
-            old: old.to_owned(),
-            new: new.to_owned(),
-            ops,
+        let compared = Compared::new(old, new);
+        compared.show(&mut diff, first);
+        Self {
+            diff,
+            compared,
             before: around.0,
             after: around.1,
             field,
-        };
-        review.show(&mut diff, first);
-        review.diff = diff;
-        review
-    }
-
-    /// Fills in the chunks. O(lines).
-    fn show(&self, diff: &mut FileDiff, first: usize) {
-        let old: Vec<&str> = self.old.split_inclusive('\n').collect();
-        let new: Vec<&str> = self.new.split_inclusive('\n').collect();
-        let number = |at: usize| {
-            if first == 0 { 0 } else { small(at + first) }
-        };
-        let mut room = MAX_LINES;
-        let mut long = false;
-        let mut take = |lines: &[&str]| -> Vec<String> {
-            let shown = lines.len().min(room);
-            room -= shown;
-            let lines = lines[..shown].iter().map(|text| {
-                let (text, cut) = line(text);
-                long |= cut;
-                text
-            });
-            lines.collect()
-        };
-        let mut part = 0;
-        for (index, op) in self.ops.iter().enumerate() {
-            let (was, is) = (op.old_range(), op.new_range());
-            if !matches!(op, DiffOp::Equal { .. }) {
-                diff.removed = diff.removed.saturating_add(small(was.len()));
-                diff.added = diff.added.saturating_add(small(is.len()));
-                let (removed, added) = (take(&old[was.clone()]), take(&new[is.clone()]));
-                diff.cut |= removed.len() < was.len() || added.len() < is.len();
-                diff.chunks.push(Chunk::Part {
-                    part,
-                    old: number(was.start),
-                    new: number(is.start),
-                    removed,
-                    added,
-                });
-                part += 1;
-                continue;
-            }
-            // Lines near a part: at the end of this stretch, at its start, or both.
-            let head = if index == 0 { 0 } else { CONTEXT };
-            let tail = if index + 1 == self.ops.len() {
-                0
-            } else {
-                CONTEXT
-            };
-            let mut same = |from: usize, to: usize| {
-                if from < to {
-                    diff.chunks.push(Chunk::Same {
-                        old: number(from),
-                        new: number(is.start + from - was.start),
-                        lines: take(&old[from..to]),
-                    });
-                }
-            };
-            if was.len() <= head + tail {
-                same(was.start, was.end);
-            } else {
-                same(was.start, was.start + head);
-                let lines = small(was.len() - head - tail);
-                diff.chunks.push(Chunk::Skipped { lines });
-                let mut same = |from: usize, to: usize| {
-                    if from < to {
-                        diff.chunks.push(Chunk::Same {
-                            old: number(from),
-                            new: number(is.start + from - was.start),
-                            lines: take(&old[from..to]),
-                        });
-                    }
-                };
-                same(was.end - tail, was.end);
-            }
         }
-        diff.cut |= long;
-        diff.by_part &= part > 1 && !diff.cut;
     }
 
     /// The tool's input with only the parts in `accepted`, and what to tell the agent about the
     /// others. `None` if nothing (known) is accepted. O(lines).
     #[must_use]
     pub fn accept(&self, input: &Value, accepted: &[u32]) -> Option<(Value, Option<String>)> {
-        let parts = self
-            .ops
-            .iter()
-            .filter(|op| !matches!(op, DiffOp::Equal { .. }))
-            .count();
-        let known = accepted.iter().all(|p| (*p as usize) < parts);
+        let parts = self.compared.parts();
+        let known = accepted.iter().all(|p| *p < parts);
         if accepted.is_empty() || !known {
             return None;
         }
-        let all = (0..small(parts)).all(|p| accepted.contains(&p));
+        let all = (0..parts).all(|p| accepted.contains(&p));
         if all {
             return Some((input.clone(), None));
         }
         if !self.diff.by_part {
             return None;
         }
-        let old: Vec<&str> = self.old.split_inclusive('\n').collect();
-        let new: Vec<&str> = self.new.split_inclusive('\n').collect();
-        let mut text = String::with_capacity(self.new.len());
+        let text = self.compared.choose(accepted);
         let mut note = String::from(
             "The user accepted only some parts of this change. These parts were refused and are \
              not in the file:\n",
         );
-        let mut part = 0;
-        for op in &self.ops {
-            if matches!(op, DiffOp::Equal { .. }) {
-                text.extend(old[op.old_range()].iter().copied());
-                continue;
+        for (removed, added) in self.compared.others(accepted) {
+            note.push('\n');
+            for line in removed {
+                let _ = writeln!(note, "- {}", line.trim_end_matches('\n'));
             }
-            if accepted.contains(&part) {
-                text.extend(new[op.new_range()].iter().copied());
-            } else {
-                text.extend(old[op.old_range()].iter().copied());
-                note.push('\n');
-                for line in &old[op.old_range()] {
-                    let _ = writeln!(note, "- {}", line.trim_end_matches('\n'));
-                }
-                for line in &new[op.new_range()] {
-                    let _ = writeln!(note, "+ {}", line.trim_end_matches('\n'));
-                }
+            for line in added {
+                let _ = writeln!(note, "+ {}", line.trim_end_matches('\n'));
             }
-            part += 1;
         }
         // The lines around the edited text were only for show. They are the same on both sides,
         // so they are there whatever was chosen.
@@ -327,23 +158,6 @@ impl Review {
             input,
             Some(format!("{note}{}", if cut { "\n[…]" } else { "" })),
         ))
-    }
-}
-
-fn small(number: usize) -> u32 {
-    u32::try_from(number).unwrap_or(u32::MAX)
-}
-
-/// A line for the screen, and whether it was cut.
-fn line(text: &str) -> (String, bool) {
-    let text = text.strip_suffix('\n').unwrap_or(text);
-    let text = text.strip_suffix('\r').unwrap_or(text);
-    let (text, cut) = head(text, MAX_LINE);
-    let text = visible(text);
-    if cut {
-        (format!("{text}…"), true)
-    } else {
-        (text.into_owned(), false)
     }
 }
 
@@ -380,6 +194,7 @@ fn forward(text: &str, at: usize, lines: usize) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use lumen_diff::{MAX_LINE, MAX_LINES};
 
     struct File(std::path::PathBuf);
 

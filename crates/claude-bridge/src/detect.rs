@@ -32,7 +32,7 @@ pub fn detect(program: &Path, search_path: &str) -> Option<Detected> {
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
-    crate::process::no_window(&mut command);
+    lumen_tools::no_window(&mut command);
     let mut child = command.spawn().ok()?;
     let started = Instant::now();
     loop {

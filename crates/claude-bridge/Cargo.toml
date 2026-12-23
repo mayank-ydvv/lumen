@@ -10,10 +10,11 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+lumen-diff = { path = "../diff" }
+lumen-tools = { path = "../tools" }
 pulldown-cmark.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-similar.workspace = true
 specta.workspace = true
 thiserror.workspace = true
 

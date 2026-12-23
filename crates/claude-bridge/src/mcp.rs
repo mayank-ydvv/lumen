@@ -93,7 +93,7 @@ impl Claude<'_> {
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::piped());
-        crate::process::no_window(&mut command);
+        lumen_tools::no_window(&mut command);
         let mut child = command.spawn()?;
         if let Some(mut stdin) = child.stdin.take() {
             // It may end without reading; its answer says why.
