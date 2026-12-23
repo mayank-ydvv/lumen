@@ -143,6 +143,8 @@ test('the builder makes a command from a form and only inserts it', async ({ pag
   await page.getByRole('button', { name: 'Skip' }).click();
   await palette(page, 'builder', 'Command builder…');
   const builder = page.getByRole('dialog', { name: 'Command builder' });
+  // Typing starts only once the dialog has the keyboard.
+  await expect(builder.getByRole('textbox')).toBeFocused();
   await page.keyboard.type('nosuch\n');
   await expect(builder.getByRole('alert')).toContainText('nosuch');
   await page.keyboard.type('git\n');

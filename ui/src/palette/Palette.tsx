@@ -11,6 +11,8 @@ import { useSshHosts } from '../store/sshHosts';
 import { useTabs } from '../store/tabs';
 import { useUi } from '../store/ui';
 import { useAsk } from '../learn/ask';
+import { useBuilder } from '../learn/builder';
+import { useExplain } from '../learn/explain';
 import { useWorkflows } from '../store/workflows';
 import { focusedSession } from '../terminal/focused';
 import { THEMES } from '../themes';
@@ -155,7 +157,9 @@ function PaletteDialog() {
                 ui.findPane ||
                 document.activeElement?.closest('aside') || // the lessons drawer
                 useWorkflows.getState().view ||
-                useAsk.getState().open
+                useAsk.getState().open ||
+                useBuilder.getState().open ||
+                useExplain.getState().open
               )
             )
               focusedSession()?.focus();
