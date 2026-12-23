@@ -7,7 +7,9 @@
 
 use super::IpcError;
 use lumen_learn::Lesson;
-use lumen_plugins::{Contents, Folder, Manifest, Permission, PluginError, Theme, ThemeKind};
+use lumen_plugins::{
+    Contents, Folder, Manifest, Permission, PluginError, Running, Theme, ThemeKind,
+};
 use lumen_storage::Store;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -56,7 +58,7 @@ impl Record {
 struct Live {
     /// Plugins whose code may run (switched on, readable, and asking for no more than agreed),
     /// each with the secret part of its pages' addresses.
-    running: HashMap<String, String>,
+    running: HashMap<String, Running>,
     /// The folder being looked at, and its number.
     looking: Option<(u32, Folder)>,
     looks: u32,
@@ -305,13 +307,14 @@ fn list(
                 lessons,
             }) => {
                 let known = before.get(&record.id).cloned();
-                let key = known.unwrap_or_else(lumen_shell_integration::new_nonce);
+                let key = known.map_or_else(lumen_shell_integration::new_nonce, |r| r.key);
                 let mut info = info(manifest, themes, &lessons, record.enabled, &key);
                 if record.froze {
                     info.problem = Some(FROZE.to_owned());
                 }
                 if record.enabled && RUNS_CODE {
-                    running.insert(record.id.clone(), key);
+                    let network = record.network.clone();
+                    running.insert(record.id.clone(), Running { key, network });
                 }
                 info
             }
@@ -376,7 +379,7 @@ pub async fn plugin_look(
         _ => PathBuf::from(folder),
     };
     // Looking at a folder on a Windows server would send it the user's sign-in.
-    if !path.is_absolute() || folder.starts_with("\\\\") || folder.starts_with("//") {
+    if !path.is_absolute() || super::links::is_network_path(folder) {
         return Err(failed("Give the full path of a folder on this computer."));
     }
     let (root, store, state) = (root(&app)?, Arc::clone(&store), state.inner().clone());
@@ -595,9 +598,14 @@ pub fn plugin_may(
 /// Answers the sandbox's requests for files.
 pub fn serve(app: &AppHandle, uri: &Uri) -> Response<Vec<u8>> {
     let state = app.state::<PluginState>();
-    let key = |id: &str| state.live().running.get(id).cloned();
+    let running = |id: &str| state.live().running.get(id).cloned();
     let served = root(app).ok().and_then(|root| {
-        lumen_plugins::serve(&root, lumen_plugins::origin(cfg!(windows)), uri.path(), key)
+        lumen_plugins::serve(
+            &root,
+            lumen_plugins::origin(cfg!(windows)),
+            uri.path(),
+            running,
+        )
     });
     let answer = Response::builder()
         .header(header::CACHE_CONTROL, "no-store")

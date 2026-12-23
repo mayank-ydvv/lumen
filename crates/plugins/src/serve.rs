@@ -15,6 +15,15 @@ const RUNTIME: &str = include_str!("../../../plugin-sdk/runtime/lumen.js");
 const HOST: &str = include_str!("../../../plugin-sdk/runtime/host.js");
 const RUNTIME_TAG: &str = r#"<script src="/-/lumen.js"></script>"#;
 
+/// A plugin whose code may run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Running {
+    /// The secret in the addresses of its files.
+    pub key: String,
+    /// The servers that were agreed to. Its manifest can't add to them.
+    pub network: Vec<String>,
+}
+
 /// An answer to the sandbox.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Served {
@@ -86,14 +95,14 @@ fn with_runtime(page: &str) -> String {
     format!("{head}{RUNTIME_TAG}{rest}")
 }
 
-/// Answers a request for `path`. `key` gives the key of a plugin that may run. `None` is "not
+/// Answers a request for `path`. `running` gives a plugin that may run. `None` is "not
 /// found", without a reason.
 #[must_use]
 pub fn serve(
     root: &Path,
     origin: &str,
     path: &str,
-    key: impl Fn(&str) -> Option<String>,
+    running: impl Fn(&str) -> Option<Running>,
 ) -> Option<Served> {
     let path = path.strip_prefix('/')?;
     let ours = match path {
@@ -114,10 +123,10 @@ pub fn serve(
     if !is_file_name(id) {
         return None;
     }
-    let key = key(id).filter(|k| k == given)?;
+    let Running { key, network } = running(id).filter(|r| r.key == given)?;
     let dir = root.join(id);
     let manifest = Manifest::parse(&fs::read_to_string(dir.join(MANIFEST)).ok()?).ok()?;
-    if manifest.id != id {
+    if manifest.id != id || !manifest.network.iter().all(|h| network.contains(h)) {
         return None;
     }
     let csp = policy(origin, &key, &manifest);
@@ -173,8 +182,20 @@ mod tests {
 
     fn get(root: &TempDir, path: &str) -> Option<Served> {
         serve(root.path(), origin(false), path, |id| {
-            (id == "one").then(|| "k1".to_owned())
+            (id == "one").then(|| Running {
+                key: "k1".to_owned(),
+                network: vec!["api.example.com".to_owned()],
+            })
         })
+    }
+
+    #[test]
+    fn a_manifest_that_names_more_servers_than_agreed_gets_nothing() {
+        let root = installed();
+        let file = root.path().join("one").join(MANIFEST);
+        let text = fs::read_to_string(&file).unwrap();
+        fs::write(&file, text.replace("[\"api", "[\"evil.example.com\",\"api")).unwrap();
+        assert_eq!(get(&root, "/one/k1/main.js"), None);
     }
 
     #[test]

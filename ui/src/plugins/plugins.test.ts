@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS } from '../ipc';
 import type { PluginInfo } from '../ipc/plugins';
 import { useSettings } from '../store/settings';
 import { useUi } from '../store/ui';
-import { clip } from './effects';
+import { clip, insert } from './effects';
 import { brings, rights, sendsAway } from './rights';
 import { themesOf, usePlugins } from './store';
 
@@ -97,5 +97,18 @@ describe('clip', () => {
     const cut = clip(long);
     expect(cut.length).toBeLessThan(70_000);
     expect(cut.startsWith('start') && cut.endsWith('end')).toBe(true);
+  });
+});
+
+describe('inserting', () => {
+  it('refuses what could make a command look like another one', () => {
+    for (const text of ['ls\nrm', 'ls\tx', 'a\u202eb', 'a\u200bb', 'a\u2028b', 'a\u001b[31m']) {
+      expect(() => {
+        insert(text);
+      }).toThrow('hidden');
+    }
+    expect(() => {
+      insert('echo “héllo” 日本');
+    }).toThrow('no running terminal');
   });
 });

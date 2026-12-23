@@ -30,10 +30,14 @@ function lastCommand(): LastCommand | null {
   return { command: block.command, output: clip(view.outputText(block)), exit: block.exit };
 }
 
-function insert(text: string): void {
+/** Characters that can't be seen, or that change the order in which a line is read. */
+const HIDDEN = /[\p{C}\u2028\u2029]/u;
+
+export function insert(text: string): void {
+  // First of all: with them, a command could look like another one.
+  if (HIDDEN.test(text)) throw new Error('Give one line, without hidden characters.');
   const session = terminal();
   if (session.typedCommand !== '') throw new Error('There is already text at the prompt.');
-  if (/[\r\n]/.test(text)) throw new Error('Only one line can be inserted.');
   if (!session.insertCommand(text)) throw new Error('The text can’t go to the prompt now.');
 }
 
