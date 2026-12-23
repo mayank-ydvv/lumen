@@ -67,7 +67,7 @@ export function StartPage(props: {
     <div
       data-testid="start-page"
       style={{ top: start.top, left }}
-      className="absolute right-9 bottom-2 z-[6] flex flex-col gap-7 overflow-y-auto font-ui text-[13px] text-fg-muted"
+      className="@container absolute right-9 bottom-2 z-[6] flex flex-col gap-7 overflow-y-auto font-ui text-[13px] text-fg-muted"
     >
       {folders.length > 0 && (
         <Section title="Open a recent folder">
@@ -139,11 +139,19 @@ function Row(props: {
           e.preventDefault(); // the input line keeps the keyboard
         }}
         onClick={props.onClick}
-        className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6.5rem] items-center gap-3 rounded-[4px] py-2 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
+        className="grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)_6.5rem] @max-[420px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-3 rounded-[4px] py-2 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
       >
         <span className="flex min-w-0 items-center gap-2.5">{props.children}</span>
-        <span className="truncate">{props.about}</span>
-        <span className="truncate text-right tabular-nums">{props.right}</span>
+        <span
+          className={props.right === undefined ? 'truncate @min-[420px]:col-span-2' : 'truncate'}
+        >
+          {props.about}
+        </span>
+        {props.right !== undefined && (
+          <span className="truncate text-right tabular-nums @max-[420px]:hidden">
+            {props.right}
+          </span>
+        )}
       </button>
     </li>
   );

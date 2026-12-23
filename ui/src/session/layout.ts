@@ -32,6 +32,12 @@ export function snapshotLayout(s: TabsState): SavedLayout {
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
+/** The commands saved for each pane next to the layout, still to be checked. */
+export function savedBlocks(json: string): Record<string, unknown> {
+  const data = JSON.parse(json) as unknown;
+  return isObject(data) && isObject(data.blocks) ? data.blocks : {};
+}
+
 /** Checks a tree read from disk; ratios are clamped. `undefined` if it is not a tree.
  * Depth is capped so a corrupt file can't overflow the stack. */
 function parseNode(v: unknown, depth = 0): PaneNode | undefined {

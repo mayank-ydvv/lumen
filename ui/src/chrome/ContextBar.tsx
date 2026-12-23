@@ -140,7 +140,7 @@ function Hint({ paneId }: { paneId: string }) {
   if (!beginner) return null;
   const about = part?.about.replaceAll('`', '').replaceAll('\n', ' · ');
   return (
-    <span data-testid="part-hint" title={about} className="min-w-0 flex-[0_1_auto] truncate">
+    <span data-testid="part-hint" title={about} className="min-w-0 flex-[0_50_auto] truncate">
       {part ? (
         <>
           <span className="font-mono text-accent">{part.title}</span> {about}
@@ -172,12 +172,12 @@ function Git({ git, words }: { git: NonNullable<PaneContext['git']>; words?: tru
       onClick={() => {
         useUi.getState().showTool('git');
       }}
-      className="flex min-w-0 items-center gap-1.5 rounded-[4px] outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
+      className={`flex items-center gap-1.5 rounded-[4px] outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent ${words ? 'shrink-0' : 'min-w-0'}`}
     >
       <span aria-hidden className="shrink-0 text-fg-faint">
         {git.detached ? <GitCommitHorizontal size={11} /> : <GitBranch size={11} />}
       </span>
-      <span className="truncate">{git.name}</span>
+      <span className={words ? 'max-w-[24ch] truncate' : 'truncate'}>{git.name}</span>
       {changes !== null && changes.files > 0 && (
         <span className={words ? 'tabular-nums' : 'text-warn tabular-nums'}>
           {words ? changesText(changes.files) : `±${String(changes.files)}`}
@@ -210,7 +210,7 @@ function Part(props: { icon?: ReactNode; title: string; shrink?: boolean; childr
           {props.icon}
         </span>
       )}
-      {props.children}
+      {props.shrink === true ? <span className="truncate">{props.children}</span> : props.children}
     </span>
   );
 }

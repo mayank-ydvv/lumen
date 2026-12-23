@@ -166,6 +166,14 @@ export class BlockModel<M extends LineMarker> {
     }
   }
 
+  /** Commands of an earlier run of Lumen, whose output was written back before the shell
+   * started. Numbers go on from there. */
+  restore(blocks: readonly Block<M>[]): void {
+    this.blocks.push(...blocks);
+    this.nextId = (blocks.at(-1)?.id ?? 0) + 1;
+    this.promptsSinceEnd = 1; // the last one didn't just end
+  }
+
   /** Keystrokes went to the shell. */
   noteTyped(data: string): void {
     if (data === '\f') return; // Ctrl+L only draws again

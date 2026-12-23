@@ -112,6 +112,7 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `notebook/app-start.jpg` | A fresh tab: recent folders, commands to try, the next lesson |
 | `notebook/app-page.jpg` | Numbered commands over the real terminal, without the margin |
 | `notebook/app-margin.jpg` | Beginner: what each command does, why one failed, and its fix |
+| `notebook/app-restart.jpg` | Two panes after a restart: numbers and headings are back |
 
 ## Redesign proposals (pictures only, nothing built)
 `redesign/make.mjs` draws them; pick one before any of it goes into the app.

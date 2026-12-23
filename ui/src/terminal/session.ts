@@ -43,6 +43,8 @@ import type { PaneWatcher, RunPort } from '../workflows/run';
 import { askDanger, checkCommand, shieldOn } from '../learn/dangers';
 import { SendGuard } from '../learn/sendGuard';
 import { MOVES, typedLines } from '../learn/typedLine';
+import { placeBlocks, saveBlocks } from '../session/marks';
+import type { PaneRestore } from './registry';
 
 /** Commands shorter than this end without a notification (the core checks too). */
 const LONG_SECONDS = 10;
@@ -189,14 +191,16 @@ export class TerminalSession {
     settings: Settings,
     events: SessionEvents = {},
     launch: Launch = {},
-    restored?: string,
+    restored?: PaneRestore,
     connect = true,
     page: PageGeometry | null = null,
   ): Promise<TerminalSession> {
     await fontsReady(settings);
     const session = new TerminalSession(container, theme, settings, events, launch);
     session.mount(page);
-    if (restored) session.showRestored(restored, connect ? 'restored' : 'disconnected');
+    if (restored?.scrollback) {
+      session.showRestored(restored, connect ? 'restored' : 'disconnected');
+    }
     if (connect) await session.start();
     return session;
   }
@@ -306,14 +310,30 @@ export class TerminalSession {
     return this.term.buffer.active.type === 'alternate';
   }
 
-  /** The last `lines` lines with their colours, as escape sequences (for session restore). */
-  serialize(lines: number): string {
+  /** The last `lines` lines with their colours, as escape sequences, and on the page where
+   * its commands are in them (for session restore). */
+  save(lines: number): Pick<PaneRestore, 'scrollback' | 'blocks'> {
     // Modes (mouse reporting, app cursor keys…) belong to the old program, not the new shell.
-    return this.serializer.serialize({
-      scrollback: lines,
-      excludeAltBuffer: true,
-      excludeModes: true,
-    });
+    const plain = { excludeAltBuffer: true, excludeModes: true };
+    if (!this.page || !this.blocks || this.isRemote) {
+      return {
+        scrollback: this.serializer.serialize({ scrollback: lines, ...plain }),
+        blocks: [],
+      };
+    }
+    const { term } = this;
+    const { model } = this.blocks;
+    const buffer = term.buffer.normal;
+    const first = Math.max(0, buffer.length - lines - term.rows);
+    let last = buffer.baseY + buffer.cursorY;
+    // The new shell shows a prompt of its own; an empty one above it would only be in the way.
+    const prompt = model.typedAtPrompt ? null : model.prompt?.start;
+    if (prompt && prompt.line >= 0) last = prompt.line - (model.prompt?.startX === 0 ? 1 : 0);
+    if (last < first) return { scrollback: '', blocks: [] };
+    return {
+      scrollback: this.serializer.serialize({ range: { start: first, end: last }, ...plain }),
+      blocks: saveBlocks(model.blocks, buffer, term.cols, first, last),
+    };
   }
 
   /** Types a command at the prompt without running it. Refused (returns false) when the
@@ -463,9 +483,18 @@ export class TerminalSession {
   }
 
   /** Writes saved output back, then a divider; the new shell's prompt follows below it. */
-  private showRestored(saved: string, how: 'restored' | 'disconnected'): void {
+  private showRestored(saved: PaneRestore, how: 'restored' | 'disconnected'): void {
+    const { term } = this;
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    this.term.write(`${saved}\x1b[0m\r\n${DIM}── ${how} · ${time} ──${RESET}\r\n`);
+    const top = term.registerMarker(0);
+    term.write(`${saved.scrollback}\x1b[0m\r\n`, () => {
+      // Gone when a narrower window made more lines than the terminal keeps.
+      const whole = !top.isDisposed;
+      top.dispose();
+      if (this.disposed || !this.page || !whole || saved.blocks.length === 0) return;
+      this.blocks?.restore(placeBlocks(saved.blocks, term));
+    });
+    term.write(`${DIM}── ${how} · ${time} ──${RESET}\r\n`);
   }
 
   dispose(): void {

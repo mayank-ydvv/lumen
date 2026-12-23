@@ -181,6 +181,13 @@ export class BlockView {
     this.schedule();
   }
 
+  /** Brings back commands of an earlier run (see `BlockModel.restore`). */
+  restore(blocks: readonly Block<LineMarker>[]): void {
+    this.model.restore(blocks);
+    this.updateStatus();
+    this.schedule();
+  }
+
   /** Forgets every block (the pane reconnected). */
   reset(): void {
     this.model.dispose();

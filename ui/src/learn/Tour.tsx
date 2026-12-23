@@ -5,7 +5,7 @@ import type { Skill } from '../ipc/learn';
 import { formatChord, type ActionId } from '../keys/keymap';
 import { OS } from '../platform';
 import { useProfiles } from '../store/profiles';
-import { flushSettings, useSettings } from '../store/settings';
+import { flushSettings, switchLook, useNotebook, useSettings } from '../store/settings';
 import { useUi } from '../store/ui';
 import { focusedSession } from '../terminal/focused';
 import { allThemes } from '../themes';
@@ -169,6 +169,7 @@ function SkillStep() {
 }
 
 function ThemeStep() {
+  const notebook = useNotebook();
   const theme = useSettings((s) => s.theme);
   const update = useSettings((s) => s.update);
   return (
@@ -197,6 +198,18 @@ function ThemeStep() {
         ))}
       </RadioGroup.Root>
       <p className="mt-2 text-fg-muted">{theme.name}</p>
+      <p className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3 text-[12px] text-fg-muted">
+        {notebook
+          ? 'Commands are numbered on a page, with notes beside them.'
+          : 'A plain terminal, without numbers and notes.'}
+        <Button
+          onClick={() => {
+            update(switchLook(theme.id, notebook ? 'classic' : 'notebook'));
+          }}
+        >
+          {notebook ? 'Use Classic' : 'Use Notebook'}
+        </Button>
+      </p>
     </>
   );
 }

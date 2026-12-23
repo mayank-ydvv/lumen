@@ -6,6 +6,7 @@ import { tabOps, useTabs, type TabsState } from '../store/tabs';
 import { openSessions, pendingRestores } from '../terminal/registry';
 import type { TerminalSession } from '../terminal/session';
 import { snapshotLayout } from './layout';
+import type { SavedBlock } from './marks';
 import { restoreSession, saveSession } from './saver';
 
 vi.mock('../ipc/bindings', () => ({
@@ -23,12 +24,12 @@ const empty: TabsState = { tabs: [], activeId: undefined, panes: {}, nextId: 1 }
 
 /** A stand-in terminal, registered under `paneId`; returns its serialize spy and a way to
  * mark new output. */
-function fakeSession(paneId: string, output: string, cwd: string) {
-  const serialize = vi.fn(() => output);
+function fakeSession(paneId: string, output: string, cwd: string, blocks: SavedBlock[] = []) {
+  const serialize = vi.fn(() => ({ scrollback: output, blocks }));
   const fake = {
     outputVersion: 1,
     size: { cols: 90, rows: 20 },
-    serialize,
+    save: serialize,
     cwd: () => Promise.resolve(cwd),
   };
   openSessions.set(paneId, fake as unknown as TerminalSession);
@@ -58,7 +59,10 @@ describe('session saver', () => {
     expect(save).toHaveBeenCalledTimes(1);
     const [layout, panes, next] = save.mock.calls[0] ?? [];
     expect(next).toEqual({ paneId: 'pane-2', profile: null, cols: 90, rows: 20 });
-    expect(layout).toBe(JSON.stringify(snapshotLayout(useTabs.getState())));
+    expect(JSON.parse(layout ?? '')).toEqual({
+      ...snapshotLayout(useTabs.getState()),
+      blocks: {},
+    });
     expect(panes).toEqual([
       { paneId: 'pane-1', cwd: '/a', scrollback: 'one' },
       { paneId: 'pane-2', cwd: '/b', scrollback: 'two' },
@@ -101,8 +105,30 @@ describe('session saver', () => {
     });
     expect(await restoreSession()).toBe(true);
     expect(useTabs.getState().tabs).toHaveLength(1);
-    expect(pendingRestores.get('pane-1')).toEqual({ scrollback: 'one', cwd: '/a' });
+    expect(pendingRestores.get('pane-1')).toEqual({ scrollback: 'one', cwd: '/a', blocks: [] });
     expect(pendingRestores.has('stranger')).toBe(false);
+  });
+
+  it('keeps where each pane’s commands are', async () => {
+    const block: SavedBlock = {
+      ...{ id: 3, command: 'ls', truncated: false, cwd: '/a', startedAt: 1, endedAt: 2, exit: 0 },
+      ...{ prompt: [0, 0], input: [2, 2], output: [3, 0], end: [4, 0] },
+    };
+    fakeSession('pane-1', 'one', '/a', [block]);
+    fakeSession('pane-2', 'two', '/b');
+    await saveSession();
+    const [layout = '', saved = []] = save.mock.calls[0] ?? [];
+    const panes = saved.map((p) => ({ ...p, cwd: p.cwd ?? null }));
+    openSessions.clear();
+    load.mockResolvedValue({ savedAt: 1, layout, panes });
+    await restoreSession();
+    expect(pendingRestores.get('pane-1')?.blocks).toEqual([block]);
+    expect(pendingRestores.get('pane-2')?.blocks).toEqual([]);
+
+    const broken = layout.replace('"id":3', '"id":"3"');
+    load.mockResolvedValue({ savedAt: 1, layout: broken, panes });
+    await restoreSession();
+    expect(pendingRestores.get('pane-1')).toEqual({ scrollback: 'one', cwd: '/a', blocks: [] });
   });
 
   it('restores SSH panes disconnected, so nothing connects until Reconnect', async () => {

@@ -164,7 +164,7 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
         },
       },
       { profile: launchProfile ?? null, cwd: restore?.cwd ?? null },
-      restore?.scrollback,
+      restore,
       !waitForUser,
       pageNow.current,
     ).then((s) => {

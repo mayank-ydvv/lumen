@@ -202,3 +202,84 @@ test.describe('the start page', () => {
     });
   }
 });
+
+test('after a restart the commands have their numbers and headings again', async ({ page }) => {
+  await start(page);
+  await run(page, 'ls');
+  await run(page, 'pnpm test');
+  // Saved soon after the tabs change (else every 30 s, and on quitting).
+  await page.getByRole('button', { name: 'New tab', exact: true }).click();
+  await page.getByRole('tab').first().click();
+  await expect(async () => {
+    const saved = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+    expect(saved).toContain('pnpm test');
+  }).toPass();
+
+  await page.reload();
+  await expect(box(page).filter({ visible: true })).toBeFocused();
+  await expect(heading(page, 'ls')).toHaveText(/^1ls0\.\d s$/);
+  await expect(heading(page, 'pnpm test')).toHaveText(/^2pnpm testFailed after 0\.\d s$/);
+  await expect(startPage(page).filter({ visible: true })).toHaveCount(0);
+  await page.keyboard.type('git status');
+  await page.keyboard.press('Enter');
+  await expect(heading(page, 'git status')).toHaveText(/^3/);
+});
+
+test('headings step aside while searching, so no match is covered', async ({ page }) => {
+  await start(page);
+  await run(page, 'git status');
+  await page.keyboard.press('ControlOrMeta+f');
+  const find = page.getByRole('textbox', { name: /find/i });
+  await expect(find).toBeFocused();
+  await expect(heading(page, 'git status')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(heading(page, 'git status')).toBeVisible();
+});
+
+test('split panes have no margin, and each its own numbers', async ({ page }) => {
+  await start(page);
+  await run(page, 'ls');
+  await expect(margin(page)).toHaveCount(1);
+  await page.keyboard.press('ControlOrMeta+d');
+  await expect(box(page)).toHaveCount(2);
+  await expect(margin(page)).toHaveCount(0);
+  await page.keyboard.type('git status');
+  await page.keyboard.press('Enter');
+  await expect(heading(page, 'git status')).toHaveText(/^1/);
+});
+
+test('the row below the input line never overlaps in narrow panes', async ({ page }) => {
+  await start(page);
+  await page.setViewportSize({ width: 760, height: 600 });
+  await page.keyboard.press('ControlOrMeta+d');
+  await expect(box(page)).toHaveCount(2);
+  for (const row of await page.getByRole('group', { name: 'Pane context' }).all()) {
+    await expect(row.getByText('main')).toBeVisible();
+    const parts = await row.evaluate((el) =>
+      [...el.children].map((c) => {
+        const { left, right } = c.getBoundingClientRect();
+        const inner = Math.max(
+          right,
+          ...[...c.children].map((i) => i.getBoundingClientRect().right),
+        );
+        return { left, right: inner };
+      }),
+    );
+    parts.slice(1).forEach((part, i) => {
+      expect(part.left).toBeGreaterThanOrEqual(parts[i]?.right ?? 0);
+    });
+  }
+});
+
+test.describe('the first launch', () => {
+  test.use({ storageState: look('notebook', 'notebook', { skill: null }) });
+  test('the tour offers Classic too', async ({ page }) => {
+    await page.goto('/');
+    const tour = page.getByRole('region', { name: 'Welcome to Lumen' });
+    await tour.getByRole('button', { name: 'Next' }).click();
+    await tour.getByRole('button', { name: 'Use Classic' }).click();
+    await expect(page.getByRole('navigation', { name: 'Panels' })).toHaveCount(0);
+    await tour.getByRole('button', { name: 'Use Notebook' }).click();
+    await expect(page.getByRole('navigation', { name: 'Panels' })).toBeVisible();
+  });
+});

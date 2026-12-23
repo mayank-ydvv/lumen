@@ -18,7 +18,8 @@ import { leaves } from '../layout/tree';
 import { flushSettings, useSettings } from '../store/settings';
 import { useTabs, type TabsState } from '../store/tabs';
 import { openSessions, pendingRestores } from '../terminal/registry';
-import { restoreLayout, snapshotLayout } from './layout';
+import { restoreLayout, savedBlocks, snapshotLayout } from './layout';
+import { parseBlocks, type SavedBlock } from './marks';
 import { sshHostId } from '../ssh/hosts';
 
 /** Lines of output kept per pane. Bounded so the file and restore stay small. */
@@ -26,10 +27,15 @@ export const RESTORE_LINES = 1000;
 const LAYOUT_DELAY_MS = 1000;
 const PERIOD_MS = 30_000;
 
+interface PaneState {
+  pane: SavedPane;
+  blocks: SavedBlock[];
+}
+
 let lastLayout = '';
 const lastVersions = new Map<string, number>();
 /** Each pane's last saved state, reused while its output hasn't changed. */
-const paneCache = new Map<string, { version: number; pane: SavedPane }>();
+const paneCache = new Map<string, { version: number } & PaneState>();
 let chain: Promise<void> = Promise.resolve();
 
 function forget(): void {
@@ -40,18 +46,17 @@ function forget(): void {
 
 /** A pane's folder and recent output. Serializing is O(lines) on the UI thread, so it runs
  * only for panes whose output changed since the last save. */
-async function savePane(paneId: string, version: number): Promise<SavedPane> {
+async function savePane(paneId: string, version: number): Promise<PaneState> {
   const cached = paneCache.get(paneId);
-  if (cached?.version === version) return cached.pane;
+  if (cached?.version === version) return cached;
   const session = openSessions.get(paneId);
   const pending = pendingRestores.get(paneId); // restored but not opened yet
-  const pane = {
-    paneId,
-    cwd: session ? await session.cwd() : (pending?.cwd ?? null),
-    scrollback: session ? session.serialize(RESTORE_LINES) : (pending?.scrollback ?? ''),
-  };
-  if (session) paneCache.set(paneId, { version, pane });
-  return pane;
+  const cwd = session ? await session.cwd() : (pending?.cwd ?? null);
+  const { scrollback, blocks } = session?.save(RESTORE_LINES) ??
+    pending ?? { scrollback: '', blocks: [] };
+  const state = { pane: { paneId, cwd, scrollback }, blocks };
+  if (session) paneCache.set(paneId, { version, ...state });
+  return state;
 }
 
 /** The pane that has the keyboard: the core starts its shell first next time. */
@@ -70,13 +75,21 @@ async function saveNow(): Promise<void> {
     await clearSession();
     return;
   }
-  const layout = JSON.stringify(snapshotLayout(state));
+  const shape = snapshotLayout(state);
+  const layout = JSON.stringify(shape);
   const ids = state.tabs.flatMap((t) => leaves(t.root));
   const version = (id: string) => openSessions.get(id)?.outputVersion ?? -1;
   if (layout === lastLayout && ids.every((id) => lastVersions.get(id) === version(id))) return;
 
-  const panes = await Promise.all(ids.map((id) => savePane(id, version(id))));
-  await storeSession(layout, panes, nextLaunch(state));
+  const saved = await Promise.all(ids.map((id) => savePane(id, version(id))));
+  const blocks = Object.fromEntries(
+    saved.flatMap((s) => (s.blocks.length > 0 ? [[s.pane.paneId, s.blocks]] : [])),
+  );
+  await storeSession(
+    JSON.stringify({ ...shape, blocks }),
+    saved.map((s) => s.pane),
+    nextLaunch(state),
+  );
   lastLayout = layout;
   lastVersions.clear();
   for (const id of ids) lastVersions.set(id, version(id));
@@ -106,9 +119,10 @@ export async function restoreSession(
     const session = await saved;
     const state = session && restoreLayout(session.layout);
     if (!session || !state) return false;
-    for (const pane of session.panes) {
-      if (pane.paneId in state.panes) {
-        pendingRestores.set(pane.paneId, { scrollback: pane.scrollback, cwd: pane.cwd });
+    const blocks = savedBlocks(session.layout);
+    for (const { paneId, scrollback, cwd } of session.panes) {
+      if (paneId in state.panes) {
+        pendingRestores.set(paneId, { scrollback, cwd, blocks: parseBlocks(blocks[paneId]) });
       }
     }
     // Restored SSH panes never reconnect on their own: they open disconnected.
