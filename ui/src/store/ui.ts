@@ -11,6 +11,9 @@ import { create } from 'zustand';
 export type SettingsSection =
   'appearance' | 'terminal' | 'learn' | 'ai' | 'profiles' | 'ssh' | 'keyboard';
 
+/** A tab of the project panel. */
+export type Tool = 'git' | 'scripts' | 'docker';
+
 interface UiStore {
   settingsOpen: boolean;
   settingsSection: SettingsSection;
@@ -37,6 +40,12 @@ interface UiStore {
   /** A session in the Agent panel waits for an answer. */
   agentWaiting: boolean;
   setAgentWaiting: (waiting: boolean) => void;
+  /** The project panel: Git and the like. It takes the Agent panel's place. */
+  toolsOpen: boolean;
+  tool: Tool;
+  /** Opens the project panel at a tab. */
+  showTool: (tool: Tool) => void;
+  closeTools: () => void;
   /** The command history panel. */
   historyOpen: boolean;
   setHistoryOpen: (open: boolean) => void;
@@ -85,11 +94,19 @@ export const useUi = create<UiStore>()((set) => ({
   },
   agentOpen: false,
   setAgentOpen: (agentOpen) => {
-    set({ agentOpen });
+    set(agentOpen ? { agentOpen, toolsOpen: false } : { agentOpen });
   },
   agentWaiting: false,
   setAgentWaiting: (agentWaiting) => {
     set({ agentWaiting });
+  },
+  toolsOpen: false,
+  tool: 'git',
+  showTool: (tool) => {
+    set({ tool, toolsOpen: true, agentOpen: false });
+  },
+  closeTools: () => {
+    set({ toolsOpen: false });
   },
   historyOpen: false,
   setHistoryOpen: (historyOpen) => {

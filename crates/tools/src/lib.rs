@@ -131,10 +131,18 @@ impl Tool {
     }
 }
 
-/// Ends a program and everything it started that is still in its group.
+/// Ends a program and everything it started that is still in its group. It is asked first, so
+/// that it can remove its lock files.
 fn end(child: &mut Child) {
     #[cfg(unix)]
-    kill_group(child.id(), nix::sys::signal::Signal::SIGKILL);
+    {
+        kill_group(child.id(), nix::sys::signal::Signal::SIGTERM);
+        let asked = Instant::now();
+        while matches!(child.try_wait(), Ok(None)) && asked.elapsed() < REST {
+            std::thread::sleep(POLL);
+        }
+        kill_group(child.id(), nix::sys::signal::Signal::SIGKILL);
+    }
     #[cfg(windows)]
     kill_tree(child.id());
     let _ = child.kill();

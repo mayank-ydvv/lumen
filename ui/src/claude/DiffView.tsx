@@ -8,19 +8,28 @@ export interface Choice {
   onChange: (part: number, accept: boolean) => void;
 }
 
+/** Something to do with one part, at once. */
+export interface PartAction {
+  label: string;
+  disabled: boolean;
+  onPart: (part: number) => void;
+}
+
 /** What changes in a file: two columns when there is room, else one. Lines are never wrapped,
  * so both columns stay level. With `choice`, each part can be accepted or refused; `refused`
- * are parts that were, once that is decided. */
+ * are parts that were, once that is decided. With `act`, each part has one button instead. */
 export const DiffView = memo(function DiffView(props: {
   diff: FileDiff;
   wide: boolean;
   choice?: Choice;
   refused?: ReadonlySet<number> | undefined;
+  act?: PartAction;
 }) {
   const { diff, wide } = props;
   const list = useMemo(() => rows(diff.chunks, wide), [diff, wide]);
   const choice = diff.byPart ? props.choice : undefined;
-  const shared = { list, choice, refused: choice?.refused ?? props.refused };
+  const act = diff.byPart ? props.act : undefined;
+  const shared = { list, choice, act, refused: choice?.refused ?? props.refused };
   return (
     <div
       role="group"
@@ -48,9 +57,10 @@ function Column(props: {
   list: Row[];
   side: 'left' | 'right' | 'both';
   choice: Choice | undefined;
+  act: PartAction | undefined;
   refused: ReadonlySet<number> | undefined;
 }) {
-  const { list, side, choice } = props;
+  const { list, side, choice, act } = props;
   return (
     // The keyboard can scroll it.
     <div
@@ -82,6 +92,23 @@ function Column(props: {
               {choice && (
                 <div className="sticky left-0 flex h-7 w-fit items-center gap-1 px-2 font-ui">
                   {side !== 'left' && <PartButtons part={row.part} choice={choice} />}
+                </div>
+              )}
+              {act && (
+                <div className="sticky left-0 flex h-7 w-fit items-center px-2 font-ui">
+                  {side !== 'left' && (
+                    <button
+                      type="button"
+                      aria-label={`${act.label} (${String(row.part + 1)})`}
+                      disabled={act.disabled}
+                      onClick={() => {
+                        act.onPart(row.part);
+                      }}
+                      className="rounded-[5px] border border-line px-1.5 text-[11.5px] text-fg-muted outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow disabled:opacity-40"
+                    >
+                      {act.label}
+                    </button>
+                  )}
                 </div>
               )}
               {!choice && refused && (

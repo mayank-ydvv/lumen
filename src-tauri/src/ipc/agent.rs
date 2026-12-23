@@ -162,7 +162,7 @@ impl From<CheckpointError> for IpcError {
 }
 
 /// `the session has ended` → `The session has ended.`
-fn sentence(text: &str) -> String {
+pub(super) fn sentence(text: &str) -> String {
     let mut chars = text.chars();
     chars.next().map_or_else(String::new, |first| {
         let end = if text.ends_with('.') { "" } else { "." };
@@ -248,7 +248,7 @@ fn real(folder: PathBuf) -> PathBuf {
     }
 }
 
-fn no_pane() -> IpcError {
+pub(super) fn no_pane() -> IpcError {
     bad(
         "agent_pane",
         "This needs a local pane with Lumen’s shell integration. It doesn’t work in SSH panes.",

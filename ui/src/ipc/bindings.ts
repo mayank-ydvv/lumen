@@ -471,6 +471,42 @@ export const commands = {
 	 */
 	agentMarkdown: (text: string, options?: InvokeOptions) => __TAURI_INVOKE<Block_Serialize[]>("agent_markdown", { text }, options),
 	/**
+	 * The state of the project around a pane's folder.
+	 * 
+	 * # Errors
+	 * Fails for panes without Lumen's hooks, and outside a Git project (`git_none`).
+	 */
+	gitOverview: (pane: number, options?: InvokeOptions) => __TAURI_INVOKE<GitOverview_Serialize>("git_overview", { pane }, options),
+	/**
+	 * What changed in one file.
+	 * 
+	 * # Errors
+	 * Fails if the file has no such change any more.
+	 */
+	gitDiff: (pane: number, root: string, path: string, staged: boolean, options?: InvokeOptions) => __TAURI_INVOKE<GitDiff_Serialize>("git_diff", { pane, root, path, staged }, options),
+	/**
+	 * The conflicts in one file.
+	 * 
+	 * # Errors
+	 * Fails if the file has none any more.
+	 */
+	gitConflict: (pane: number, root: string, path: string, options?: InvokeOptions) => __TAURI_INVOKE<ConflictView_Serialize>("git_conflict", { pane, root, path }, options),
+	/**
+	 * The branches of the project.
+	 * 
+	 * # Errors
+	 * Fails if the pane is in another project by now.
+	 */
+	gitBranches: (pane: number, root: string, options?: InvokeOptions) => __TAURI_INVOKE<Branch[]>("git_branches", { pane, root }, options),
+	/**
+	 * Changes something, with the person's own `git`, and gives what it said.
+	 * 
+	 * # Errors
+	 * Fails when Git refuses (`git_refused`, with its reason), and when what the person saw has
+	 * changed (`git_changed`).
+	 */
+	gitAct: (pane: number, root: string, action: GitAction, options?: InvokeOptions) => __TAURI_INVOKE<string>("git_act", { pane, root, action }, options),
+	/**
 	 * Suggests what can come after `before` (the text up to the cursor); `asked` when the user
 	 * pressed Tab. Empty for panes without Lumen's hooks (SSH panes too). Reads names only and
 	 * runs nothing; nothing leaves this computer.
@@ -1278,6 +1314,18 @@ rows: Span_Serialize[][][] } |
 /**  A line across. */
 { type: "rule" };
 
+/**  A branch that one can go to. */
+export type Branch = {
+	/**  Its name. */
+	name: string,
+	/**  The name for the screen, with hidden characters written out. */
+	shown: string,
+	/**  It is checked out. */
+	current: boolean,
+	/**  Only a remote has it so far. */
+	remote: boolean,
+};
+
 /**  A flag or subcommand in the command builder. */
 export type BuilderChoice = BuilderChoice_Serialize | BuilderChoice_Deserialize;
 
@@ -1362,6 +1410,33 @@ export type BuilderForm_Serialize = {
 	chosen: BuilderChosen[],
 	/**  Arguments that it already has. */
 	arguments: string[],
+};
+
+/**  A changed file. */
+export type ChangedFile = ChangedFile_Serialize | ChangedFile_Deserialize;
+
+/**  A changed file. */
+export type ChangedFile_Deserialize = {
+	/**  Its path in the project. A folder that is new as a whole ends with `/`. */
+	path: string,
+	/**  The path for the screen, with hidden characters written out. */
+	shown: string,
+	/**  Its name before, if it was renamed. */
+	from?: string | null,
+	/**  What happened to it. */
+	state: FileState,
+};
+
+/**  A changed file. */
+export type ChangedFile_Serialize = {
+	/**  Its path in the project. A folder that is new as a whole ends with `/`. */
+	path: string,
+	/**  The path for the screen, with hidden characters written out. */
+	shown: string,
+	/**  Its name before, if it was renamed. */
+	from: string | null,
+	/**  What happened to it. */
+	state: FileState,
 };
 
 /**  A ready answer. */
@@ -1455,6 +1530,70 @@ export type CommandPartKind =
 "value" | 
 /**  A value put in as it is: the shell acts on what it holds. */
 "raw";
+
+/**  A file that both sides changed. */
+export type Conflict = {
+	/**  Its path in the project. */
+	path: string,
+	/**  The path for the screen. */
+	shown: string,
+	/**  It exists on this side. */
+	ours: boolean,
+	/**  It exists on the other side. */
+	theirs: boolean,
+};
+
+/**  A stretch of a file with conflicts. */
+export type ConflictChunk = 
+/**  Lines on which both sides agree. */
+{ type: "same"; 
+/**  The lines. */
+lines: string[] } | 
+/**  Such lines that aren't shown. */
+{ type: "skipped"; 
+/**  How many. */
+lines: number } | 
+/**  Lines on which they don't. */
+{ type: "part"; 
+/**  Our lines. */
+ours: string[]; 
+/**  Their lines. */
+theirs: string[] };
+
+/**  A file with conflicts, for the screen. */
+export type ConflictView = ConflictView_Serialize | ConflictView_Deserialize;
+
+/**  A file with conflicts, for the screen. */
+export type ConflictView_Deserialize = {
+	/**  Names exactly this state of the file. */
+	version: string,
+	/**  What Git calls our side, e.g. `HEAD`. */
+	ours: string,
+	/**  What Git calls their side, e.g. a branch. */
+	theirs: string,
+	/**  How many parts wait for a choice. */
+	parts: number,
+	/**  From top to bottom. */
+	chunks: ConflictChunk[],
+	/**  Why there are no parts to choose from. */
+	note?: string | null,
+};
+
+/**  A file with conflicts, for the screen. */
+export type ConflictView_Serialize = {
+	/**  Names exactly this state of the file. */
+	version: string,
+	/**  What Git calls our side, e.g. `HEAD`. */
+	ours: string,
+	/**  What Git calls their side, e.g. a branch. */
+	theirs: string,
+	/**  How many parts wait for a choice. */
+	parts: number,
+	/**  From top to bottom. */
+	chunks: ConflictChunk[],
+	/**  Why there are no parts to choose from. */
+	note: string | null,
+};
 
 /**  Cursor shape in the terminal. */
 export type CursorStyle = 
@@ -1693,6 +1832,19 @@ export type FileDiff = {
 	chunks: Chunk[],
 };
 
+/**  What happened to a file. */
+export type FileState = 
+/**  It is new. */
+"new" | 
+/**  Its contents or permissions changed. */
+"changed" | 
+/**  It is gone. */
+"deleted" | 
+/**  It has another name. */
+"renamed" | 
+/**  It became a link, or stopped being one. */
+"kind";
+
 /**  What the forms show of a file. */
 export type Form = Form_Serialize | Form_Deserialize;
 
@@ -1716,6 +1868,65 @@ export type Form_Serialize = {
 	servers: NamedServer_Serialize[],
 };
 
+/**  Something the Git panel can do. */
+export type GitAction = 
+/**  Puts files into the next commit. */
+{ type: "stage"; 
+/**  Their paths. */
+paths: string[] } | 
+/**  Puts everything into the next commit. */
+{ type: "stageAll" } | 
+/**  Takes files out of the next commit. The files themselves stay as they are. */
+{ type: "unstage"; 
+/**  Their paths. */
+paths: string[] } | 
+/**  Takes everything out of the next commit. */
+{ type: "unstageAll" } | 
+/**  Puts some parts of a file into the next commit. */
+{ type: "stageParts"; 
+/**  The file. */
+path: string; 
+/**  Its state when the parts were shown. */
+version: string; 
+/**  The parts. */
+parts: number[] } | 
+/**  Takes some parts of a file out of the next commit. */
+{ type: "unstageParts"; 
+/**  The file. */
+path: string; 
+/**  Its state when the parts were shown. */
+version: string; 
+/**  The parts. */
+parts: number[] } | 
+/**  Makes a commit of what is staged. */
+{ type: "commit"; 
+/**  Its message. */
+message: string; 
+/**  Replace the last commit. */
+amend: boolean } | 
+/**  Goes to another branch. */
+{ type: "switch"; 
+/**  Its name. */
+branch: string } | 
+/**  Makes a branch here and goes to it. */
+{ type: "createBranch"; 
+/**  Its name. */
+name: string } | 
+/**  Writes a file with a choice for each of its conflicts and marks it as resolved. */
+{ type: "resolve"; 
+/**  The file. */
+path: string; 
+/**  Its state when the conflicts were shown. */
+version: string; 
+/**  One for each part, from top to bottom. */
+choices: PartChoice[] } | 
+/**  Keeps one side of a file as a whole and marks it as resolved. */
+{ type: "takeSide"; 
+/**  The file. */
+path: string; 
+/**  The side. */
+side: Side };
+
 /**  Differences from the last commit and the upstream branch. */
 export type GitChanges = {
 	/**  Changed, staged and untracked files. */
@@ -1724,6 +1935,42 @@ export type GitChanges = {
 	ahead: number,
 	/**  Commits not pulled. */
 	behind: number,
+};
+
+/**
+ *  Commands for the terminal. They are made here from fixed words: a name from the repository
+ *  never becomes part of one, except a remote's name of plain letters.
+ */
+export type GitCommands = GitCommands_Serialize | GitCommands_Deserialize;
+
+/**
+ *  Commands for the terminal. They are made here from fixed words: a name from the repository
+ *  never becomes part of one, except a remote's name of plain letters.
+ */
+export type GitCommands_Deserialize = {
+	/**  Sends the commits. */
+	push?: string | null,
+	/**  Gets the others' commits. */
+	pull?: string | null,
+	/**  Goes on with the operation. */
+	proceed?: string | null,
+	/**  Gives the operation up. */
+	abort?: string | null,
+};
+
+/**
+ *  Commands for the terminal. They are made here from fixed words: a name from the repository
+ *  never becomes part of one, except a remote's name of plain letters.
+ */
+export type GitCommands_Serialize = {
+	/**  Sends the commits. */
+	push: string | null,
+	/**  Gets the others' commits. */
+	pull: string | null,
+	/**  Goes on with the operation. */
+	proceed: string | null,
+	/**  Gives the operation up. */
+	abort: string | null,
 };
 
 /**  The git state of a folder. */
@@ -1747,6 +1994,107 @@ export type GitContext_Serialize = {
 	detached: boolean,
 	/**  Counts, or `null` when the repository is too large to count quickly. */
 	changes: GitChanges | null,
+};
+
+/**  A changed file for the screen. */
+export type GitDiff = GitDiff_Serialize | GitDiff_Deserialize;
+
+/**  A changed file for the screen. */
+export type GitDiff_Deserialize = {
+	/**  Its parts. Empty when there is only a note. */
+	diff: FileDiff,
+	/**  Names exactly this state of the file, so that a choice of parts can't meet another one. */
+	version: string,
+	/**  What the parts don't show, e.g. that the file isn't text. */
+	note?: string | null,
+};
+
+/**  A changed file for the screen. */
+export type GitDiff_Serialize = {
+	/**  Its parts. Empty when there is only a note. */
+	diff: FileDiff,
+	/**  Names exactly this state of the file, so that a choice of parts can't meet another one. */
+	version: string,
+	/**  What the parts don't show, e.g. that the file isn't text. */
+	note: string | null,
+};
+
+/**  An operation that stopped in the middle. */
+export type GitOperation = 
+/**  A merge. A commit ends it. */
+"merge" | 
+/**  A rebase, which moves commits: "ours" is then the branch they move to. */
+"rebase" | 
+/**  Copying a commit. */
+"cherryPick" | 
+/**  Taking a commit back. */
+"revert";
+
+/**  The state of a repository. */
+export type GitOverview = GitOverview_Serialize | GitOverview_Deserialize;
+
+/**  The state of a repository. */
+export type GitOverview_Deserialize = {
+	/**  The project's top folder. */
+	root: string,
+	/**  Branch name, or a short commit id when `detached`. */
+	name: string,
+	/**  No branch is checked out. */
+	detached: boolean,
+	/**  The branch it is compared with, e.g. `origin/main`. */
+	upstream?: string | null,
+	/**  Commits not pushed. */
+	ahead: number,
+	/**  Commits not pulled. */
+	behind: number,
+	/**  Changes that go into the next commit. */
+	staged: ChangedFile_Deserialize[],
+	/**  Changes that don't yet. */
+	unstaged: ChangedFile_Deserialize[],
+	/**  Files that both sides changed. */
+	conflicts: Conflict[],
+	/**  Files left out of the lists because there are too many. */
+	more: number,
+	/**  Something unfinished. */
+	operation?: GitOperation | null,
+	/**  The message Git prepared for the commit that ends a merge. */
+	message?: string | null,
+	/**  The last commit, which can be changed. */
+	last?: LastCommit | null,
+	/**  Commands to run in the terminal. */
+	commands: GitCommands_Deserialize,
+};
+
+/**  The state of a repository. */
+export type GitOverview_Serialize = {
+	/**  The project's top folder. */
+	root: string,
+	/**  Branch name, or a short commit id when `detached`. */
+	name: string,
+	/**  No branch is checked out. */
+	detached: boolean,
+	/**  The branch it is compared with, e.g. `origin/main`. */
+	upstream: string | null,
+	/**  Commits not pushed. */
+	ahead: number,
+	/**  Commits not pulled. */
+	behind: number,
+	/**  Changes that go into the next commit. */
+	staged: ChangedFile_Serialize[],
+	/**  Changes that don't yet. */
+	unstaged: ChangedFile_Serialize[],
+	/**  Files that both sides changed. */
+	conflicts: Conflict[],
+	/**  Files left out of the lists because there are too many. */
+	more: number,
+	/**  Something unfinished. */
+	operation: GitOperation | null,
+	/**  The message Git prepared for the commit that ends a merge. */
+	message: string | null,
+	/**  The last commit, which can be changed. */
+	last: LastCommit | null,
+	/**  Commands to run in the terminal. */
+	commands: GitCommands_Serialize,
 };
 
 /**  A finished command. */
@@ -1910,6 +2258,14 @@ export type Kind =
 "settings" | 
 /**  MCP servers. */
 "servers";
+
+/**  The last commit. */
+export type LastCommit = {
+	/**  Its whole message. */
+	message: string,
+	/**  The upstream branch has it, so changing it needs a forced push. */
+	pushed: boolean,
+};
 
 /**  A lesson in the list. */
 export type LessonInfo = LessonInfo_Serialize | LessonInfo_Deserialize;
@@ -2140,6 +2496,15 @@ export type PaneContext_Serialize = {
 	/**  Node.js version, in a Node project. */
 	node: string | null,
 };
+
+/**  What to keep of one part. */
+export type PartChoice = 
+/**  Only our lines. */
+"ours" | 
+/**  Only their lines. */
+"theirs" | 
+/**  Our lines, then theirs. */
+"both";
 
 /**  What a part of a command is. */
 export type PartKind = 
@@ -2621,6 +2986,13 @@ export type ShellInfo = {
 	/**  Program path, shown as a hint. */
 	program: string,
 };
+
+/**  A side of a conflict. */
+export type Side = 
+/**  The branch one is on. In a rebase: the branch the commits move to. */
+"ours" | 
+/**  What comes in. */
+"theirs";
 
 /**  How much Lumen explains. The danger shield doesn't depend on it. */
 export type Skill = 

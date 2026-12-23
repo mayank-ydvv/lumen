@@ -23,6 +23,7 @@ export type Action =
   | { type: 'explainCommand' }
   | { type: 'buildCommand' }
   | { type: 'agentPanel' }
+  | { type: 'gitPanel' }
   | { type: 'lessons' }
   | { type: 'askAi' }
   | { type: 'askAiFailure' }
@@ -95,6 +96,7 @@ export const ACTIONS = {
     group: 'Terminal',
     action: { type: 'agentPanel' },
   },
+  gitPanel: { label: 'Git panel', group: 'Terminal', action: { type: 'gitPanel' } },
   lessons: { label: 'Lessons', group: 'Terminal', action: { type: 'lessons' } },
   buildCommand: {
     label: 'Command builder…',

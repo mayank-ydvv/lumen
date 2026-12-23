@@ -18,7 +18,7 @@ import { askable, askForCommand, askWhyItFailed } from '../learn/ask';
 import { useLessons } from '../learn/lessons';
 import { useExplain, type Explained } from '../learn/explain';
 import { focusedSession } from '../terminal/focused';
-import { useUi } from '../store/ui';
+import { useUi, type Tool } from '../store/ui';
 import { newWorkflow, useWorkflows } from '../store/workflows';
 import type { Os } from '../platform';
 
@@ -35,6 +35,12 @@ function commandToExplain(): Explained | null {
   if (!session || pane === undefined || session.isRemote) return null;
   const command = session.typedCommand || lastCommand();
   return command === null ? null : { pane, command };
+}
+
+function toggleTool(wanted: Tool): void {
+  const { toolsOpen, tool, showTool, closeTools } = useUi.getState();
+  if (toolsOpen && tool === wanted) closeTools();
+  else showTool(wanted);
 }
 
 /** Runs an action. Actions that don't apply right now (no tab, one pane) do nothing. */
@@ -99,6 +105,9 @@ export function runAction(action: Action): void {
     }
     case 'agentPanel':
       useUi.getState().setAgentOpen(!useUi.getState().agentOpen);
+      break;
+    case 'gitPanel':
+      toggleTool('git');
       break;
     case 'lessons':
       useLessons.getState().toggle();
@@ -165,6 +174,7 @@ export function isAvailable(action: Action): boolean {
     case 'openSettings':
     case 'sshServers':
     case 'agentPanel':
+    case 'gitPanel':
     case 'lessons':
     case 'history':
     case 'workflows':

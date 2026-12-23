@@ -8,6 +8,10 @@ publish.workspace = true
 
 [dependencies]
 git2.workspace = true
+lumen-diff = { path = "../diff" }
+lumen-tools = { path = "../tools" }
+serde.workspace = true
+specta.workspace = true
 thiserror.workspace = true
 
 [lints]

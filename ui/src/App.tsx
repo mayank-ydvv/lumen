@@ -113,6 +113,7 @@ function Workspace({ version }: { version: string }) {
         </main>
         <LearnDrawer />
         <AgentHost />
+        <ToolsHost />
       </div>
       <SettingsHost />
       <PasteDialog />
@@ -202,6 +203,19 @@ function SettingsHost() {
 const AgentPanel = lazy(() =>
   import('./claude/AgentPanel').then((m) => ({ default: m.AgentPanel })),
 );
+
+const ToolsPanel = lazy(() =>
+  import('./tools/ToolsPanel').then((m) => ({ default: m.ToolsPanel })),
+);
+
+function ToolsHost() {
+  const open = useUi((s) => s.toolsOpen);
+  return open ? (
+    <Suspense fallback={null}>
+      <ToolsPanel />
+    </Suspense>
+  ) : null;
+}
 
 /** Sessions live in the core and the panel's store, so they go on while it is hidden. */
 function AgentHost() {

@@ -125,7 +125,7 @@ impl StatusReader {
 }
 
 /// Branch name (also of a branch without commits) or short commit id.
-fn head_name(repo: &Repository) -> Option<(String, bool)> {
+pub(crate) fn head_name(repo: &Repository) -> Option<(String, bool)> {
     match repo.head() {
         Ok(head) if repo.head_detached().unwrap_or(false) => {
             let id = head.target()?.to_string();
@@ -163,7 +163,7 @@ fn count_changes(git_dir: &Path) -> Result<Changes, git2::Error> {
     })
 }
 
-fn upstream_distance(repo: &Repository) -> Option<(usize, usize)> {
+pub(crate) fn upstream_distance(repo: &Repository) -> Option<(usize, usize)> {
     let head = repo.head().ok()?;
     let branch = repo
         .find_branch(head.shorthand().ok()?, BranchType::Local)

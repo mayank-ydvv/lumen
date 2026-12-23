@@ -14,6 +14,7 @@ import type { AiAnswer, AiPreview, AiQuestion } from '../ipc/ai';
 import type { LessonList, LessonStep } from '../ipc/lessons';
 import type { ShellEvent } from '../ipc/pty';
 import { mockAgent } from './mockAgent';
+import { mockGit } from './mockGit';
 
 const PROMPT = '\x1b[38;2;245;196;81m❯\x1b[0m \x1b[36m~/projects/lumen\x1b[0m \x1b[2mmain\x1b[0m ';
 
@@ -808,6 +809,7 @@ export function installMockCore(): void {
         const settings = store.get('settings') as Partial<Settings> | null;
         return mockAgent(cmd, a, settings?.ai === true);
       }
+      if (cmd.startsWith('git_')) return mockGit(cmd, a);
       switch (cmd) {
         case 'app_version':
           return { version: '0.1.0-mock', ipcSchema: IPC_SCHEMA };

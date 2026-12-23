@@ -6,6 +6,8 @@
 //! Schema 3: pane output messages are framed (see [`pty::frame`]) and carry shell events.
 //! Schema 4: the palette, pane context and the other Phase 3 commands.
 //! Schema 5: learn mode.
+//! Schema 6: the Agent panel.
+//! Schema 7: the Git and Docker panels and project scripts.
 
 pub mod agent;
 mod agent_files;
@@ -14,6 +16,7 @@ pub mod complete;
 pub mod context;
 pub mod diagnose;
 pub mod fonts;
+pub mod git;
 pub mod history;
 pub mod learn;
 pub mod lessons;
@@ -33,7 +36,7 @@ use specta::Type;
 use tauri_specta::{Builder, collect_commands, collect_events};
 
 /// Version of the IPC contract. The UI refuses to run against a different version.
-pub const IPC_SCHEMA: u32 = 6;
+pub const IPC_SCHEMA: u32 = 7;
 
 /// Path of the generated TypeScript bindings, relative to `src-tauri/`.
 pub const BINDINGS_PATH: &str = "../ui/src/ipc/bindings.ts";
@@ -155,6 +158,11 @@ pub fn builder() -> Builder<tauri::Wry> {
             agent_files::agent_file_save,
             agent_files::agent_file_edit,
             agent_files::agent_markdown,
+            git::git_overview,
+            git::git_diff,
+            git::git_conflict,
+            git::git_branches,
+            git::git_act,
             complete::complete_line,
             notify::command_ended,
             workflows::workflows_get,

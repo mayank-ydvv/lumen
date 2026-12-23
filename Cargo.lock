@@ -2997,6 +2997,10 @@ name = "lumen-git"
 version = "0.1.0"
 dependencies = [
  "git2",
+ "lumen-diff",
+ "lumen-tools",
+ "serde",
+ "specta",
  "thiserror 2.0.21",
 ]
 

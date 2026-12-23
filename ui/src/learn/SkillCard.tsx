@@ -19,8 +19,8 @@ const SKILLS: readonly { value: Skill; label: string; hint: string }[] = [
 export function SkillCard() {
   const chosen = useSettings((s) => s.settings.skill);
   const update = useSettings((s) => s.update);
-  // It would cover the Agent panel's buttons.
-  const covers = useUi((s) => s.agentOpen);
+  // It would cover the buttons of the panel on the right.
+  const covers = useUi((s) => s.agentOpen || s.toolsOpen);
   if (chosen !== null || covers || WINDOW_KIND !== 'main') return null;
   return (
     <div

@@ -1,4 +1,4 @@
-import { Bot, Search, Settings2 } from 'lucide-react';
+import { Bot, FolderGit2, Search, Settings2 } from 'lucide-react';
 import { OS } from '../platform';
 import { useUi } from '../store/ui';
 import { WINDOW_KIND } from '../windowKind';
@@ -35,6 +35,7 @@ export function TitleBar() {
       >
         <Search size={15} aria-hidden />
       </button>
+      <ToolsButton />
       <AgentButton />
       <button
         type="button"
@@ -52,6 +53,30 @@ export function TitleBar() {
       </button>
       {OS === 'windows' && WINDOW_KIND === 'main' && <WindowControls />}
     </header>
+  );
+}
+
+/** Opens the project panel at the tab that was used last. */
+function ToolsButton() {
+  const open = useUi((s) => s.toolsOpen);
+  return (
+    <button
+      type="button"
+      aria-label="Project panel"
+      aria-pressed={open}
+      title="Project panel (Git)"
+      onMouseDown={(e) => {
+        e.preventDefault();
+      }}
+      onClick={() => {
+        const { tool, showTool, closeTools } = useUi.getState();
+        if (open) closeTools();
+        else showTool(tool);
+      }}
+      className={`mr-1 grid size-7 place-items-center rounded-control transition-colors duration-150 hover:bg-hover hover:text-fg ${open ? 'bg-hover text-fg' : 'text-fg-faint'}`}
+    >
+      <FolderGit2 size={15} aria-hidden />
+    </button>
   );
 }
 

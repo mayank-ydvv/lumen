@@ -92,3 +92,6 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `5-12-agent-server.jpg` | An MCP server; values are hidden until clicked |
 | `5-13-agent-hidden.jpg` | A command with a hidden character: written out, with a warning |
 | `5-14-agent-part-refused.jpg` | The finished card says which part was refused |
+| `5-15-git-files.jpg` | Git panel: what is staged, what isn't, and the next commit |
+| `5-16-git-parts.jpg` | One file, staged part by part |
+| `5-17-git-conflict.jpg` | A conflict: keep yours, theirs or both |

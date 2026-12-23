@@ -7,6 +7,7 @@ import { sshHostId } from '../ssh/hosts';
 import { useCursorPart } from '../learn/explain';
 import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
+import { useUi } from '../store/ui';
 import { hostName } from '../store/sshHosts';
 import { openSessions } from '../terminal/registry';
 
@@ -103,11 +104,21 @@ function Git({ git }: { git: NonNullable<PaneContext['git']> }) {
     ...(changes && changes.behind > 0 ? [`${String(changes.behind)} to pull`] : []),
   ].join(' · ');
   return (
-    <Part
-      icon={git.detached ? <GitCommitHorizontal size={11} /> : <GitBranch size={11} />}
-      title={title}
-      shrink
+    <button
+      type="button"
+      title={`${title}. Click for the Git panel`}
+      // Keeps the keyboard in the terminal.
+      onMouseDown={(e) => {
+        e.preventDefault();
+      }}
+      onClick={() => {
+        useUi.getState().showTool('git');
+      }}
+      className="flex min-w-0 items-center gap-1.5 rounded-[4px] outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow"
     >
+      <span aria-hidden className="shrink-0 text-fg-faint">
+        {git.detached ? <GitCommitHorizontal size={11} /> : <GitBranch size={11} />}
+      </span>
       <span className="truncate">{git.name}</span>
       {changes !== null && changes.files > 0 && (
         <span className="text-warn tabular-nums">±{changes.files}</span>
@@ -124,7 +135,7 @@ function Git({ git }: { git: NonNullable<PaneContext['git']> }) {
           {changes.behind}
         </span>
       )}
-    </Part>
+    </button>
   );
 }
 
