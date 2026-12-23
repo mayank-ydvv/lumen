@@ -100,7 +100,7 @@ function BranchRow({ overview }: { overview: GitOverview }) {
         onClick={() => {
           setError(runInPane(command));
         }}
-        className="flex shrink-0 items-center gap-1 rounded-control border border-line px-2 py-1 text-fg-muted transition-colors outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow"
+        className="flex shrink-0 items-center gap-1 rounded-control border border-line px-2 py-1 text-fg-muted transition-colors outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
       >
         {icon}
         {label}
@@ -115,7 +115,7 @@ function BranchRow({ overview }: { overview: GitOverview }) {
         onClick={() => {
           show({ page: 'branches' });
         }}
-        className="flex min-w-0 items-center gap-1.5 rounded-control px-1.5 py-1 font-medium transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-glow"
+        className="flex min-w-0 items-center gap-1.5 rounded-control px-1.5 py-1 font-medium transition-colors outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
       >
         <GitBranch size={13} aria-hidden className="shrink-0 text-fg-faint" />
         <span className="truncate">{overview.name}</span>
@@ -217,7 +217,7 @@ function FileRow({ file, staged }: { file: ChangedFile; staged: boolean }) {
           const paths = file.from === null ? [file.path] : [file.path, file.from];
           void act({ type: staged ? 'unstage' : 'stage', paths });
         }}
-        className="grid size-6 shrink-0 place-items-center rounded-control text-fg-muted outline-none hover:bg-line hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow disabled:opacity-40"
+        className="grid size-6 shrink-0 place-items-center rounded-control text-fg-muted outline-none hover:bg-line hover:text-fg focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
       >
         {staged ? <Minus size={13} aria-hidden /> : <Plus size={13} aria-hidden />}
       </button>
@@ -235,7 +235,7 @@ function Row(props: { name: string; mark: ReactNode; onOpen: () => void; childre
         type="button"
         title={name}
         onClick={props.onOpen}
-        className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-2.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent-glow"
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-2.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         {props.mark}
         <span className="min-w-0 truncate">

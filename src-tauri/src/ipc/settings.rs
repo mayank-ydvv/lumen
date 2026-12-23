@@ -110,6 +110,11 @@ pub struct Settings {
     pub ollama_model: String,
     /// The port Ollama listens on, on this computer.
     pub ollama_port: u16,
+    /// Read the terminal's text and command results to a screen reader. Off by default: it
+    /// keeps a second copy of the screen as text.
+    pub screen_reader: bool,
+    /// Fewer animations, also when the system doesn't ask for it.
+    pub reduce_motion: bool,
     /// Notify when a command over 10 seconds ends while Lumen is in the background.
     pub notify: bool,
     /// Global hotkey for the drop-down terminal. Off by default: a global shortcut takes the
@@ -194,6 +199,8 @@ impl Default for Settings {
             claude_model: ClaudeModel::Opus,
             ollama_model: String::new(),
             ollama_port: lumen_ai::PORT,
+            screen_reader: false,
+            reduce_motion: false,
             notify: true,
             quake_hotkey: QuakeHotkey::Off,
         }

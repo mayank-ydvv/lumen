@@ -44,6 +44,8 @@ export const DEFAULT_SETTINGS: Settings = {
   contextBar: true,
   inputBox: true,
   skill: null,
+  screenReader: false,
+  reduceMotion: false,
   shield: true,
   shieldOff: [],
   ai: false,

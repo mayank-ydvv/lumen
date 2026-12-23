@@ -4,7 +4,7 @@ import { useUi } from '../store/ui';
 import { DEFAULT_FIND, queryError, resultLabel, type FindOptions, type FindResults } from './find';
 import { openSessions } from './registry';
 
-const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent-glow';
+const focusRing = 'outline-none focus-visible:ring-2 focus-visible:ring-accent';
 
 export function Toggle(props: {
   label: string;

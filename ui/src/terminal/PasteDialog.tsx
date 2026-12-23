@@ -6,7 +6,7 @@ import { openSessions } from './registry';
 const PREVIEW_LINES = 12;
 
 const button =
-  'rounded-control px-3 py-1.5 text-ui transition-colors duration-100 outline-none focus-visible:ring-2 focus-visible:ring-accent-glow';
+  'rounded-control px-3 py-1.5 text-ui transition-colors duration-100 outline-none focus-visible:ring-2 focus-visible:ring-accent';
 
 /** Asks before a paste that would run several commands at once. */
 export function PasteDialog() {

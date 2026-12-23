@@ -30,6 +30,7 @@ export type Action =
   | { type: 'askAi' }
   | { type: 'askAiFailure' }
   | { type: 'toggleInputBox' }
+  | { type: 'nextRegion' }
   | { type: 'sshServers' };
 
 export type Preset = 'lumen' | 'vscode' | 'iterm';
@@ -123,6 +124,11 @@ export const ACTIONS = {
     action: { type: 'toggleInputBox' },
   },
   sshServers: { label: 'SSH servers…', group: 'Tabs', action: { type: 'sshServers' } },
+  nextRegion: {
+    label: 'Move the keyboard to the next part of the window',
+    group: 'App',
+    action: { type: 'nextRegion' },
+  },
   palette: { label: 'Command palette', group: 'App', action: { type: 'palette' } },
   openSettings: { label: 'Open settings', group: 'App', action: { type: 'openSettings' } },
 } satisfies Record<string, ActionInfo>;
@@ -244,6 +250,8 @@ function lumenBindings(os: Os): Bindings {
     palette: [mac ? 'Cmd+K' : 'Ctrl+Shift+P'],
     explainCommand: [mac ? 'Shift+Cmd+E' : 'Ctrl+Shift+X'],
     editInShell: [mac ? 'Ctrl+Cmd+E' : 'Ctrl+Alt+E'],
+    // Plain F6 stays with programs such as htop and mc.
+    nextRegion: [mac ? 'Cmd+F6' : 'Ctrl+F6'],
     openSettings: [mac ? 'Cmd+,' : 'Ctrl+,'],
   };
   for (let n = 1; n <= 9; n++) {

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Announcer } from './a11y/Announcer';
 import { TitleBar } from './chrome/TitleBar';
 import { applyTheme } from './design/applyTheme';
 import { matchKey } from './keys/keymap';
@@ -97,6 +98,7 @@ function Workspace({ version }: { version: string }) {
       <TitleBar />
       <div className="relative mx-1.5 mb-1.5 flex min-h-0 flex-1 gap-1.5">
         <main
+          data-region="terminal"
           aria-label={`Lumen v${version}`}
           className="relative min-w-0 flex-1 overflow-hidden rounded-panel border border-line bg-canvas"
         >
@@ -104,6 +106,7 @@ function Workspace({ version }: { version: string }) {
             <div
               key={tab.id}
               role="tabpanel"
+              aria-labelledby={`tab-${tab.id}`}
               aria-hidden={tab.id !== activeId}
               className={`absolute inset-0 ${tab.id === activeId ? '' : 'invisible'}`}
             >
@@ -128,6 +131,7 @@ function Workspace({ version }: { version: string }) {
       <Palette />
       <WorkflowsPanel />
       <SshPromptDialog />
+      <Announcer />
       <BenchOverlay />
     </div>
   );
@@ -137,11 +141,16 @@ export function App() {
   const version = useAppStore((s) => s.version);
   const loadVersion = useAppStore((s) => s.loadVersion);
   const theme = useSettings((s) => s.theme);
+  const reduceMotion = useSettings((s) => s.settings.reduceMotion);
   const [settingsReady, setSettingsReady] = useState(false);
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.dataset.motion = reduceMotion ? 'reduce' : 'system';
+  }, [reduceMotion]);
 
   useEffect(() => {
     void loadVersion();

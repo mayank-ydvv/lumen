@@ -69,7 +69,7 @@ export function PastList({ pane }: { pane: number }) {
   return (
     <section aria-label="Earlier conversations" className="mt-6 border-t border-line pt-4">
       <h3 className="font-semibold">Earlier conversations here</h3>
-      <label className="mt-2 flex items-center gap-2 rounded-control border border-line bg-chrome px-2.5 focus-within:ring-2 focus-within:ring-accent-glow">
+      <label className="mt-2 flex items-center gap-2 rounded-control border border-line bg-chrome px-2.5 focus-within:ring-2 focus-within:ring-accent">
         <Search size={13} className="shrink-0 text-fg-faint" aria-hidden />
         <input
           type="search"
@@ -90,7 +90,7 @@ export function PastList({ pane }: { pane: number }) {
             <button
               type="button"
               onClick={() => void readPast(p.conversation, p.title ?? 'Conversation')}
-              className="block w-full rounded-control px-2 py-1.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-glow"
+              className="block w-full rounded-control px-2 py-1.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
             >
               <span className={`block truncate ${p.title === null ? 'text-fg-muted italic' : ''}`}>
                 {p.title ?? 'Can’t be read'}

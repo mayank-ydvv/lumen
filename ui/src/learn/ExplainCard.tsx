@@ -37,7 +37,7 @@ export function ExplainCard() {
             </Dialog.Title>
             <Dialog.Close
               aria-label="Close"
-              className="rounded-control p-1 text-fg-faint outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow"
+              className="rounded-control p-1 text-fg-faint outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X size={15} aria-hidden />
             </Dialog.Close>
@@ -80,7 +80,7 @@ function Body({ of, onDone }: { of: Explained; onDone: () => void }) {
                     if (focusedSession()?.insertCommand(fillable(e.command)) === true) onDone();
                     else setRefused(true);
                   }}
-                  className="group flex w-full items-center gap-3 rounded-control px-2 py-1.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-glow"
+                  className="group flex w-full items-center gap-3 rounded-control px-2 py-1.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block text-fg-muted">

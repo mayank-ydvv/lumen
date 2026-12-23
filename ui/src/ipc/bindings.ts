@@ -3032,6 +3032,13 @@ export type Settings_Deserialize = {
 	ollamaModel?: string,
 	/**  The port Ollama listens on, on this computer. */
 	ollamaPort?: number,
+	/**
+	 *  Read the terminal's text and command results to a screen reader. Off by default: it
+	 *  keeps a second copy of the screen as text.
+	 */
+	screenReader?: boolean,
+	/**  Fewer animations, also when the system doesn't ask for it. */
+	reduceMotion?: boolean,
 	/**  Notify when a command over 10 seconds ends while Lumen is in the background. */
 	notify?: boolean,
 	/**
@@ -3096,6 +3103,13 @@ export type Settings_Serialize = {
 	ollamaModel: string,
 	/**  The port Ollama listens on, on this computer. */
 	ollamaPort: number,
+	/**
+	 *  Read the terminal's text and command results to a screen reader. Off by default: it
+	 *  keeps a second copy of the screen as text.
+	 */
+	screenReader: boolean,
+	/**  Fewer animations, also when the system doesn't ask for it. */
+	reduceMotion: boolean,
 	/**  Notify when a command over 10 seconds ends while Lumen is in the background. */
 	notify: boolean,
 	/**

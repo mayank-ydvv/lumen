@@ -75,7 +75,7 @@ export function LogPage({
           role="log"
           aria-label={`Log of ${container.name}`}
           tabIndex={0}
-          className="min-h-0 flex-1 overflow-y-auto px-3 py-2 outline-none select-text focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:ring-inset"
+          className="min-h-0 flex-1 overflow-y-auto px-3 py-2 outline-none select-text focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
         >
           {before > 0 && (
             <p className="pb-2 text-[12px] text-fg-muted">

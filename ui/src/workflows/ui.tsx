@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 export const input =
-  'rounded-control border border-line bg-chrome px-2.5 py-1.5 text-fg select-text outline-none placeholder:text-fg-faint hover:border-line-strong focus-visible:ring-2 focus-visible:ring-accent-glow';
+  'rounded-control border border-line bg-chrome px-2.5 py-1.5 text-fg select-text outline-none placeholder:text-fg-faint hover:border-line-strong focus-visible:ring-2 focus-visible:ring-accent';
 
 export function Button(props: {
   primary?: boolean;
@@ -24,7 +24,7 @@ export function Button(props: {
       disabled={props.disabled}
       autoFocus={props.autoFocus}
       onClick={props.onClick}
-      className={`flex shrink-0 items-center gap-1.5 rounded-control px-2.5 py-1 font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none disabled:opacity-40 ${look}`}
+      className={`flex shrink-0 items-center gap-1.5 rounded-control px-2.5 py-1 font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40 ${look}`}
     >
       {props.children}
     </button>

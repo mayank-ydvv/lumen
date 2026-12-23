@@ -38,6 +38,7 @@ export function AgentPanel() {
   };
   return (
     <aside
+      data-region="panel"
       aria-label="Agent panel"
       className={`flex flex-col overflow-hidden rounded-panel border border-line bg-canvas text-ui text-fg animate-[fade-in_140ms_ease-out] ${
         // Over the terminals, not instead of them: they keep their size.
@@ -146,7 +147,7 @@ function Sessions(props: { sessions: AgentSession[]; current: number | null }) {
             onClick={() => {
               show(s.id);
             }}
-            className="flex min-w-0 items-center gap-1.5 rounded-control py-1 pl-2 outline-none focus-visible:ring-2 focus-visible:ring-accent-glow"
+            className="flex min-w-0 items-center gap-1.5 rounded-control py-1 pl-2 outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${state(s).dot}`} />
             <span className="truncate">{s.title}</span>
@@ -156,7 +157,7 @@ function Sessions(props: { sessions: AgentSession[]; current: number | null }) {
             type="button"
             aria-label={`End session ${s.title}`}
             onClick={() => void close(s.id)}
-            className="rounded-control p-1 text-fg-faint outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow"
+            className="rounded-control p-1 text-fg-faint outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
           >
             <X size={12} aria-hidden />
           </button>

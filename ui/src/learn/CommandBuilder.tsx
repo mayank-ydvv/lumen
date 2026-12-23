@@ -41,7 +41,7 @@ export function CommandBuilder() {
             <Dialog.Title className="text-[14px] font-semibold">Command builder</Dialog.Title>
             <Dialog.Close
               aria-label="Close"
-              className="rounded-control p-1 text-fg-faint outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow"
+              className="rounded-control p-1 text-fg-faint outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X size={15} aria-hidden />
             </Dialog.Close>
@@ -190,7 +190,7 @@ function Fill({
               onClick={() => {
                 onWords(i === 0 && form.words.length === 1 ? null : form.words.slice(0, i + 1));
               }}
-              className="rounded-control px-1.5 py-0.5 text-accent outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-glow"
+              className="rounded-control px-1.5 py-0.5 text-accent outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
             >
               {word}
             </button>
@@ -226,7 +226,7 @@ function Fill({
                   onClick={() => {
                     onWords([...form.words, c.names[0] ?? '']);
                   }}
-                  className="grid w-full grid-cols-[180px_1fr_auto] items-center gap-3 rounded-control px-2 py-1 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-glow"
+                  className="grid w-full grid-cols-[180px_1fr_auto] items-center gap-3 rounded-control px-2 py-1 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <Names of={c} />
                   <About of={c} />
@@ -250,7 +250,7 @@ function Fill({
                       onChange={(e) => {
                         setFlag(name, e.target.checked ? '' : null);
                       }}
-                      className="size-3.5 accent-(--color-accent) outline-none focus-visible:ring-2 focus-visible:ring-accent-glow"
+                      className="size-3.5 accent-(--color-accent) outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     />
                     <Names of={c} />
                     <About of={c} />

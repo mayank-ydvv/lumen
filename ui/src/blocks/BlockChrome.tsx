@@ -179,7 +179,7 @@ function IconButton(props: {
       title={props.done === true ? 'Copied' : (props.title ?? props.label)}
       disabled={props.disabled}
       onClick={props.onClick}
-      className="flex size-6 items-center justify-center rounded-[5px] text-fg-muted transition-colors hover:bg-hover hover:text-fg disabled:pointer-events-auto disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-fg-muted focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+      className="flex size-6 items-center justify-center rounded-[5px] text-fg-muted transition-colors hover:bg-hover hover:text-fg disabled:pointer-events-auto disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-fg-muted focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
     >
       {props.done === true ? (
         <Check size={13} className="text-accent" aria-hidden />
@@ -223,7 +223,7 @@ function StickyHeader({
           view.scrollTo(sticky.id);
         }}
         title="Scroll to where this command started"
-        className="flex h-full min-w-0 flex-1 items-center gap-2 pl-3 text-left focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+        className="flex h-full min-w-0 flex-1 items-center gap-2 pl-3 text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
       >
         <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-accent" aria-hidden />
         <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-fg">

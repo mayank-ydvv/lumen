@@ -19,7 +19,7 @@ export function ThemeCard({
       aria-checked={selected}
       aria-label={theme.name}
       onClick={onSelect}
-      className={`group relative overflow-hidden rounded-tab border text-left transition-[border-color,box-shadow] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-accent-glow ${
+      className={`group relative overflow-hidden rounded-tab border text-left transition-[border-color,box-shadow] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-accent ${
         selected
           ? 'border-accent shadow-[0_0_0_1px_var(--color-accent)]'
           : 'border-line hover:border-line-strong'

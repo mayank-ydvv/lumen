@@ -18,6 +18,7 @@ import { askable, askForCommand, askWhyItFailed } from '../learn/ask';
 import { useLessons } from '../learn/lessons';
 import { useExplain, type Explained } from '../learn/explain';
 import { focusedSession } from '../terminal/focused';
+import { focusNextRegion } from '../a11y/regions';
 import { useUi, type Tool } from '../store/ui';
 import { newWorkflow, useWorkflows } from '../store/workflows';
 import type { Os } from '../platform';
@@ -140,6 +141,9 @@ export function runAction(action: Action): void {
     case 'palette':
       useUi.getState().setPaletteOpen(true);
       break;
+    case 'nextRegion':
+      focusNextRegion();
+      break;
     case 'sshServers':
       useUi.getState().openSettingsAt('ssh');
       break;
@@ -179,6 +183,7 @@ export function isAvailable(action: Action): boolean {
     case 'newTab':
     case 'openSettings':
     case 'sshServers':
+    case 'nextRegion':
     case 'agentPanel':
     case 'gitPanel':
     case 'scriptsPanel':

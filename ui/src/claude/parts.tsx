@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-const ring = 'outline-none focus-visible:ring-2 focus-visible:ring-accent-glow';
+const ring = 'outline-none focus-visible:ring-2 focus-visible:ring-accent';
 
 export function IconButton(props: {
   label: string;

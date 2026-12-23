@@ -29,7 +29,7 @@ export function BroadcastBar({ panes, focusedPaneId }: { panes: number; focusedP
           toggle();
           openSessions.get(focusedPaneId)?.focus();
         }}
-        className="ml-auto flex items-center gap-2 rounded-control px-2 py-0.5 text-fg outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-glow"
+        className="ml-auto flex items-center gap-2 rounded-control px-2 py-0.5 text-fg outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
       >
         Stop
         {chord && (

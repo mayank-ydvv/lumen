@@ -75,7 +75,7 @@ export function SettingsDialog() {
                   <Tabs.Trigger
                     key={id}
                     value={id}
-                    className="flex items-center gap-2 rounded-control px-2 py-1.5 text-left text-fg-muted outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow data-[state=active]:bg-raised data-[state=active]:text-fg"
+                    className="flex items-center gap-2 rounded-control px-2 py-1.5 text-left text-fg-muted outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent data-[state=active]:bg-raised data-[state=active]:text-fg"
                   >
                     <Icon size={15} aria-hidden />
                     {label}
@@ -88,7 +88,7 @@ export function SettingsDialog() {
                 <h2 className="text-[13px] font-semibold text-fg">{current.label}</h2>
                 <Dialog.Close
                   aria-label="Close settings"
-                  className="-mr-2 rounded-control p-1 text-fg-faint outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow"
+                  className="-mr-2 rounded-control p-1 text-fg-faint outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <X size={16} aria-hidden />
                 </Dialog.Close>

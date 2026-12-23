@@ -122,7 +122,7 @@ function Entries({ session, wide }: { session: AgentSession; wide: boolean }) {
           onClick={() => {
             setAtEnd(true);
           }}
-          className="absolute right-4 bottom-3 grid size-7 place-items-center rounded-full border border-line-strong bg-raised shadow-lg outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-glow"
+          className="absolute right-4 bottom-3 grid size-7 place-items-center rounded-full border border-line-strong bg-raised shadow-lg outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
         >
           <ArrowDown size={14} aria-hidden />
         </button>
@@ -137,7 +137,7 @@ function Todos({ todos }: { todos: Todo[] }) {
   const names = { waiting: 'To do', doing: 'Doing', done: 'Done' };
   return (
     <details open className="shrink-0 border-t border-line px-4 py-2">
-      <summary className="rounded-[4px] text-fg-muted outline-none focus-visible:ring-2 focus-visible:ring-accent-glow">
+      <summary className="rounded-[4px] text-fg-muted outline-none focus-visible:ring-2 focus-visible:ring-accent">
         To-dos: {done} of {todos.length} done
       </summary>
       <ul className="mt-1 max-h-32 overflow-y-auto">
@@ -223,7 +223,7 @@ function Composer({ session }: { session: AgentSession }) {
           <TextButton onClick={() => void setMode(session.id, 'ask')}>Turn it off</TextButton>
         </p>
       )}
-      <div className="rounded-tab border border-line bg-chrome focus-within:border-line-strong focus-within:ring-2 focus-within:ring-accent-glow">
+      <div className="rounded-tab border border-line bg-chrome focus-within:border-line-strong focus-within:ring-2 focus-within:ring-accent">
         <textarea
           ref={field}
           aria-label="Message to the agent"
@@ -266,7 +266,7 @@ function Composer({ session }: { session: AgentSession }) {
               aria-label="Stop"
               title="Stop"
               onClick={() => void stop(session.id)}
-              className="grid size-7 place-items-center rounded-control bg-hover outline-none hover:bg-line-strong focus-visible:ring-2 focus-visible:ring-accent-glow"
+              className="grid size-7 place-items-center rounded-control bg-hover outline-none hover:bg-line-strong focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Square size={12} fill="currentColor" aria-hidden />
             </button>
@@ -277,7 +277,7 @@ function Composer({ session }: { session: AgentSession }) {
             title="Send (Enter)"
             disabled={text.trim() === ''}
             onClick={submit}
-            className="grid size-7 place-items-center rounded-control bg-accent text-canvas outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent-glow disabled:opacity-40"
+            className="grid size-7 place-items-center rounded-control bg-accent text-canvas outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
           >
             <ArrowUp size={15} aria-hidden />
           </button>

@@ -98,3 +98,4 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `5-18-docker.jpg` | Docker: containers with their state, and images |
 | `5-19-docker-log.jpg` | The end of a container's log |
 | `5-20-scripts.jpg` | What the project can run, with the command that a click runs |
+| `6-1-high-contrast.png` | The high-contrast theme: all text at least 7:1, edges that can be seen |

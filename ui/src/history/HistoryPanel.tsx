@@ -199,8 +199,8 @@ export function HistoryPanel() {
               list.current = el;
               if (el && el.clientHeight !== height) setHeight(el.clientHeight);
             }}
-            role="listbox"
-            aria-label="Commands"
+            role={rows.length > 0 ? 'listbox' : undefined}
+            aria-label={rows.length > 0 ? 'Commands' : undefined}
             aria-activedescendant={current ? `history-${String(current.id)}` : undefined}
             onScroll={(e) => {
               const el = e.currentTarget;
@@ -348,7 +348,7 @@ function Chip(props: {
       disabled={props.disabled}
       title={props.title}
       onClick={props.onClick}
-      className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11.5px] transition-colors focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none disabled:opacity-40 ${props.on ? 'border-accent/50 bg-accent-soft text-fg' : 'border-line text-fg-muted hover:bg-hover hover:text-fg'}`}
+      className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11.5px] transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40 ${props.on ? 'border-accent/50 bg-accent-soft text-fg' : 'border-line text-fg-muted hover:bg-hover hover:text-fg'}`}
     >
       {props.children}
     </button>

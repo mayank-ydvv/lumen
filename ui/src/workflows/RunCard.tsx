@@ -51,7 +51,7 @@ function Card({ paneId, run }: { paneId: string; run: WorkflowRun }) {
             type="button"
             aria-label="Dismiss"
             onClick={close}
-            className="rounded-control p-1 text-fg-faint transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+            className="rounded-control p-1 text-fg-faint transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
           >
             <X size={13} aria-hidden />
           </button>
@@ -98,7 +98,7 @@ function CardButton(props: { primary?: boolean; onClick: () => void; children: R
     <button
       type="button"
       onClick={props.onClick}
-      className={`flex items-center gap-1.5 rounded-control px-2.5 py-1 text-[12px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none ${props.primary === true ? 'bg-accent text-canvas hover:opacity-90' : 'border border-line text-fg-muted hover:bg-hover hover:text-fg'}`}
+      className={`flex items-center gap-1.5 rounded-control px-2.5 py-1 text-[12px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${props.primary === true ? 'bg-accent text-canvas hover:opacity-90' : 'border border-line text-fg-muted hover:bg-hover hover:text-fg'}`}
     >
       {props.children}
     </button>

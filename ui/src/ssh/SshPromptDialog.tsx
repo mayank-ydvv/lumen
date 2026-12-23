@@ -95,7 +95,7 @@ export function SshPromptDialog() {
 }
 
 const button =
-  'rounded-control px-3 py-1.5 font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent-glow';
+  'rounded-control px-3 py-1.5 font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent';
 
 function PromptBody({ prompt, onReply }: { prompt: SshPrompt; onReply: (r: SshAnswer) => void }) {
   const q = prompt.question;
@@ -176,7 +176,7 @@ function PromptBody({ prompt, onReply }: { prompt: SshPrompt; onReply: (r: SshAn
         onChange={(e) => {
           setValue(e.target.value);
         }}
-        className="mt-3 w-full rounded-control border border-line bg-chrome px-2.5 py-1.5 text-fg outline-none hover:border-line-strong focus-visible:ring-2 focus-visible:ring-accent-glow"
+        className="mt-3 w-full rounded-control border border-line bg-chrome px-2.5 py-1.5 text-fg outline-none hover:border-line-strong focus-visible:ring-2 focus-visible:ring-accent"
       />
       <label className="mt-3 flex items-center gap-2 text-fg-muted select-none">
         <input

@@ -63,7 +63,7 @@ export function WorkflowsPanel() {
                 onClick={() => {
                   show({ kind: 'list' });
                 }}
-                className="-ml-1 rounded-control p-1 text-fg-muted transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+                className="-ml-1 rounded-control p-1 text-fg-muted transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
               >
                 <ArrowLeft size={15} aria-hidden />
               </button>
@@ -171,7 +171,7 @@ function List() {
                 onClick={() => {
                   show({ kind: 'run', id, workflow });
                 }}
-                className="min-w-0 flex-1 rounded-control px-3 py-2 text-left focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+                className="min-w-0 flex-1 rounded-control px-3 py-2 text-left focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
               >
                 <span className="block truncate font-medium">{workflow.name}</span>
                 <span className="block truncate text-[12px] text-fg-muted">
@@ -240,7 +240,7 @@ function Icon(props: { label: string; onClick: () => void; children: ReactNode }
       aria-label={props.label}
       title={props.label}
       onClick={props.onClick}
-      className="flex size-7 items-center justify-center rounded-control text-fg-faint transition-colors hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+      className="flex size-7 items-center justify-center rounded-control text-fg-faint transition-colors hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
     >
       {props.children}
     </button>

@@ -92,7 +92,7 @@ export function UndoView({ session }: { session: AgentSession }) {
       <button
         type="button"
         onClick={showChat}
-        className="-ml-1 flex items-center gap-1 rounded-control px-1 text-fg-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow"
+        className="-ml-1 flex items-center gap-1 rounded-control px-1 text-fg-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
       >
         <ArrowLeft size={14} aria-hidden /> Back to the chat
       </button>

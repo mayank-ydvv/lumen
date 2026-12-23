@@ -58,7 +58,7 @@ export function FilesView({ pane }: { pane: number }) {
       <button
         type="button"
         onClick={showChat}
-        className="-ml-1 flex items-center gap-1 self-start rounded-control px-1 text-fg-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow"
+        className="-ml-1 flex items-center gap-1 self-start rounded-control px-1 text-fg-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
       >
         <ArrowLeft size={14} aria-hidden /> Back
       </button>
@@ -206,7 +206,7 @@ function TextEditor({ pane, preview }: { pane: number; preview: boolean }) {
           onChange={(e) => {
             write(e.target.value);
           }}
-          className="min-h-64 flex-1 resize-none rounded-control border border-line bg-chrome px-3 py-2 font-mono text-[12px] leading-relaxed text-fg select-text outline-none placeholder:text-fg-faint focus-visible:ring-2 focus-visible:ring-accent-glow"
+          className="min-h-64 flex-1 resize-none rounded-control border border-line bg-chrome px-3 py-2 font-mono text-[12px] leading-relaxed text-fg select-text outline-none placeholder:text-fg-faint focus-visible:ring-2 focus-visible:ring-accent"
         />
       )}
       <div className="mt-3 flex items-center gap-2">

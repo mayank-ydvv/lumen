@@ -61,3 +61,67 @@ export const LUMEN_LIGHT: Theme = {
 };
 
 export const DEFAULT_THEME = LUMEN_DARK;
+
+/** Every colour is at least 7:1 on the background. */
+export const HIGH_CONTRAST_DARK: Theme = {
+  id: 'high-contrast-dark',
+  name: 'High Contrast Dark',
+  kind: 'dark',
+  accent: '#ffd84d',
+  highContrast: true,
+  terminal: {
+    background: '#000000',
+    foreground: '#ffffff',
+    cursor: '#ffd84d',
+    cursorAccent: '#000000',
+    selectionBackground: '#1f4fa8',
+    black: '#a6a6a6',
+    red: '#ff8a8a',
+    green: '#5fe08a',
+    yellow: '#ffd84d',
+    blue: '#8ab8ff',
+    magenta: '#e0a3ff',
+    cyan: '#5fe3f0',
+    white: '#ededed',
+    brightBlack: '#b8b8b8',
+    brightRed: '#ffadad',
+    brightGreen: '#8ff0ae',
+    brightYellow: '#ffe68a',
+    brightBlue: '#b0d0ff',
+    brightMagenta: '#ecc4ff',
+    brightCyan: '#9cf1fa',
+    brightWhite: '#ffffff',
+  },
+};
+
+/** Every colour is at least 7:1 on the background. */
+export const HIGH_CONTRAST_LIGHT: Theme = {
+  id: 'high-contrast-light',
+  name: 'High Contrast Light',
+  kind: 'light',
+  accent: '#6b3d00',
+  highContrast: true,
+  terminal: {
+    background: '#ffffff',
+    foreground: '#000000',
+    cursor: '#6b3d00',
+    cursorAccent: '#ffffff',
+    selectionBackground: '#b5d3ff',
+    black: '#000000',
+    red: '#99001a',
+    green: '#00522b',
+    yellow: '#5c4400',
+    blue: '#003a9e',
+    magenta: '#6d1a8f',
+    cyan: '#00505c',
+    white: '#454545',
+    brightBlack: '#4d4d4d',
+    brightRed: '#8f0f2a',
+    brightGreen: '#1a5530',
+    brightYellow: '#664200',
+    brightBlue: '#1a448f',
+    brightMagenta: '#6b2e85',
+    brightCyan: '#125059',
+    brightWhite: '#333333',
+  },
+};

@@ -227,7 +227,7 @@ function Icon(props: {
       title={props.label}
       disabled={props.disabled}
       onClick={props.onClick}
-      className="flex size-7 items-center justify-center rounded-control text-fg-faint transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none disabled:opacity-30"
+      className="flex size-7 items-center justify-center rounded-control text-fg-faint transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-30"
     >
       {props.children}
     </button>

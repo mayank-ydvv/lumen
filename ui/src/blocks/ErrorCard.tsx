@@ -64,7 +64,7 @@ export function ErrorCard(props: { view: BlockView; pane: number; onClose: () =>
           type="button"
           aria-label="Dismiss"
           onClick={close}
-          className="rounded-control p-1 text-fg-faint transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+          className="rounded-control p-1 text-fg-faint transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
         >
           <X size={13} aria-hidden />
         </button>
@@ -81,7 +81,7 @@ export function ErrorCard(props: { view: BlockView; pane: number; onClose: () =>
                   if (view.insert(fix.command)) setFound(null);
                   else setNote(true);
                 }}
-                className="group flex w-full items-center gap-2 rounded-control border border-line bg-canvas px-2.5 py-1.5 text-left transition-colors hover:border-accent/50 hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+                className="group flex w-full items-center gap-2 rounded-control border border-line bg-canvas px-2.5 py-1.5 text-left transition-colors hover:border-accent/50 hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
               >
                 <span className="shrink-0 text-[11.5px] text-fg-muted">
                   {fix.label ?? 'Did you mean'}
@@ -105,7 +105,7 @@ export function ErrorCard(props: { view: BlockView; pane: number; onClose: () =>
           onClick={() => {
             askWhyItFailed(pane, view);
           }}
-          className="mt-2 flex items-center gap-1.5 rounded-control px-1.5 py-1 -ml-1.5 text-[12px] text-fg-muted transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+          className="mt-2 flex items-center gap-1.5 rounded-control px-1.5 py-1 -ml-1.5 text-[12px] text-fg-muted transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
         >
           <Sparkles size={12} aria-hidden className="text-accent" /> Ask AI…
         </button>

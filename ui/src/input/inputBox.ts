@@ -4,6 +4,7 @@
  * has the prompt; everything that types at a prompt must ask {@link InputBox.active} first.
  */
 
+import { legible } from '../design/color';
 import type { IDisposable, Terminal } from '@xterm/xterm';
 import type { BlockModel, LineMarker } from '../blocks/blockModel';
 import { typedCommand } from '../blocks/blockText';
@@ -474,11 +475,14 @@ export class InputBox {
     set('--box-bg', t.background);
     set('--box-cursor', t.cursor);
     set('--box-selection', t.selectionBackground);
-    set('--box-command', t.green);
-    set('--box-string', t.yellow);
-    set('--box-keyword', t.magenta);
-    set('--box-variable', t.cyan);
-    set('--box-flag', t.blue);
-    set('--box-comment', t.brightBlack);
+    const ink = (name: string, color: string | undefined) => {
+      set(name, color && legible(color, [t.background], this.look.theme.highContrast ? 7 : 4.5));
+    };
+    ink('--box-command', t.green);
+    ink('--box-string', t.yellow);
+    ink('--box-keyword', t.magenta);
+    ink('--box-variable', t.cyan);
+    ink('--box-flag', t.blue);
+    ink('--box-comment', t.brightBlack);
   }
 }

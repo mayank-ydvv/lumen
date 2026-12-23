@@ -14,6 +14,7 @@ export function LearnDrawer() {
   if (!open) return null;
   return (
     <aside
+      data-region="panel"
       aria-label="Lessons"
       className="flex w-[330px] shrink-0 flex-col overflow-hidden rounded-panel border border-line bg-canvas text-ui text-fg animate-[fade-in_140ms_ease-out]"
     >
@@ -95,7 +96,7 @@ function Entry({ lesson }: { lesson: LessonInfo }) {
       type="button"
       disabled={lesson.problem !== null}
       onClick={() => void useLessons.getState().start(lesson.id)}
-      className="flex w-full items-start gap-3 rounded-control px-2 py-2 text-left outline-none enabled:hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-glow"
+      className="flex w-full items-start gap-3 rounded-control px-2 py-2 text-left outline-none enabled:hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
     >
       <span
         aria-hidden
@@ -238,7 +239,7 @@ function IconButton(props: { label: string; onClick: () => void; children: React
       aria-label={props.label}
       title={props.label}
       onClick={props.onClick}
-      className="rounded-control p-1 text-fg-faint outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow"
+      className="rounded-control p-1 text-fg-faint outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
     >
       {props.children}
     </button>

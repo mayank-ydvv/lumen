@@ -16,6 +16,7 @@ export function TitleBar() {
   const leftInset = OS === 'macos' && WINDOW_KIND === 'main' ? 'pl-[78px]' : 'pl-2';
   return (
     <header
+      data-region="titlebar"
       data-tauri-drag-region
       className={`flex h-10 shrink-0 items-center bg-chrome ${leftInset} ${OS === 'windows' ? '' : 'pr-2'}`}
     >

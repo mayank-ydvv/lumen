@@ -216,7 +216,7 @@ function NoHooksHint({ onDismiss }: { onDismiss: () => void }) {
           type="button"
           aria-label="Dismiss"
           onClick={onDismiss}
-          className="rounded-control p-1 text-fg-faint transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+          className="rounded-control p-1 text-fg-faint transition-colors hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
         >
           <X size={14} aria-hidden />
         </button>
@@ -243,7 +243,7 @@ function Reconnect({ paneId, onReconnect }: { paneId: string; onReconnect: () =>
         <button
           type="button"
           onClick={onReconnect}
-          className="flex items-center gap-1.5 rounded-control bg-accent px-2.5 py-1 font-medium text-canvas transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+          className="flex items-center gap-1.5 rounded-control bg-accent px-2.5 py-1 font-medium text-canvas transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
         >
           <RotateCw size={13} aria-hidden /> Reconnect
         </button>

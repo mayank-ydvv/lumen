@@ -94,7 +94,7 @@ function ProfileEditor({
               setEnvText(e.target.value);
               onChange({ ...profile, env: parseEnv(e.target.value) });
             }}
-            className="w-64 resize-y rounded-control border border-line bg-chrome px-2.5 py-1.5 font-mono text-[12px] text-fg select-text placeholder:text-fg-faint hover:border-line-strong focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:outline-none"
+            className="w-64 resize-y rounded-control border border-line bg-chrome px-2.5 py-1.5 font-mono text-[12px] text-fg select-text placeholder:text-fg-faint hover:border-line-strong focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
           />
         </Row>
       </Section>

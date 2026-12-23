@@ -39,7 +39,7 @@ export function AskPanel() {
             </Dialog.Title>
             <Dialog.Close
               aria-label="Close"
-              className="rounded-control p-1 text-fg-faint outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow"
+              className="rounded-control p-1 text-fg-faint outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X size={15} aria-hidden />
             </Dialog.Close>
@@ -180,12 +180,12 @@ function Preview({ preview, sending }: { preview: AiPreview; sending: boolean })
       <pre
         tabIndex={0}
         aria-label="Text to send"
-        className="mt-2 max-h-[38vh] overflow-auto rounded-tab border border-line bg-chrome p-3 font-mono text-[12px] leading-relaxed break-words whitespace-pre-wrap select-text outline-none focus-visible:ring-2 focus-visible:ring-accent-glow"
+        className="mt-2 max-h-[38vh] overflow-auto rounded-tab border border-line bg-chrome p-3 font-mono text-[12px] leading-relaxed break-words whitespace-pre-wrap select-text outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         {preview.message}
       </pre>
       <details className="mt-2 text-[12px] text-fg-muted">
-        <summary className="cursor-pointer rounded-control outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow">
+        <summary className="cursor-pointer rounded-control outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent">
           Lumen’s instructions, sent with every question
         </summary>
         <pre className="mt-1.5 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap select-text">

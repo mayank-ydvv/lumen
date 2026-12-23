@@ -27,6 +27,7 @@ export function ToolsPanel() {
   const { showTool, closeTools } = useUi.getState();
   return (
     <aside
+      data-region="panel"
       aria-label="Project panel"
       className={`flex flex-col overflow-hidden rounded-panel border border-line bg-canvas text-ui text-fg animate-[fade-in_140ms_ease-out] ${
         // Over the terminals, not instead of them: they keep their size.
@@ -46,7 +47,7 @@ export function ToolsPanel() {
               <Tabs.Trigger
                 key={id}
                 value={id}
-                className="rounded-control px-2.5 py-1 text-[13px] font-medium text-fg-muted transition-colors outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow data-[state=active]:bg-hover data-[state=active]:text-fg"
+                className="rounded-control px-2.5 py-1 text-[13px] font-medium text-fg-muted transition-colors outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent data-[state=active]:bg-hover data-[state=active]:text-fg"
               >
                 {label}
               </Tabs.Trigger>

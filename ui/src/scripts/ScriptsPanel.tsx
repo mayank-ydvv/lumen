@@ -70,16 +70,18 @@ function ScriptButton({
   return (
     <button
       type="button"
-      aria-label={`Run ${script.command}`}
       title={script.about === '' ? script.command : `${script.command}\n${script.about}`}
       onClick={() => {
         onRun(script.command);
       }}
-      className="group flex w-full items-center gap-2.5 rounded-control px-1.5 py-1.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-glow"
+      className="group flex w-full items-center gap-2.5 rounded-control px-1.5 py-1.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
     >
       <Play size={12} aria-hidden className="shrink-0 text-fg-faint group-hover:text-accent" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-mono text-[12.5px]">{script.command}</span>
+        <span className="block truncate font-mono text-[12.5px]">
+          <span className="sr-only">Run </span>
+          {script.command}
+        </span>
         {script.about !== '' && (
           <span className="block truncate text-[12px] text-fg-muted">{script.about}</span>
         )}

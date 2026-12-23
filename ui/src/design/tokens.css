@@ -1,7 +1,7 @@
 /*
- * Lumen design tokens. Colours derive from three theme inputs (set by applyTheme()):
- * --t-bg, --t-fg, --t-accent, plus --t-shade (how much darker the chrome is than the
- * terminal). Every terminal theme therefore gets matching window chrome for free, and a
+ * Lumen design tokens. Colours derive from the theme (set by applyTheme()): surfaces from
+ * --t-bg, --t-fg and --t-shade (how much darker the chrome is than the terminal), text from
+ * colours that applyTheme() has checked for contrast. Every terminal theme therefore gets matching window chrome for free, and a
  * subtree can preview another theme by overriding the inputs (tokens are inlined).
  */
 
@@ -9,8 +9,22 @@
   --t-bg: #14161f;
   --t-fg: #e8eaf2;
   --t-accent: #f5c451;
+  --t-text: #e8eaf2;
+  --t-muted: #a0a3ae;
+  --t-faint: #868994;
+  --t-danger: #f0717d;
+  --t-ok: #6fcf97;
+  --t-warn: #f2b25c;
+  --t-line: 13%;
+  --t-line-strong: 24%;
   --t-shade: 22%;
   color-scheme: dark;
+}
+
+/* Edges that can be seen: 3:1 for the outline of controls. */
+:root[data-contrast='high'] {
+  --t-line: 55%;
+  --t-line-strong: 75%;
 }
 
 @theme inline {
@@ -19,26 +33,26 @@
   --color-canvas: var(--t-bg);
   --color-raised: color-mix(in oklab, var(--t-bg), var(--t-fg) 7%);
   --color-hover: color-mix(in oklab, var(--t-bg), var(--t-fg) 11%);
-  --color-line: color-mix(in oklab, var(--t-bg), var(--t-fg) 13%);
-  --color-line-strong: color-mix(in oklab, var(--t-bg), var(--t-fg) 24%);
+  --color-line: color-mix(in oklab, var(--t-bg), var(--t-fg) var(--t-line));
+  --color-line-strong: color-mix(in oklab, var(--t-bg), var(--t-fg) var(--t-line-strong));
 
-  /* Text. fg-muted keeps ≥ 4.5:1 on every surface; fg-faint is for decoration only. */
-  --color-fg: var(--t-fg);
-  --color-fg-muted: color-mix(in oklab, var(--t-fg), var(--t-bg) 32%);
-  --color-fg-faint: color-mix(in oklab, var(--t-fg), var(--t-bg) 55%);
+  /* Text: at least 4.5:1 on every surface, 7:1 in the high-contrast themes. */
+  --color-fg: var(--t-text);
+  --color-fg-muted: var(--t-muted);
+  --color-fg-faint: var(--t-faint);
 
   /* The "lumen": one warm light, used sparingly for focus, activity and the cursor. */
   --color-accent: var(--t-accent);
   --color-accent-soft: color-mix(in oklab, var(--t-accent) 20%, transparent);
   --color-accent-glow: color-mix(in oklab, var(--t-accent) 55%, transparent);
-  --color-danger: #f0717d;
-  --color-ok: #6fcf97;
+  --color-danger: var(--t-danger);
+  --color-ok: var(--t-ok);
   /* Changed lines; the signs + and - say the same without colour. */
   --color-added: color-mix(in oklab, #3fb96f 17%, transparent);
   --color-removed: color-mix(in oklab, #f0717d 17%, transparent);
   /* Modes that change what your typing does (broadcast input). */
-  --color-warn: #f2b25c;
-  --color-warn-soft: color-mix(in oklab, #f2b25c 14%, transparent);
+  --color-warn: var(--t-warn);
+  --color-warn-soft: color-mix(in oklab, var(--t-warn) 14%, transparent);
 
   --font-ui:
     -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', system-ui, Ubuntu,

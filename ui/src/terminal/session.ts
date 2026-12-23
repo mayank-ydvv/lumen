@@ -1,3 +1,4 @@
+import { announce, endedText } from '../a11y/announce';
 import { FitAddon } from '@xterm/addon-fit';
 import type { SearchAddon } from '@xterm/addon-search';
 import { SerializeAddon } from '@xterm/addon-serialize';
@@ -378,7 +379,10 @@ export class TerminalSession {
     this.blocks?.apply(event);
     this.box?.refresh();
     this.watcher?.changed();
-    if (event.kind.kind === 'commandEnd') this.notifyEnd();
+    if (event.kind.kind === 'commandEnd') {
+      announce(endedText(this.blocks?.model.blocks.at(-1)?.exit ?? null));
+      this.notifyEnd();
+    }
     // A remote shell's folder is on another machine: no use for local tabs or links.
     if (event.kind.kind === 'cwd' && !this.isRemote) this.shellCwd = event.kind.path;
   }

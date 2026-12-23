@@ -32,7 +32,10 @@ export function lookOptions(theme: Theme, settings: Settings): ITerminalOptions 
     fontSize: settings.fontSize,
     lineHeight: settings.lineHeight,
     cursorStyle: settings.cursorStyle,
-    cursorBlink: settings.cursorBlink,
+    cursorBlink: settings.cursorBlink && !settings.reduceMotion,
+    screenReaderMode: settings.screenReader,
+    // Programs choose their own colours; the high-contrast themes make them readable.
+    minimumContrastRatio: theme.highContrast ? 7 : 1,
     scrollback: settings.scrollback, // xterm keeps it in a fixed-size ring buffer
   };
 }
@@ -46,7 +49,6 @@ export function terminalOptions(theme: Theme, settings: Settings): ITerminalOpti
     cursorWidth: 2,
     cursorInactiveStyle: 'outline',
     drawBoldTextInBrightColors: false,
-    minimumContrastRatio: 1,
     ...(isWindows ? { windowsPty: { backend: 'conpty' } } : {}),
   };
 }

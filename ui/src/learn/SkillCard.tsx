@@ -43,7 +43,7 @@ export function SkillCard() {
           onClick={() => {
             update({ skill: 'intermediate' });
           }}
-          className="rounded-control p-1 text-fg-faint outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow"
+          className="rounded-control p-1 text-fg-faint outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
         >
           <X size={14} aria-hidden />
         </button>
@@ -55,7 +55,7 @@ export function SkillCard() {
           onClick={() => {
             update({ skill: s.value });
           }}
-          className="block w-full rounded-control px-1.5 py-1.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-glow"
+          className="block w-full rounded-control px-1.5 py-1.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
         >
           <span className="block text-fg">{s.label}</span>
           <span className="block text-[12px] text-fg-faint">{s.hint}</span>

@@ -28,7 +28,7 @@ export function ShellMenu() {
       <DropdownMenu.Trigger
         aria-label="New tab with…"
         title="New tab with a profile or shell"
-        className="-ml-1 flex h-7 w-4 shrink-0 items-center justify-center rounded-control text-fg-faint transition-colors duration-100 outline-none hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-accent data-[state=open]:bg-raised data-[state=open]:text-fg"
+        className="-ml-1.5 flex h-7 w-6 shrink-0 items-center justify-center rounded-control text-fg-faint transition-colors duration-100 outline-none hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-accent data-[state=open]:bg-raised data-[state=open]:text-fg"
       >
         <ChevronDown size={12} aria-hidden />
       </DropdownMenu.Trigger>

@@ -64,7 +64,7 @@ export function BranchList({ pane, overview }: PageProps) {
               aria-current={b.current}
               disabled={b.current || busy}
               onClick={() => void go({ type: 'switch', branch: b.name })}
-              className="flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left outline-none enabled:hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent-glow"
+              className="flex w-full items-center gap-2 rounded-control px-2.5 py-1.5 text-left outline-none enabled:hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Check
                 size={13}

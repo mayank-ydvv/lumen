@@ -169,7 +169,7 @@ function Part(props: {
           {options.map(({ value, label }) => (
             <label
               key={value}
-              className="flex max-w-40 items-center rounded-[5px] px-2 py-0.5 text-fg-muted hover:bg-hover has-checked:bg-accent-soft has-checked:text-fg has-focus-visible:ring-2 has-focus-visible:ring-accent-glow"
+              className="flex max-w-40 items-center rounded-[5px] px-2 py-0.5 text-fg-muted hover:bg-hover has-checked:bg-accent-soft has-checked:text-fg has-focus-visible:ring-2 has-focus-visible:ring-accent"
             >
               <input
                 type="radio"

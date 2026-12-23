@@ -48,6 +48,10 @@ body {
     animation-duration: 0ms !important;
   }
 }
+:root[data-motion='reduce'] :is(*, *::before, *::after) {
+  transition-duration: 0ms !important;
+  animation-duration: 0ms !important;
+}
 
 /* xterm paints its viewport black by default; the canvas behind it carries the theme. */
 .xterm .xterm-viewport {

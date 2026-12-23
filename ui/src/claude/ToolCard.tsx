@@ -58,7 +58,7 @@ export const ToolCard = memo(function ToolCard(props: {
         onClick={() => {
           setOpen(!open);
         }}
-        className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left outline-none hover:bg-hover/60 focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:ring-inset"
+        className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left outline-none hover:bg-hover/60 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
       >
         <Icon size={14} className="shrink-0 text-fg-muted" aria-hidden />
         <span className="min-w-0 flex-1 truncate font-mono text-[12px]">{card.title}</span>

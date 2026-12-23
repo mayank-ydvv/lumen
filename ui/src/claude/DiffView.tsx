@@ -67,7 +67,7 @@ function Column(props: {
       tabIndex={0}
       role="region"
       aria-label={LABELS[side]}
-      className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:ring-inset"
+      className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset"
     >
       <div className="w-max min-w-full">
         {list.map((row, i) => {
@@ -104,7 +104,7 @@ function Column(props: {
                       onClick={() => {
                         act.onPart(row.part);
                       }}
-                      className="rounded-[5px] border border-line px-1.5 text-[11.5px] text-fg-muted outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow disabled:opacity-40"
+                      className="rounded-[5px] border border-line px-1.5 text-[11.5px] text-fg-muted outline-none hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-40"
                     >
                       {act.label}
                     </button>
@@ -135,7 +135,7 @@ function PartButtons({ part, choice }: { part: number; choice: Choice }) {
   const accepted = !choice.refused.has(part);
   const name = `part ${String(part + 1)}`;
   const look = (on: boolean, tone: string) =>
-    `flex items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[11.5px] outline-none focus-visible:ring-2 focus-visible:ring-accent-glow ${on ? tone : 'text-fg-muted hover:bg-hover hover:text-fg'}`;
+    `flex items-center gap-1 rounded-[5px] px-1.5 py-0.5 text-[11.5px] outline-none focus-visible:ring-2 focus-visible:ring-accent ${on ? tone : 'text-fg-muted hover:bg-hover hover:text-fg'}`;
   return (
     <>
       <button

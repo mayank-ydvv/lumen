@@ -114,7 +114,7 @@ function Git({ git }: { git: NonNullable<PaneContext['git']> }) {
       onClick={() => {
         useUi.getState().showTool('git');
       }}
-      className="flex min-w-0 items-center gap-1.5 rounded-[4px] outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow"
+      className="flex min-w-0 items-center gap-1.5 rounded-[4px] outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
     >
       <span aria-hidden className="shrink-0 text-fg-faint">
         {git.detached ? <GitCommitHorizontal size={11} /> : <GitBranch size={11} />}

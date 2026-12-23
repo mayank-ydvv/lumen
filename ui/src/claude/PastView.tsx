@@ -25,7 +25,7 @@ export function PastView(props: { past: EarlierTalk; place: Extract<Place, { at:
           onClick={() => {
             show(null);
           }}
-          className="-ml-1 flex items-center gap-1 rounded-control px-1 text-fg-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent-glow"
+          className="-ml-1 flex items-center gap-1 rounded-control px-1 text-fg-muted outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
         >
           <ArrowLeft size={14} aria-hidden /> Back
         </button>

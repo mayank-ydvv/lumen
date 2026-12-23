@@ -197,8 +197,8 @@ export function SearchAll() {
 
           <div
             ref={list}
-            role="listbox"
-            aria-label="Results"
+            role={flat.length > 0 ? 'listbox' : undefined}
+            aria-label={flat.length > 0 ? 'Results' : undefined}
             className="min-h-0 flex-1 overflow-y-auto py-1"
           >
             {query === '' && (

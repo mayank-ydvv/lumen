@@ -35,7 +35,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 }
 
 const focusRing =
-  'outline-none focus-visible:ring-2 focus-visible:ring-accent-glow focus-visible:ring-offset-0';
+  'outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-0';
 
 export function Switch({
   label,

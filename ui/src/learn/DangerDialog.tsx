@@ -5,7 +5,7 @@ import { Prose } from './Prose';
 import { useDangers } from './dangers';
 
 const button =
-  'rounded-control px-3 py-1.5 text-ui transition-colors duration-100 outline-none focus-visible:ring-2 focus-visible:ring-accent-glow';
+  'rounded-control px-3 py-1.5 text-ui transition-colors duration-100 outline-none focus-visible:ring-2 focus-visible:ring-accent';
 
 /** Explains a dangerous command and asks before it runs. Cancel has the focus. */
 export function DangerDialog() {

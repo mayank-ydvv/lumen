@@ -112,7 +112,7 @@ function Spans({ spans }: { spans: readonly Span[] }) {
             console.warn('[lumen] could not open the link:', err);
           });
         }}
-        className={`text-accent underline underline-offset-2 outline-none select-text focus-visible:ring-2 focus-visible:ring-accent-glow ${look}`}
+        className={`text-accent underline underline-offset-2 outline-none select-text focus-visible:ring-2 focus-visible:ring-accent ${look}`}
       >
         {span.text}
       </button>

@@ -122,6 +122,32 @@ export function AppearancePanel() {
           />
         </Row>
       </Section>
+      <Section title="Accessibility">
+        <Row
+          label="Screen reader"
+          hint="Lets a screen reader read the terminal, and says when a command ends. Uses more memory."
+        >
+          <Switch
+            label="Screen reader"
+            checked={settings.screenReader}
+            onChange={(screenReader) => {
+              update({ screenReader });
+            }}
+          />
+        </Row>
+        <Row
+          label="Reduce motion"
+          hint="Turns off animations and the blinking cursor. Animations are also off when your system asks for that."
+        >
+          <Switch
+            label="Reduce motion"
+            checked={settings.reduceMotion}
+            onChange={(reduceMotion) => {
+              update({ reduceMotion });
+            }}
+          />
+        </Row>
+      </Section>
     </>
   );
 }
