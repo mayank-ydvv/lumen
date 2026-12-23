@@ -1,0 +1,89 @@
+@font-face{font-family:JB;src:url(../../../ui/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2);font-weight:100 800}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#777;display:grid;gap:30px;padding:20px;font:14px/1.45 -apple-system,'Segoe UI',system-ui,sans-serif}
+.win{width:1280px;height:800px;border-radius:12px;overflow:hidden;position:relative}
+code,pre{font-family:JB,Menlo,monospace;font-size:13.5px;font-variant-ligatures:none}
+code i,code em,code u,code s{font-style:normal;text-decoration:none}
+pre{line-height:1.6;white-space:pre-wrap}
+button{font:inherit;border:0;background:none;color:inherit;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.i{flex:none}ul{list-style:none}h1,h2,h3{font-weight:600}table{border-collapse:collapse;width:100%}
+.lights{display:flex;gap:8px}.lights b{width:12px;height:12px;border-radius:50%;background:#ff5f57}.lights b+b{background:#febc2e}.lights b+b+b{background:#28c840}
+.caret{display:inline-block;width:2px;height:1.25em;vertical-align:-.25em;margin:0 1px}
+.tagbad,.tagok{border-radius:3px;font-weight:700}
+time{font-variant-numeric:tabular-nums}
+
+/* A: Lamp. Violet night, lit from below by the line you type on. */
+.A{--bg:#151128;--side:#100d20;--card:#1e1938;--line:#332c57;--fg:#efecfb;--mut:#aca4cf;--amber:#ffc555;--ok:#6be0a0;--bad:#ff8791;background:var(--bg);color:var(--fg);display:grid;grid-template-columns:204px 1fr}
+.A .lights{padding:18px 18px 22px}
+.A>aside{background:var(--side);display:flex;flex-direction:column;border-right:1px solid #241e41}
+.A nav,.A .foot{padding:0 10px;display:grid;gap:2px}.A .foot{margin-top:auto;padding-bottom:14px}
+.A aside a{display:flex;align-items:center;gap:11px;height:36px;padding:0 10px;border-radius:8px;color:var(--mut)}
+.A aside a.on{background:#2a2350;color:var(--fg);font-weight:600}.A aside a.on .i{color:var(--amber)}
+.A aside small{margin-left:auto;font-size:12px;background:#332c57;color:var(--fg);border-radius:9px;padding:1px 7px}
+.A main{display:flex;flex-direction:column;min-width:0;background:radial-gradient(900px 330px at 50% 104%,#ffb84033,#b05cff1a 55%,transparent 75%)}
+.A .tabs{display:flex;gap:4px;padding:10px 20px 0;align-items:center}.A .tabs a{padding:7px 16px;border-radius:8px;color:var(--mut)}.A .tabs a.on{background:var(--card);color:var(--fg);font-weight:600}.A .tabs button{padding:7px;color:var(--mut)}
+.A .stream{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:12px;padding:14px 24px 4px}
+.A article{background:var(--card);border-radius:12px;border:1px solid var(--line);overflow:hidden}
+.A article.no{border-color:#8a3b56}
+.A article header{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px}
+.A article header code{font-size:14.5px;font-weight:600}.A .yes header>.i{color:var(--ok)}.A .no header>.i{color:var(--bad)}
+.A time{color:var(--mut);font-size:13px}.A .acts{margin-left:auto;display:flex;gap:2px;color:var(--mut)}.A .acts button{padding:5px 10px;font-size:13px}
+.A pre{padding:2px 14px 14px 41px;color:#d9d3f0}.A .dim{color:var(--mut)}.A .ok{color:var(--ok)}.A .bad{color:var(--bad)}.A .tagbad{background:var(--bad);color:#2a0a14}
+.A .help{display:flex;gap:11px;align-items:center;background:#2c2340;padding:11px 12px 11px 14px}.A .help>.i{color:var(--amber)}.A .help p{flex:1}
+.A .help button,.A .lesson button{background:var(--amber);color:#2b1c00;font-weight:600;border-radius:8px;padding:7px 13px}
+.A code i{color:#8fd0ff}.A code em{color:#d7a6ff}.A code s{color:#ffd98a}
+.A .lamp{padding:12px 24px 20px}
+.A .bar{background:#221b42;border:1px solid var(--amber);border-radius:14px;padding:11px 12px 12px 16px;box-shadow:0 0 44px #ffb84038}
+.A .chips{display:flex;gap:16px;color:var(--mut);font-size:13px;margin-bottom:8px}.A .chips span{display:flex;gap:6px;align-items:center}.A .chips b{color:var(--amber);font-weight:500}
+.A .line{display:flex;align-items:center}.A .line>code{font-size:16px;flex:1}.A .ph{flex:1;color:var(--mut);font-size:16px}
+.A .caret{background:var(--amber)}.A .run{background:var(--amber);color:#2b1c00;font-weight:600;border-radius:9px;padding:8px 14px}
+.A .parts{display:flex;gap:22px;padding:11px 16px 0;color:var(--mut);font-size:13px}.A .parts code{color:var(--fg);margin-right:8px;font-size:13px}
+.A .home{flex:1;padding:78px 72px 0}.A h1{font-size:32px;letter-spacing:-.02em;margin-bottom:26px}
+.A .folders{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.A .folders a{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:3px;color:var(--mut)}.A .folders b{color:var(--fg);font-size:17px;margin-top:12px}
+.A .fi{color:var(--amber)}.A .folders a:nth-child(2) .fi{color:#8fd0ff}.A .folders a:nth-child(3) .fi{color:#d7a6ff}
+.A .two{display:grid;grid-template-columns:1.1fr 1fr;gap:32px;margin-top:30px}
+.A .lesson{background:linear-gradient(120deg,#3a2470,#2a2350);border-radius:14px;padding:18px 20px}.A .lesson h2{display:flex;gap:9px;align-items:center;font-size:17px}.A .lesson h2 .i{color:var(--amber)}.A .lesson p{color:#cfc6ee;margin:6px 0 16px}
+.A .prog{height:6px;border-radius:3px;background:#ffffff24}.A .prog i{display:block;height:100%;border-radius:3px;background:var(--amber)}
+.A .row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:#cfc6ee}
+.A .do li{display:flex;align-items:center;gap:12px;height:43px;border-bottom:1px solid #2a2349}.A .do li:last-child{border:0}.A .do .i{color:var(--mut)}.A kbd{margin-left:auto;font:13px -apple-system,sans-serif;color:var(--mut)}
+
+/* B: Notebook. A light page; what you ran on the left, what it means in the margin. */
+.B{--bg:#e6ebf2;--fg:#17233a;--mut:#56637c;--line:#d5dce8;--ink:#2b4bd8;--ok:#0c7a4d;--bad:#c02a3e;background:var(--bg);color:var(--fg);display:flex;flex-direction:column}
+.B .top{display:flex;align-items:center;height:52px;padding:0 18px;gap:22px}.B .tabs{display:flex;gap:2px;align-self:flex-end}.B .tabs a{padding:9px 18px;border-radius:9px 9px 0 0;color:var(--mut)}.B .tabs a.on{background:#fff;color:var(--fg);font-weight:600}.B .tabs button{padding:9px;color:var(--mut)}
+.B .tools{margin-left:auto;display:flex;gap:4px}.B .tools a{display:flex;gap:7px;align-items:center;padding:6px 10px;color:#33415c}.B .tools small{background:var(--ink);color:#fff;font-size:12px;border-radius:9px;padding:0 6px}
+.B .page{flex:1;background:#fff;padding:20px 0 0;background-image:linear-gradient(90deg,transparent 939px,#f4f7fb 939px)}
+.B .cell{display:grid;grid-template-columns:64px 850px 1fr;padding:12px 0 16px;align-items:start}
+.B .cell>.n{text-align:right;padding:2px 20px 0 0;color:var(--mut);font-variant-numeric:tabular-nums}.B .yes>.n{color:var(--ok)}.B .no>.n{color:var(--bad);font-weight:700}.B .now>.n{color:var(--ink);font-weight:700;padding-top:14px}
+.B .cell>div{padding-right:36px}.B .cell>aside{padding:2px 28px 0 50px;color:#3c4a66}.B aside b{color:var(--fg)}
+.B header{display:flex;align-items:baseline}.B header code{font-size:16px;font-weight:700}.B time{margin-left:auto;color:var(--mut);font-size:13px}.B .no time{color:var(--bad);font-weight:600}
+.B pre{margin-top:7px;color:#33415c;border-left:3px solid var(--line);padding-left:15px}.B .no pre{border-color:var(--bad)}
+.B .dim{color:var(--mut)}.B .ok{color:var(--ok)}.B .bad{color:var(--bad)}.B .tagbad{background:var(--bad);color:#fff}
+.B mark{background:#ffe38a;color:inherit;padding:1px 3px;margin:0 -1px;border-radius:2px}
+.B aside button{margin-top:10px;border:1.5px solid var(--ink);color:var(--ink);font-weight:600;border-radius:7px;padding:5px 12px}
+.B code i{color:var(--ink)}.B code em{color:#8a2bb0}.B code s{color:#9a5200}
+.B .edit{display:flex;align-items:center;border:2px solid var(--ink);border-radius:9px;padding:8px 8px 8px 16px}.B .edit code,.B .ph{flex:1;font-size:16px}.B .ph{color:var(--mut)}.B .caret{background:var(--ink)}
+.B .edit button{background:var(--ink);color:#fff;font-weight:600;border-radius:6px;padding:7px 14px}
+.B .where{display:flex;gap:18px;color:var(--mut);font-size:13px;padding:9px 2px 0}.B .where span{display:flex;gap:6px;align-items:center}
+.B .now>aside{padding-top:8px}
+.B h2{font-size:17px;margin:14px 0 8px;display:flex;gap:8px;align-items:center}.B aside h2{color:var(--fg)}.B td{padding:11px 0;border-top:1px solid var(--line);color:var(--mut)}.B td:last-child{text-align:right}.B td b{color:var(--fg);font-weight:600}.B td .i{color:var(--ink);vertical-align:-3px;margin-right:10px}.B td:first-child{width:46%}.B .try td:last-child{text-align:left}.B table+h2{margin-top:34px}.B .try code{color:var(--fg)}
+
+/* C: Control room. Everything you ran is a list; the selected run fills the middle. */
+.C{--bg:#08292d;--deep:#052023;--up:#0e373c;--line:#1b4a50;--fg:#e6f4f2;--mut:#96b9b9;--hot:#ff9d6e;--ok:#7be0b2;--bad:#ff8f8f;--go:#7cc7ff;background:var(--bg);color:var(--fg);display:flex}
+.C .rail{width:84px;background:var(--deep);display:flex;flex-direction:column;align-items:center;gap:3px;padding-bottom:12px}.C .lights{padding:17px 0 18px}.C .rail a{width:72px;display:grid;justify-items:center;gap:4px;padding:8px 0 7px;border-radius:7px;color:var(--mut);font-size:12px}.C .rail a.on{background:var(--up);color:var(--fg)}.C .rail a.on .i{color:var(--hot)}.C .rail a:last-child{margin-top:auto}
+.C .list{width:292px;border-right:1px solid var(--line);padding:14px 0}.C .find{margin:0 14px;background:var(--deep);border-radius:7px;padding:8px 11px;display:flex;gap:8px;align-items:center;color:var(--mut)}
+.C .filt{display:flex;gap:16px;padding:13px 16px 11px;color:var(--mut);font-size:13px}.C .filt .on{color:var(--fg);font-weight:600}.C .filt b{color:var(--hot);font-weight:600}
+.C .list li{display:grid;grid-template-columns:1fr auto;gap:1px 8px;padding:9px 16px 10px 13px;border-left:4px solid var(--ok);margin-bottom:2px}.C .list li.no{border-color:var(--bad)}.C .list li.go{border-color:var(--go)}.C .list li.on{background:var(--up)}.C .list li code{grid-column:1/3}.C .list li span,.C .list li time{color:var(--mut);font-size:12.5px}
+.C code i{color:var(--go)}.C code em{color:#d9b8ff}.C code s{color:#ffd28c}
+.C .mid{flex:1;display:flex;flex-direction:column;min-width:0}.C .detail{flex:1;padding:22px 26px}
+.C .detail header{display:flex;align-items:flex-start;padding-bottom:16px;border-bottom:1px solid var(--line)}.C .detail header code{font-size:23px;font-weight:700}.C .detail header p{color:var(--mut);margin-top:3px}.C .detail header b{color:var(--bad)}.C .acts{margin-left:auto;display:flex;gap:4px}.C .acts button{padding:6px 10px;background:var(--up);border-radius:6px;font-size:13px}
+.C pre{padding:18px 0;font-size:14px}.C .dim{color:var(--mut)}.C .ok{color:var(--ok)}.C .bad{color:var(--bad)}.C .tagbad{background:var(--bad);color:#2b0808}
+.C .help{background:var(--up);border-radius:8px;padding:14px 16px}.C .help button,.C .pane button,.C .git>button,.C .cbar button{background:var(--hot);color:#311000;font-weight:600;border-radius:7px;padding:7px 13px;margin-top:11px}
+.C .cbar{display:flex;align-items:center;gap:14px;background:var(--deep);border-top:1px solid var(--line);padding:14px 16px 14px 26px}.C .cbar>div{flex:1}.C .cbar code,.C .ph{font-size:15px}.C .ph{color:var(--mut)}.C .cbar .w{color:var(--hot);font-weight:600}.C .cbar button{margin:0}.C .caret{background:var(--hot)}
+.C .git{width:236px;border-left:1px solid var(--line);padding:18px 16px}.C h2{font-size:15px;display:flex;gap:8px;align-items:center}.C h3{font-size:13px;color:var(--mut);margin:18px 0 6px}.C .f{display:flex;gap:9px;padding:4px 0;font-size:13.5px}.C .f b{color:#ffd28c;font-family:JB}.C .f.new b{color:var(--ok)}.C .msg{background:var(--deep);border-radius:7px;padding:9px 11px;margin-top:22px;height:74px}
+.C .git>button{width:100%;justify-content:center}
+.C .dash{flex:1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:auto 1fr auto;gap:0}
+.C .pane{padding:26px 24px;border-right:1px solid var(--line)}.C .pane.big{grid-column:1/5;border:0;border-bottom:1px solid var(--line);padding:30px 26px}.C .pane.big h2{font-size:24px;margin-bottom:14px}.C .pane h2{margin-bottom:12px}.C .pane:nth-of-type(5){border-right:0}
+.C .pane td{padding:13px 0;border-top:1px solid var(--line);color:var(--mut)}.C .pane td b{color:var(--fg);font-size:16px}.C .pane td.warn{color:#ffd28c}
+.C .pane li{display:flex;justify-content:space-between;align-items:center;padding:7px 0 7px 11px;border-left:4px solid var(--line);margin-bottom:7px}.C .pane li.go{border-color:var(--go)}.C .pane li.no{border-color:var(--bad)}.C .pane time{color:var(--mut);font-size:13px}.C .pane p{color:var(--mut)}.C .pane p b{color:var(--fg)}
+.C .dash .cbar{grid-column:1/5}

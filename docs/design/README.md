@@ -105,3 +105,12 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `6-5-plugin-panel.png` | A plugin’s panel and message, both always with its name |
 | `6-6-about.png` | About: version, licences, and the error notes that stay on this computer |
 | `6-7-update.png` | A new version: what changed, and what a restart means, before the click |
+
+## Redesign proposals (pictures only, nothing built)
+`redesign/make.mjs` draws them; pick one before any of it goes into the app.
+
+| Files | Direction |
+|---|---|
+| `redesign/a-start.png`, `redesign/a-work.png` | A, Lamp: named sidebar, a card per command, a lit input bar at the bottom |
+| `redesign/b-start.png`, `redesign/b-work.png` | B, Notebook: a light page of numbered commands with explanations in the margin |
+| `redesign/c-start.png`, `redesign/c-work.png` | C, Control room: a list of everything you ran, one result in full, Git alongside |
