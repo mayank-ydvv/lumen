@@ -1,6 +1,8 @@
 /**
  * What a Lumen plugin's code can use. Lumen defines `lumen` before the plugin's code runs, so
  * nothing is imported at run time; this package holds types only.
+ *
+ * The `main` script runs in a thread of its own, without a page (`document`). A panel is a page.
  */
 
 /** The last command of the terminal in front. */

@@ -2,7 +2,8 @@
  * the core's `lumen-plugin:` address (see `tests/e2e/plugins.spec.ts`). */
 import type { PluginInfo, PluginPreview } from '../ipc/plugins';
 
-const BASE = 'http://lumen-plugin.localhost/hello-lumen/k1';
+const ORIGIN = localStorage.getItem('lumen-mock:plugin-origin') ?? 'http://lumen-plugin.localhost';
+const BASE = `${ORIGIN}/hello-lumen/k1`;
 const KEY = 'lumen-mock:plugins';
 
 const EXAMPLE: PluginInfo = {
@@ -58,6 +59,8 @@ export function mockPlugins(cmd: string, a: Record<string, unknown>): unknown {
     case 'plugin_remove':
       installed = installed.filter((p) => p.id !== id);
       break;
+    case 'plugin_panel':
+      return null;
     case 'plugin_may':
       return installed.some(
         (p) => p.id === id && p.enabled && p.permissions.some((has) => has === a.permission),

@@ -62,6 +62,7 @@ fn main() {
         "plugin_enable",
         "plugin_remove",
         "plugin_may",
+        "plugin_panel",
         "agent_check",
         "agent_start",
         "agent_send",

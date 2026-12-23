@@ -148,6 +148,7 @@ pub fn builder() -> Builder<tauri::Wry> {
             plugins::plugin_enable,
             plugins::plugin_remove,
             plugins::plugin_may,
+            plugins::plugin_panel,
             ai::ai_prepare,
             ai::ai_send,
             ai::ai_cancel,

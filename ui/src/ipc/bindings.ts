@@ -352,6 +352,11 @@ export const commands = {
 	 */
 	pluginMay: (id: string, permission: PluginPermission, options?: InvokeOptions) => __TAURI_INVOKE<boolean>("plugin_may", { id, permission }, options),
 	/**
+	 * Notes which plugin's panel is open. Its page shares the window's thread, so a loop in it stops
+	 * everything: then the plugin is switched off, and a notification says what to do.
+	 */
+	pluginPanel: (id: string | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("plugin_panel", { id }, options),
+	/**
 	 * Writes the text a question would send, without its secrets. Sends nothing.
 	 * 
 	 * # Errors

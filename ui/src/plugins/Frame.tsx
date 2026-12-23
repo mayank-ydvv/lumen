@@ -4,6 +4,11 @@ import { useSettings } from '../store/settings';
 import { focusedSession } from '../terminal/focused';
 import { Bridge } from './bridge';
 import { effectsFor, pageTheme } from './effects';
+import { usePlugins } from './store';
+
+/** A page may try this often in this time; some focus a field when they open. */
+const MOST_GRABS = 5;
+const GRAB_MS = 10_000;
 
 /**
  * One page of a plugin, in a sandbox: it has an origin of its own, so it reaches neither
@@ -53,42 +58,48 @@ export function Frame(props: {
   }, [theme]);
 
   // A page could take the keyboard by itself and read what was meant for the terminal. So it is
-  // inert, which a page can't undo, until the pointer is on it or the keyboard is in its panel.
+  // inert, which a page can't undo, until it is clicked or the keyboard is in its panel. The first
+  // click only wakes it: a pointer that passes over it must not be enough.
   useEffect(() => {
     const page = frame.current;
     const around = box.current;
     if (kind === 'main' || !page || !around) return;
-    const hasKeyboard = () => document.activeElement === page;
     const wake = () => {
       page.inert = false;
     };
     const rest = () => {
-      if (!hasKeyboard()) page.inert = true;
+      if (document.activeElement !== page) page.inert = true;
+    };
+    const onPress = (e: MouseEvent) => {
+      if (!page.inert) return;
+      e.preventDefault(); // or the press takes the keyboard away again
+      wake();
+      page.focus();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Tab' && e.key !== 'F6') rest(); // those may be on their way in
     };
     const onFocusIn = (e: FocusEvent) => {
+      if (e.target === page) return; // the page taking it must not open the way for itself
       const panel = around.closest('[data-region]');
       if (e.target instanceof Node && panel?.contains(e.target)) wake();
       else rest();
     };
-    around.addEventListener('pointerenter', wake);
-    around.addEventListener('pointermove', wake);
-    around.addEventListener('pointerleave', rest);
+    around.addEventListener('mousedown', onPress);
     window.addEventListener('keydown', onKey, { capture: true });
     document.addEventListener('focusin', onFocusIn);
     return () => {
-      around.removeEventListener('pointerenter', wake);
-      around.removeEventListener('pointermove', wake);
-      around.removeEventListener('pointerleave', rest);
+      around.removeEventListener('mousedown', onPress);
       window.removeEventListener('keydown', onKey, { capture: true });
       document.removeEventListener('focusin', onFocusIn);
     };
   }, [kind]);
 
-  // In case a web view lets an inert page have the keyboard after all.
+  // Chromium sometimes forgets that a page is inert once it has a process of its own. Then the
+  // keyboard goes back at once, and a page that keeps at it is stopped.
+  const { id, name } = plugin;
   useEffect(() => {
+    let grabs: number[] = [];
     const onBlur = () => {
       // The focus moves after this event.
       setTimeout(() => {
@@ -96,16 +107,21 @@ export function Frame(props: {
         if (!page?.inert || document.activeElement !== page) return;
         page.blur();
         focusedSession()?.focus();
+        const now = Date.now();
+        grabs = [...grabs.filter((at) => now - at < GRAB_MS), now];
+        if (grabs.length < MOST_GRABS) return;
+        usePlugins.getState().stop(id);
+        usePlugins.getState().show({ from: name, text: 'Stopped. It kept taking the keyboard.' });
       });
     };
     window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('blur', onBlur);
     };
-  }, []);
+  }, [id, name]);
 
   return (
-    <div ref={box} className={className}>
+    <div ref={box} className={className} title={kind === 'panel' ? 'Click to use' : undefined}>
       <iframe
         ref={frame}
         src={url}

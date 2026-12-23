@@ -90,6 +90,7 @@
     "allow-plugin-enable",
     "allow-plugin-remove",
     "allow-plugin-may",
+    "allow-plugin-panel",
     "allow-git-overview",
     "allow-git-diff",
     "allow-git-conflict",

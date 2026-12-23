@@ -16,5 +16,7 @@ export const pluginInstall = (look: number): Promise<PluginInfo[]> => commands.p
 export const pluginEnable = (id: string, on: boolean): Promise<PluginInfo[]> =>
   commands.pluginEnable(id, on);
 export const pluginRemove = (id: string): Promise<PluginInfo[]> => commands.pluginRemove(id);
+/** Which plugin's panel is open, so that the core can act if it stops the window. */
+export const pluginPanel = (id: string | null): Promise<void> => commands.pluginPanel(id);
 export const pluginMay = (id: string, permission: PluginPermission): Promise<boolean> =>
   commands.pluginMay(id, permission);

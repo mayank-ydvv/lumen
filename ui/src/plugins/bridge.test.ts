@@ -67,6 +67,7 @@ describe('Bridge', () => {
     bridge.run('slow');
     await vi.advanceTimersByTimeAsync(RUN_MS);
     expect(await call('lastCommand')).toHaveProperty('error');
+    expect(effects.stop).toHaveBeenCalledTimes(1);
     expect(effects.lastCommand).toHaveBeenCalledTimes(1);
     expect(effects.insert).toHaveBeenCalledTimes(1);
   });

@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IconButton } from '../claude/parts';
-import type { PluginInfo } from '../ipc/plugins';
+import { pluginPanel, type PluginInfo } from '../ipc/plugins';
 import { useUi } from '../store/ui';
 import { focusedSession } from '../terminal/focused';
 import type { Bridge } from './bridge';
@@ -56,6 +56,12 @@ function HiddenPage({ plugin }: { plugin: PluginInfo }) {
 }
 
 function Panel({ plugin, panel }: { plugin: PluginInfo; panel: NonNullable<PluginInfo['panel']> }) {
+  useEffect(() => {
+    pluginPanel(plugin.id).catch(() => undefined);
+    return () => {
+      pluginPanel(null).catch(() => undefined);
+    };
+  }, [plugin.id]);
   return (
     <aside
       data-region="panel"

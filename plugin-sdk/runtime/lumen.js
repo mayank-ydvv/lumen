@@ -1,16 +1,28 @@
 // Lumen's side of the conversation inside a plugin's sandbox. It runs before the plugin's own
 // code and defines `lumen` (see ../index.d.ts). It holds no secrets and grants nothing: every
-// call is checked again outside the sandbox.
+// call is checked again outside the sandbox. A plugin's main script has it in a thread without a
+// page (see host.js), its panel in the page itself.
 (() => {
   'use strict';
-  // The page rules can't stop these from reaching a server, so they go. A frame inside this one
-  // could bring them back, but has an origin of its own that can't be looked into.
-  for (const name of ['RTCPeerConnection', 'webkitRTCPeerConnection', 'WebTransport']) {
-    Object.defineProperty(window, name, { value: undefined, writable: false, configurable: false });
+  // The page rules can't stop the first three from reaching a server, and `caches` could keep
+  // data. So they go. A frame inside this one could bring them back, but has an origin of its own
+  // that can't be looked into. (`webkit`, which leads to Tauri's port on macOS and Linux, can't
+  // be removed. Tauri refuses whatever comes without the key that only Lumen's own page has.)
+  const gone = ['RTCPeerConnection', 'webkitRTCPeerConnection', 'WebTransport', 'caches'];
+  for (const name of gone) {
+    Object.defineProperty(globalThis, name, {
+      value: undefined,
+      writable: false,
+      configurable: false,
+    });
   }
 
-  const host = window.parent;
-  const send = (message) => host.postMessage({ lumen: 1, ...message }, '*');
+  const page = typeof document === 'object';
+  const host = page ? window.parent : null;
+  const send = (message) => {
+    if (page) host.postMessage({ lumen: 1, ...message }, '*');
+    else postMessage({ lumen: 1, ...message });
+  };
   const waiting = new Map();
   const commands = new Map();
   const themeWatchers = new Set();
@@ -39,16 +51,18 @@
 
   function applyTheme(next) {
     theme = Object.freeze(next);
-    const root = document.documentElement;
-    root.style.colorScheme = theme.kind;
-    for (const name of ['background', 'surface', 'text', 'muted', 'accent', 'border']) {
-      root.style.setProperty(`--lumen-${name}`, theme[name]);
+    if (page) {
+      const { style } = document.documentElement;
+      style.colorScheme = theme.kind;
+      for (const name of ['background', 'surface', 'text', 'muted', 'accent', 'border']) {
+        style.setProperty(`--lumen-${name}`, theme[name]);
+      }
     }
     for (const watcher of themeWatchers) watcher(theme);
   }
 
-  window.addEventListener('message', (event) => {
-    if (event.source !== host || !event.data || event.data.lumen !== 1) return;
+  addEventListener('message', (event) => {
+    if ((page && event.source !== host) || !event.data || event.data.lumen !== 1) return;
     const message = event.data;
     if (message.type === 'run') void run(message);
     else if (message.type === 'theme') applyTheme(message.theme);
@@ -60,15 +74,16 @@
       else call.reject(new Error(message.error));
     }
   });
-  // Lumen's key for the next part of the window works here too.
-  window.addEventListener('keydown', (event) => {
-    if (event.key === 'F6' && (event.metaKey || event.ctrlKey)) {
-      event.preventDefault();
-      send({ type: 'leave' });
-    }
-  });
-  // Commands are sent only after this, when the plugin's script has registered them.
-  window.addEventListener('load', () => send({ type: 'ready' }));
+  if (page) {
+    // Lumen's key for the next part of the window works here too.
+    addEventListener('keydown', (event) => {
+      if (event.key === 'F6' && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        send({ type: 'leave' });
+      }
+    });
+    addEventListener('load', () => send({ type: 'ready' }));
+  }
 
   const lumen = {
     onCommand: (id, handler) => void commands.set(String(id), handler),
@@ -82,5 +97,5 @@
       return () => void themeWatchers.delete(watcher);
     },
   };
-  Object.defineProperty(window, 'lumen', { value: Object.freeze(lumen) });
+  Object.defineProperty(globalThis, 'lumen', { value: Object.freeze(lumen) });
 })();

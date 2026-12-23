@@ -2,7 +2,7 @@
 //! its own files and to the servers its manifest names.
 //!
 //! Paths: `/<plugin>/<key>/<file>` is a plugin's file, `/<plugin>/<key>/-/main.html` the empty
-//! page its `main` script runs in, and `/-/lumen.js` Lumen's side of the conversation. The key
+//! page that starts its `main` script, and `/-/lumen.js` and `/-/host.js` Lumen's side. The key
 //! is a secret between Lumen and that plugin's own pages. Without it, a plugin that may read
 //! commands could send its page on to one that may use the network, and so pass on what it read.
 
@@ -12,6 +12,7 @@ use std::fs;
 use std::path::Path;
 
 const RUNTIME: &str = include_str!("../../../plugin-sdk/runtime/lumen.js");
+const HOST: &str = include_str!("../../../plugin-sdk/runtime/host.js");
 const RUNTIME_TAG: &str = r#"<script src="/-/lumen.js"></script>"#;
 
 /// An answer to the sandbox.
@@ -64,10 +65,11 @@ fn policy(origin: &str, key: &str, manifest: &Manifest) -> String {
             .collect();
         all.join(" ")
     };
+    // `worker-src` also covers what a thread's script imports.
     format!(
         "default-src 'none'; script-src {own} {origin}/-/; style-src {own} 'unsafe-inline'; \
          img-src {own} data:; font-src {own} data:; connect-src {servers}; frame-src 'none'; \
-         child-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; \
+         child-src 'none'; worker-src blob: {own} {origin}/-/; object-src 'none'; base-uri 'none'; \
          form-action 'none'; sandbox allow-scripts"
     )
 }
@@ -94,9 +96,14 @@ pub fn serve(
     key: impl Fn(&str) -> Option<String>,
 ) -> Option<Served> {
     let path = path.strip_prefix('/')?;
-    if path == "-/lumen.js" {
+    let ours = match path {
+        "-/lumen.js" => Some(RUNTIME),
+        "-/host.js" => Some(HOST),
+        _ => None,
+    };
+    if let Some(ours) = ours {
         return Some(Served {
-            body: RUNTIME.into(),
+            body: ours.into(),
             mime: "text/javascript; charset=utf-8",
             csp: "default-src 'none'".to_owned(),
         });
@@ -118,7 +125,7 @@ pub fn serve(
         let main = manifest.main?;
         return Some(Served {
             body: format!(
-                "<!doctype html>{RUNTIME_TAG}<script type=\"module\" src=\"/{id}/{key}/{main}\"></script>"
+                "<!doctype html><script src=\"/-/host.js\" data-main=\"/{id}/{key}/{main}\"></script>"
             )
             .into(),
             mime: "text/html; charset=utf-8",
@@ -215,7 +222,7 @@ mod tests {
         assert_eq!(page, format!("<!DOCTYPE html>{RUNTIME_TAG}\n<p>hi"));
         assert_eq!(with_runtime("<p>é"), format!("{RUNTIME_TAG}<p>é"));
         let main = String::from_utf8(get(&root, "/one/k1/-/main.html").unwrap().body).unwrap();
-        assert!(main.contains(r#"src="/one/k1/main.js""#));
+        assert!(main.contains(r#"data-main="/one/k1/main.js""#));
         let script = get(&root, "/-/lumen.js").unwrap();
         assert!(script.mime.starts_with("text/javascript"));
     }

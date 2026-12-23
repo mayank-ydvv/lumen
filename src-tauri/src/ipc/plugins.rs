@@ -13,13 +13,18 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
+use std::time::Duration;
 use tauri::http::{Response, StatusCode, Uri, header};
 use tauri::{AppHandle, Manager, State};
+use tauri_plugin_notification::NotificationExt;
 
 /// The scheme of the sandbox's pages.
 pub const SCHEME: &str = "lumen-plugin";
 const KEY: &str = "plugins";
+const FROZE: &str = "Switched off, because Lumen's window froze while its panel was open.";
+/// How long the window may take to answer while a plugin's panel is open.
+const PATIENCE: Duration = Duration::from_secs(15);
 /// On Windows the web view gives Lumen's own start-up script, with the key to its commands, to
 /// every frame, the sandbox included. So a plugin's code doesn't run there.
 const RUNS_CODE: bool = !cfg!(windows);
@@ -31,6 +36,9 @@ struct Record {
     enabled: bool,
     permissions: Vec<Permission>,
     network: Vec<String>,
+    /// The window stopped answering while its panel was open.
+    #[serde(default)]
+    froze: bool,
 }
 
 impl Record {
@@ -52,6 +60,8 @@ struct Live {
     /// The folder being looked at, and its number.
     looking: Option<(u32, Folder)>,
     looks: u32,
+    /// Changes whenever a panel opens or closes.
+    panel: u32,
 }
 
 /// The state of plugins while Lumen runs.
@@ -296,7 +306,10 @@ fn list(
             }) => {
                 let known = before.get(&record.id).cloned();
                 let key = known.unwrap_or_else(lumen_shell_integration::new_nonce);
-                let info = info(manifest, themes, &lessons, record.enabled, &key);
+                let mut info = info(manifest, themes, &lessons, record.enabled, &key);
+                if record.froze {
+                    info.problem = Some(FROZE.to_owned());
+                }
                 if record.enabled && RUNS_CODE {
                     running.insert(record.id.clone(), key);
                 }
@@ -429,6 +442,7 @@ pub async fn plugin_install(
             enabled: true,
             permissions: manifest.permissions.clone(),
             network: manifest.network.clone(),
+            froze: false,
         };
         match all.iter_mut().find(|r| r.id == record.id) {
             Some(old) => *old = record,
@@ -457,11 +471,79 @@ pub async fn plugin_enable(
         let mut all = records(&store)?;
         for record in all.iter_mut().filter(|r| r.id == id) {
             record.enabled = on;
+            record.froze = false;
         }
         store.put(KEY, &all)?;
         list(&root, &store, &state)
     })
     .await?
+}
+
+/// Notes which plugin's panel is open. Its page shares the window's thread, so a loop in it stops
+/// everything: then the plugin is switched off, and a notification says what to do.
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value)] // Tauri passes command arguments by value
+pub fn plugin_panel(app: AppHandle, state: State<'_, PluginState>, id: Option<String>) {
+    let turn = {
+        let mut live = state.live();
+        live.panel = live.panel.wrapping_add(1);
+        live.panel
+    };
+    let Some(id) = id.filter(|id| state.live().running.contains_key(id)) else {
+        return;
+    };
+    let state = state.inner().clone();
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(Duration::from_secs(2));
+            if state.live().panel != turn {
+                return;
+            }
+            if !answers(&app) && state.live().panel == turn {
+                if let Err(err) = switch_off(&app, &state, &id) {
+                    eprintln!("lumen: plugin not switched off: {}", err.message);
+                }
+                return;
+            }
+        }
+    });
+}
+
+/// Whether the window still runs scripts. A closed window counts as answering.
+fn answers(app: &AppHandle) -> bool {
+    let Some(window) = app.get_webview_window("main") else {
+        return true;
+    };
+    let (tx, rx) = mpsc::channel();
+    // Not a timer in the page: those are slowed down while the window is hidden.
+    let asked = window.eval_with_callback("1", move |_| {
+        let _ = tx.send(());
+    });
+    asked.is_err() || rx.recv_timeout(PATIENCE) != Err(mpsc::RecvTimeoutError::Timeout)
+}
+
+fn switch_off(app: &AppHandle, state: &PluginState, id: &str) -> Result<(), IpcError> {
+    let store = Arc::clone(&app.state::<Arc<Store>>());
+    let mut all = records(&store)?;
+    for record in all.iter_mut().filter(|r| r.id == id) {
+        record.enabled = false;
+        record.froze = true;
+    }
+    store.put(KEY, &all)?;
+    let infos = list(&root(app)?, &store, state)?;
+    let name = infos.iter().find(|i| i.id == id).map_or(id, |i| &i.name);
+    let shown = app
+        .notification()
+        .builder()
+        .title("Lumen's window stopped answering")
+        .body(format!(
+            "The plugin {name} was switched off. Quit Lumen and open it again."
+        ))
+        .show();
+    if let Err(err) = shown {
+        eprintln!("lumen: notification not shown: {err}");
+    }
+    Ok(())
 }
 
 /// Deletes an installed plugin. The folder it came from stays.
@@ -574,6 +656,7 @@ mod tests {
             enabled,
             permissions: vec![Permission::Read],
             network: Vec::new(),
+            froze: false,
         };
         store.put(KEY, &vec![record]).unwrap();
     }

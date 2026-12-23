@@ -18,8 +18,10 @@ do is in `docs/QUESTIONS.md`.
 6. **Plugins are JavaScript in a sandbox.**
    - A plugin runs in a hidden frame with no access to Lumen's page, files, programs or network. Its panel is a second
      such frame. This differs from the outline, which had a Worker: a Worker shares Lumen's own origin, a sandboxed frame
-     doesn't. The logic still can't block typing if the web view gives the frame its own thread; where it doesn't, a
-     plugin that stops answering is switched off.
+     doesn't. Inside its frame the plugin's main script has a thread of its own, so a loop in it can't stop typing,
+     and it is ended after a minute. A panel is a page and shares the window's thread: if the window stops answering
+     while a panel is open, the core switches that plugin off and a notification says to reopen Lumen.
+   - A panel gets the keyboard only from a click or the keyboard, never by itself or because the pointer is over it.
    - Every request goes through one checked list. Rust keeps the plugin's permissions; the UI can't widen them.
    - `pty.write` only *inserts* text at the prompt. A plugin can never press Enter.
    - `pty.read` gives the last command's text and output, only in local panes, and only when the user runs one of the

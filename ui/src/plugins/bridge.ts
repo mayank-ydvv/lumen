@@ -36,7 +36,7 @@ export interface Page {
 
 const MOST_TEXT = 4096;
 const MOST_NOTE = 300;
-/** A command that takes longer loses its right to the terminal. */
+/** A command that takes longer is taken for a loop, and the plugin is stopped. */
 export const RUN_MS = 60_000;
 /** More than this many messages in a second is not a conversation. */
 const MOST_PER_SECOND = 200;
@@ -93,6 +93,7 @@ export class Bridge {
       run,
       setTimeout(() => {
         this.running.delete(run);
+        this.effects.stop('Its command took longer than a minute.');
       }, RUN_MS),
     );
     if (this.ready) this.page.post({ lumen: 1, type: 'run', run, command });
@@ -127,6 +128,9 @@ export class Bridge {
         break;
       case 'done':
         this.ended(message);
+        break;
+      case 'broken':
+        this.effects.stop('Its script has a mistake and can’t start.');
         break;
       case 'leave':
         if (this.page.focused()) this.effects.leave();
