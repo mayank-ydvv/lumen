@@ -48,8 +48,20 @@ export function Chat({ session, wide }: { session: AgentSession; wide: boolean }
 function Entries({ session, wide }: { session: AgentSession; wide: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [atEnd, setAtEnd] = useState(true);
+  const top = useRef(0);
   useLayoutEffect(() => {
-    if (atEnd && box.current) box.current.scrollTop = box.current.scrollHeight;
+    const element = box.current;
+    if (!atEnd || !element) return;
+    const toEnd = (): void => {
+      element.scrollTop = element.scrollHeight;
+    };
+    toEnd();
+    // A question or a longer message takes room from the box without a new entry.
+    const observer = new ResizeObserver(toEnd);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
   }, [atEnd, session.items, session.asks.length, wide]);
   return (
     <div className="relative min-h-20 flex-1">
@@ -60,7 +72,10 @@ function Entries({ session, wide }: { session: AgentSession; wide: boolean }) {
         tabIndex={0}
         onScroll={(e) => {
           const { scrollHeight, scrollTop, clientHeight } = e.currentTarget;
-          setAtEnd(scrollHeight - scrollTop - clientHeight < 24);
+          const up = scrollTop < top.current;
+          top.current = scrollTop;
+          // Only the person scrolls up. Otherwise the box or its text changed size.
+          setAtEnd((was) => scrollHeight - scrollTop - clientHeight < 24 || (was && !up));
         }}
         className="h-full overflow-y-auto px-4 py-3 outline-none"
       >
