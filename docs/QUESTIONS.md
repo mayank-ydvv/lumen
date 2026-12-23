@@ -190,3 +190,8 @@ In the order that makes sense:
 - **The budgets that are still missed** (startup 348 ms of 300, memory 135 MB of 80, keys at or a little over 10 ms) don't fail the
   build; "no worse than" limits do. I suggest changing the budgets to 450 ms and 250 MB, which a web view can keep.
 - **The code of conduct** sends reports through GitHub's private form. If you'd rather give an address, tell me which.
+
+## 23. A Claude Code tutor for complete beginners (asked for 2026-12-23, not planned yet)
+You want Lumen to teach Claude Code to people who know nothing about computers' insides or terminals. It gets a plan of its own
+once you have tried the new screen. To settle there: whether practice costs money (a real account) or uses a stand-in, and
+whether it is part of Lessons (my suggestion) or a place of its own.

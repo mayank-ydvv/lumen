@@ -11,12 +11,16 @@ On the first start a short tour asks four things: how much help you want, a look
 may be used (it is off unless you say so). Everything can be changed later in *Settings*, and the tour can be opened again
 from the command palette.
 
-Then type a command in the box at the bottom and press Enter:
+A new tab shows folders you worked in lately, a few commands to try, and your next lesson. A click on a folder goes there;
+a command to try is only put on the line. All of it goes away with your first command.
+
+Type a command on the framed line and press Enter:
 
 - **Suggestions** appear as you type, each with what it does. Tab takes one.
 - **Rest the pointer on a word** of a command to see what that part means.
-- **Each command and its output is one block.** Point at it to copy the command or the output, or to run it again.
-- **A command failed?** Lumen says why in plain words and offers a fix. A fix is put in the box; you press Enter.
+- **Commands are numbered,** green when they worked and red when they failed, with the time they took. Point at one to copy the command or the output, or to run it again.
+- **The margin** says what each command does, also the one you are typing.
+- **A command failed?** The margin says why in plain words and offers a fix. A fix is put on the line; you press Enter.
 - **Something risky?** Lumen explains what the command would do and asks first. You decide.
 
 ## Three things worth remembering
@@ -31,7 +35,10 @@ Open *Lessons* from the palette. Each lesson has its own practice folder, so not
 each step by looking at what your command did, not at what you typed, so any right answer counts.
 
 ## More help or less
-*Settings → Learn* has three levels. **Beginner** shows help everywhere, **Intermediate** when you point at something, and
-**Pro** keeps quiet.
+*Settings → Learn* has three levels. **Beginner** shows help everywhere, **Intermediate** when you point at something or a
+command fails, and **Pro** keeps quiet: no margin, the full width for your output.
+
+Prefer a plain terminal? *Settings → Appearance → Main screen → Classic*. In a narrow window or pane the margin makes room
+by itself, and help for a failed command moves below the line.
 
 Next: [everything Lumen can do](features.md).

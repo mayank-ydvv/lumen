@@ -3,7 +3,7 @@
 A terminal that explains itself. Easy on the first day, fast on the thousandth. Free and open source, for macOS, Windows
 and Linux.
 
-![Pointing at a part of a command explains it](docs/design/4-03-hover.jpg)
+![Numbered commands, with notes beside them that say what each one does and why one failed](docs/design/notebook/app-margin.jpg)
 
 - **Your real shell** in tabs and split panes, with everything back after a restart, and SSH hosts next to it.
 - **Help where you type:** suggestions, what each part of a command means, why something failed, and a warning before

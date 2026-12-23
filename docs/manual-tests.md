@@ -271,3 +271,23 @@ the real app on macOS 27 (2026-12-23). Use a throwaway project, and in Docker a 
 | 8 | Settings → About: licences, folder of error notes | A long text; Finder opens the folder | mock ✅, texts are in the release build ✅ | | |
 | 9 | A build with a test key and a local server (`docs/releasing.md`): look, install and restart | The new version runs, tabs are back; a changed, replayed or wrongly signed file is refused and the app stays as it is | app ✅ | | |
 | 10 | On Windows: an update while Claude Code runs in the panel | No process is left behind | | | |
+
+## Notebook: the main screen
+
+"App ✅" was looked at in the real app on macOS 27 (2026-12-23) with a throwaway home; "mock ✅" is `pnpm e2e`.
+
+| # | Step | Expected | macOS | Linux | Windows |
+|---|---|---|---|---|---|
+| 1 | A new tab with some history | Recent folders, three commands to try, the next lesson; a folder opens with a visible `cd` | app ✅ | | |
+| 2 | `git status`, `ls -la`, a typo such as `gti add .` at level Beginner | Numbers, times, notes beside each command; the typo in red with its fix, which only fills the line | app ✅ | | |
+| 3 | The same at Intermediate and Pro | A note only for the failure; no margin at all | mock ✅ | | |
+| 4 | `vim`, then `:q` | The whole pane while it runs; page and headings as before afterwards | app ✅ | | |
+| 5 | Ctrl+L, `clear`, a narrower and a wider window | No bare prompt shows, no heading is left behind | app ✅ (zsh, bash) | | |
+| 6 | Split a pane | No margin when there is no room; the other pane is dimmed, headings too | app ✅ | | |
+| 7 | Quit and start again | Numbers, headings and failures are back above "restored"; counting goes on | app ✅ | | |
+| 8 | ⌘F while commands are on the page | Headings step aside, so matches are visible | mock ✅ | | |
+| 9 | ⌃⌘E, then Tab at the shell's own prompt | The shell's prompt shows, and nothing covers its suggestions | mock ✅ (page steps aside) | | |
+| 10 | Settings → Appearance → Classic, and back | The plain terminal as it was; then the page again | mock ✅ | | |
+| 11 | Your own prompt (Starship, Powerlevel10k, two lines, right side) | Covered by the heading, or shown as it is; never half | app ✅ for two lines and right side; themes not tried | | |
+| 12 | fish and PowerShell | As in zsh | not installed here | | |
+| 13 | The drop-down window | The same page | | | |

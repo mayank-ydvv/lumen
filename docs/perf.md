@@ -240,3 +240,19 @@ Not measured: frames in WebKit (it draws none while the Mac's screen is locked) 
 | Idle memory with the web view, window never drawn | 135 MB | 80 MB ❌ |
 | App, compressed, without update support compiled in / with it | 13.5 MB after 5B → 14.3 / 14.5 MB | 20 MB ✅ |
 | App binary | 34.2 → 35.1 MB | |
+
+## 2026-12-23: Notebook, the new main screen (same Mac, screen on, release builds taking turns)
+
+| What | Before | Now | Budget |
+|---|---|---|---|
+| Launch → first prompt, 9 runs each, median (range) | 455 ms (426–552) | 467 ms (410–538): the same within the noise | 300 ms ❌ |
+| Key → screen, shell's prompt, 3 runs, Classic / Notebook (Chrome, mock core) | 10.5–14.0 ms | 11.6–14.3 ms | 10 ms ❌ |
+| Key → screen, input box, the same, level Pro | 15.1–17.1 ms | 14.8–17.0 ms | 10 ms ❌ |
+| The same at Beginner, with live notes | 14.6–16.2 ms (2 runs) | 14.6–17.5 ms | 10 ms ❌ |
+| Work per frame while scrolling through 100 MB, p95 | 8.1 ms | 8.0 ms, with notes 8.7 ms | 16 ms ✅ |
+| The same through 60 commands with headings, p95 | 10.3 ms | 8.9 ms, with notes 8.6 ms | 16 ms ✅ |
+| Idle memory, window drawn, both as an app, 6 runs each | 132–134 MB | 123–128 MB, twice 168–175 | 80 MB ❌ |
+| App, compressed | 14.3 MB | 14.3 MB | 20 MB ✅ |
+
+- **Memory:** a program started without its app bundle shows 160–220 MB, old and new alike. Compare bundles with bundles.
+- `LUMEN_PERF_SETTINGS='{"look":"classic"}' pnpm perf:ui` measures another look or level.

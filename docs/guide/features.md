@@ -19,6 +19,8 @@ also has the ones of VS Code and iTerm.
 
 ## Help while you work
 - **Command palette:** ⌘K / Ctrl+Shift+P. Every action by name.
+- **The page:** numbered commands with their time, notes in the margin, and a start page in each new tab. Commands keep their
+  numbers after a restart. SSH panes, `cmd` and shells without Lumen's hooks look like a plain terminal.
 - **Input box:** place the cursor with the mouse, write several lines, undo. The real shell runs underneath. To type
   straight into it, use *Edit in the shell* (⌃⌘E / Ctrl+Alt+E), or switch the box off.
 - **Suggestions** for about 700 programs, files, Git branches and project scripts.

@@ -164,6 +164,7 @@ function fill(el: Drawn, h: Heading, frame: HeadingFrame, isPrompt: boolean): vo
   });
   label.textContent = h.label;
   label.className = `absolute right-9 font-ui text-[12.5px] tabular-nums ${h.state === 'failed' ? 'font-semibold text-danger' : h.state === 'running' ? 'text-accent' : 'text-fg-muted'}`;
-  // A long command keeps the line to itself; the time then sits above it.
-  Object.assign(label.style, line, large ? {} : { top: px(box.top - frame.rowHeight) });
+  // A long first line keeps the row to itself; the time then sits above it.
+  const beside = fitsLarge(text.split('\n', 1)[0] ?? '', frame.width);
+  Object.assign(label.style, line, beside ? {} : { top: px(box.top - frame.rowHeight) });
 }
