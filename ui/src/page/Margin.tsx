@@ -45,7 +45,7 @@ export function Margin(props: { view: BlockView; pane: number; paneId: string })
     const boxes = notes.map((n) => ({
       anchor: Number(n.dataset.anchor),
       natural: n.firstElementChild?.scrollHeight ?? 0,
-      whole: n.dataset.note === 'whole',
+      least: Number(n.dataset.note) * LINE,
     }));
     placeNotes(boxes, el.clientHeight - 12).forEach(({ top, height }, i) => {
       const note = notes[i];
@@ -69,7 +69,7 @@ export function Margin(props: { view: BlockView; pane: number; paneId: string })
         const help = failures.get(m.id);
         if (help) {
           return (
-            <Note key={m.id} anchor={m.top} whole>
+            <Note key={m.id} anchor={m.top} least={Infinity}>
               <Failure
                 help={help}
                 view={view}
@@ -100,7 +100,13 @@ export function Margin(props: { view: BlockView; pane: number; paneId: string })
         );
       })}
       {beginner && prompt && (
-        <Note anchor={prompt.top + 10}>
+        <Note
+          anchor={prompt.top + 10}
+          least={5}
+          onMore={() => {
+            if (typing) useExplain.setState({ open: { pane, command: typing.command } });
+          }}
+        >
           {typing && typing.lines.length > 0 ? (
             <div data-testid="typing-note">
               <Lines lines={typing.lines} at={typing.at} />
@@ -114,10 +120,15 @@ export function Margin(props: { view: BlockView; pane: number; paneId: string })
   );
 }
 
-function Note(props: { anchor: number; whole?: true; onMore?: () => void; children: ReactNode }) {
+function Note(props: {
+  anchor: number;
+  /** Lines that are always shown. */ least?: number;
+  onMore?: () => void;
+  children: ReactNode;
+}) {
   return (
     <div
-      data-note={props.whole ? 'whole' : 'short'}
+      data-note={props.least ?? 2}
       data-anchor={Math.max(8, props.anchor)}
       className="group absolute inset-x-5 overflow-hidden"
       style={{ lineHeight: `${String(LINE)}px` }}

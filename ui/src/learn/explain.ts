@@ -88,11 +88,18 @@ export async function hoverPart(pane: number, text: string, at: number): Promise
   return { start: part.start, end: part.end, dom };
 }
 
+interface Typing {
+  command: string;
+  lines: NoteLine[];
+  /** The cursor. */
+  at: number;
+}
+
 /** What is being typed in each pane's input box: the part at the cursor, for the context bar,
  * and notes on all of it, for the margin (Beginner only). */
 export const useCursorPart = create<{
   parts: Record<string, ExplainedPart | null>;
-  lines: Record<string, { lines: NoteLine[]; at: number } | null>;
+  lines: Record<string, Typing | null>;
 }>()(() => ({ parts: {}, lines: {} }));
 
 const HINT_MS = 150;
@@ -101,7 +108,7 @@ const timers = new Map<string, ReturnType<typeof setTimeout>>();
 /** The cursor moved. Looks once typing pauses, so key presses never wait for it. */
 export function noteCursor(paneId: string, pane: number, text: string, at: number): void {
   clearTimeout(timers.get(paneId));
-  const set = (part: ExplainedPart | null, note: { lines: NoteLine[]; at: number } | null) => {
+  const set = (part: ExplainedPart | null, note: Typing | null) => {
     const { parts, lines } = useCursorPart.getState();
     if (part === null && note === null && !parts[paneId] && !lines[paneId]) return;
     useCursorPart.setState({
@@ -120,7 +127,7 @@ export function noteCursor(paneId: string, pane: number, text: string, at: numbe
       // The part before the cursor is the one being typed.
       set(
         found && (partAt(found.parts, at - 1) ?? partAt(found.parts, at)),
-        found && { lines: noteLines(found.parts), at },
+        found && { command: text, lines: noteLines(found.parts), at },
       );
     });
   }, HINT_MS);
