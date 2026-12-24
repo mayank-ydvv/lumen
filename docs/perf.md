@@ -291,9 +291,11 @@ Memory is higher than on earlier days in both builds, so compare only within thi
 - **Memory is 10 MB higher, and it is the look:** in the new build Notebook takes 128 MB, Classic 137, Minimal 136–139. The line at the bottom adds nothing that can be measured (139 MB without it).
 - `sysinfo` and the rest of this build add about 0.1 MB.
 
-Typing and scrolling in the new build only (Chrome, mock core), on a battery at 6 %, so not to be compared with other days:
+Typing and scrolling (Chrome, mock core), on a battery at 6 %, so not to be compared with other days:
 
 | What | Notebook, Pro | Minimal, Pro | Minimal, Beginner | Budget |
 |---|---|---|---|---|
 | Key → screen, shell's prompt / input box | 20.2 / 22.5 ms | 19.2 / 20.7 ms | 19.4 / 21.5 ms | 10 ms ❌ |
 | Work per frame while scrolling, 100 MB / 60 commands, p95 | 8.7 / 10.6 ms | 7.9 / 10.1 ms | 7.8 / 8.8 ms | 16 ms ✅ |
+
+- **Typing is slower than on other days, but not because of this build.** Taking turns with the commit before it, 3 runs each, Notebook look: 20.0–22.7 / 22.9–24.4 ms before, 20.2–22.4 / 22.3–23.7 ms now. The gate of 20 ms fails on such a battery; measure with the charger connected.
