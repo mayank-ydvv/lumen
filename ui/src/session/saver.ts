@@ -19,6 +19,7 @@ import { flushSettings, useSettings } from '../store/settings';
 import { useTabs, type TabsState } from '../store/tabs';
 import { openSessions, pendingRestores } from '../terminal/registry';
 import { restoreLayout, savedBlocks, snapshotLayout } from './layout';
+import { nextSize } from './launchSize';
 import { parseBlocks, type SavedBlock } from './marks';
 import { sshHostId } from '../ssh/hosts';
 
@@ -64,7 +65,7 @@ function nextLaunch({ tabs, activeId, panes }: TabsState): NextLaunch {
   const tab = tabs.find((t) => t.id === activeId) ?? tabs[0];
   const paneId = tab?.focusedPaneId ?? '';
   // Unknown size (never opened): the core then doesn't start early.
-  const { cols, rows } = openSessions.get(paneId)?.size ?? { cols: 0, rows: 0 };
+  const { cols, rows } = nextSize(openSessions.get(paneId)?.size ?? { cols: 0, rows: 0 });
   return { paneId, profile: panes[paneId]?.profile ?? null, cols, rows };
 }
 

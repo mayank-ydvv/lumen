@@ -23,6 +23,7 @@ import {
 } from '../ipc/pty';
 import type { Theme } from '../themes/types';
 import { LinkProvider, type TermLink } from './linkProvider';
+import { shellStarts } from '../session/launchSize';
 import { sshHostId } from '../ssh/hosts';
 import { createImageAddon, whenIdle } from './images';
 import { findDecorations, type FindOptions, type FindResults } from './find';
@@ -816,6 +817,7 @@ export class TerminalSession {
       this.outputVersion++;
       this.scheduler.push(data, events, consumed);
     };
+    shellStarts(term.cols, term.rows);
     try {
       return await spawnPane(term.cols, term.rows, onOutput, this.launch);
     } catch (err) {

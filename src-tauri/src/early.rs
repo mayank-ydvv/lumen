@@ -147,7 +147,9 @@ impl EarlyShell {
         None
     }
 
-    /// Gives the early shell to a pane that wants the same profile and folder.
+    /// Gives the early shell to a pane that wants the same profile and folder. In a narrower pane
+    /// than the shell was told, what it has printed would wrap (zsh and fish start with a mark
+    /// as wide as the line, which then stays behind): it is ended, and the pane gets a new one.
     pub fn claim(
         &self,
         manager: &PtyManager,
@@ -156,6 +158,10 @@ impl EarlyShell {
     ) -> Option<SpawnedPane> {
         let ready = self.take(|f| f.profile == wanted.profile && f.cwd == wanted.cwd)?;
         let pane = ready.launched.pane;
+        if ready.first.cols > wanted.cols {
+            let _ = manager.kill(pane);
+            return None;
+        }
         // Before its output is drawn, so that the shell redraws for the right width.
         if (ready.first.cols, ready.first.rows) != (wanted.cols, wanted.rows) {
             let _ = manager.resize(pane, wanted.cols, wanted.rows);
@@ -272,6 +278,22 @@ mod tests {
             *seen.0.lock().unwrap(),
             ["one", "two", "three", "exit Some(0)"]
         );
+    }
+
+    #[test]
+    fn a_shell_started_too_wide_is_not_handed_out() {
+        let sink = Arc::new(EarlySink::new());
+        let shell = early(None, &sink);
+        sink.on_output(Output::raw(b"%".to_vec()));
+        let narrow = FirstPane {
+            cols: 79,
+            ..wanted(None)
+        };
+        let to = |_| Arc::new(Seen::default()) as Arc<dyn OutputSink>;
+        let manager = PtyManager::new();
+        assert!(shell.claim(&manager, &narrow, to).is_none());
+        // Nor to the next pane: it is gone.
+        assert!(shell.claim(&manager, &wanted(None), to).is_none());
     }
 
     #[test]
