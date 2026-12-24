@@ -51,9 +51,9 @@ export function AgentPanel() {
       data-region="panel"
       aria-label="Agent panel"
       className={`flex flex-col overflow-hidden rounded-panel border border-line bg-canvas text-ui text-fg animate-[fade-in_140ms_ease-out] ${
-        // Over the terminals, not instead of them: they keep their size.
+        // Over the terminals and all that lies on them, not instead: they keep their size.
         wide
-          ? 'absolute inset-0 z-10'
+          ? 'absolute inset-0 z-20'
           : `${lesson === null ? 'w-[min(420px,50vw)]' : 'w-[min(520px,50vw)]'} shrink-0`
       }`}
     >

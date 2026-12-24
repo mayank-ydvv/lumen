@@ -31,7 +31,7 @@ export function ToolsPanel() {
       aria-label="Project panel"
       className={`flex flex-col overflow-hidden rounded-panel border border-line bg-canvas text-ui text-fg animate-[fade-in_140ms_ease-out] ${
         // Over the terminals, not instead of them: they keep their size.
-        wide ? 'absolute inset-0 z-10' : 'w-[min(420px,50vw)] shrink-0'
+        wide ? 'absolute inset-0 z-20' : 'w-[min(420px,50vw)] shrink-0'
       }`}
     >
       <Tabs.Root

@@ -204,3 +204,21 @@ for (const theme of ['minimal', 'minimal-light', 'sun', 'eclipse', 'midnight']) 
     });
   });
 }
+
+for (const [open, name] of [
+  ['Git panel', 'Project panel'],
+  ['Agent panel (runs Claude Code)', 'Agent panel'],
+] as const) {
+  test(`the wide ${name} covers the input line`, async ({ page }) => {
+    await start(page);
+    await palette(page, open, open);
+    const panel = page.getByRole('complementary', { name });
+    await panel.getByRole('button', { name: 'Make the panel wide' }).click();
+    const covered = () =>
+      panel.evaluate((e) => {
+        const { left, width, bottom } = e.getBoundingClientRect();
+        return e.contains(document.elementFromPoint(left + width / 2, bottom - 20));
+      });
+    await expect.poll(covered).toBe(true);
+  });
+}
