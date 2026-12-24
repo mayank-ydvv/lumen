@@ -19,7 +19,9 @@ export async function check(page: Page, screen: string, aaa = false): Promise<vo
     // Drawn by xterm.js: a program's own colours, and its screen-reader copy of the text.
     .exclude('.xterm')
     // The logo, a picture made of letters.
-    .exclude('.lumen-letters');
+    .exclude('.lumen-letters')
+    // Small pictures of other themes.
+    .exclude('.lumen-preview');
   const { violations } = await builder.analyze();
   expect
     .soft(

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, type Profile } from '../ipc';
-import { DEFAULT_THEME } from '../themes';
+import { MINIMAL } from '../themes/bundled';
 import { envToText, newProfileId, paneLook, parseEnv } from './profiles';
 
-const base = { theme: DEFAULT_THEME, settings: DEFAULT_SETTINGS };
+const base = { theme: MINIMAL, settings: DEFAULT_SETTINGS };
 const profile = (over: Partial<Profile>): Profile => ({
   id: 'work',
   name: 'Work',
@@ -19,18 +19,18 @@ const profile = (over: Partial<Profile>): Profile => ({
 
 describe('profiles', () => {
   it('applies a profile theme and font size over the app settings', () => {
-    const look = paneLook('work', base, [profile({ theme: 'nord', fontSize: 16 })]);
-    expect(look.theme.id).toBe('nord');
+    const look = paneLook('work', base, [profile({ theme: 'sun', fontSize: 16 })]);
+    expect(look.theme.id).toBe('sun');
     expect(look.settings.fontSize).toBe(16);
     expect(look.settings.cursorStyle).toBe(DEFAULT_SETTINGS.cursorStyle);
   });
 
   it('uses the default profile when the pane names none, else the app look', () => {
     const withDefault = { ...base, settings: { ...DEFAULT_SETTINGS, defaultProfile: 'work' } };
-    expect(paneLook(undefined, withDefault, [profile({ theme: 'dracula' })]).theme.id).toBe(
-      'dracula',
+    expect(paneLook(undefined, withDefault, [profile({ theme: 'eclipse' })]).theme.id).toBe(
+      'eclipse',
     );
-    expect(paneLook(undefined, base, [profile({ theme: 'dracula' })])).toBe(base);
+    expect(paneLook(undefined, base, [profile({ theme: 'eclipse' })])).toBe(base);
     expect(paneLook('zsh', base, [])).toBe(base); // a shell id, not a profile
   });
 

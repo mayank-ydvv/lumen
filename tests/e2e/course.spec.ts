@@ -132,7 +132,7 @@ test('the course on the computer is folded, and leads from lesson to lesson', as
   await expect(drawer(page).getByRole('region', { name: 'Step 1' })).toContainText('Empty memory');
 });
 
-for (const theme of ['notebook', 'notebook-night']) {
+for (const theme of ['minimal-light', 'midnight']) {
   test.describe(theme, () => {
     test.use({ storageState: look('minimal', theme, { skill: 'beginner', reduceMotion: true }) });
     test('can be read by everyone', async ({ page }) => {

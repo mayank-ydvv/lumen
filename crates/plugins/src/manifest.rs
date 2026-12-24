@@ -140,8 +140,15 @@ pub(crate) fn shows_all(text: &str) -> bool {
     matches!(lumen_diff::hidden::visible(text), Cow::Borrowed(_))
 }
 
+/// `#rrggbb`.
+#[must_use]
+pub fn is_color(text: &str) -> bool {
+    text.len() == 7 && text.starts_with('#') && text[1..].bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 /// Text for people: one line, not empty, not endless, and nothing that hides or turns it.
-fn is_label(text: &str, most: usize) -> bool {
+#[must_use]
+pub fn is_label(text: &str, most: usize) -> bool {
     let odd = |c: char| matches!(c, '\n' | '\r' | '\t');
     !text.trim().is_empty()
         && text.chars().count() <= most
@@ -287,9 +294,6 @@ impl Theme {
                     .into(),
             ));
         }
-        let color = |c: &str| {
-            c.len() == 7 && c.starts_with('#') && c[1..].bytes().all(|b| b.is_ascii_hexdigit())
-        };
         if let Some(name) = theme
             .terminal
             .keys()
@@ -300,7 +304,7 @@ impl Theme {
         if let Some(name) = REQUIRED.iter().find(|k| !theme.terminal.contains_key(**k)) {
             return Err(bad(format!("`{name}` is missing.")));
         }
-        if !color(&theme.accent) || !theme.terminal.values().all(|c| color(c)) {
+        if !is_color(&theme.accent) || !theme.terminal.values().all(|c| is_color(c)) {
             return Err(bad("Colours must look like #1a2b3c.".into()));
         }
         Ok(theme)

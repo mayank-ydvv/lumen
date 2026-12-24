@@ -16,7 +16,7 @@ export function ThemeCard({ theme, selected }: { theme: Theme; selected: boolean
       }`}
     >
       <div
-        className="px-2.5 py-2 font-mono text-[10.5px] leading-[1.45]"
+        className="lumen-preview px-2.5 py-2 font-mono text-[10.5px] leading-[1.45]"
         style={{ background: t.background, color: t.foreground }}
         aria-hidden
       >

@@ -22,7 +22,7 @@ test('the first launch asks four things, applies them at once, and keeps the ter
   await expect(box(page)).toBeFocused();
   await tour(page).getByRole('button', { name: 'Next' }).click();
 
-  await tour(page).getByRole('radio', { name: 'Lumen Light' }).click();
+  await tour(page).getByRole('radio', { name: 'Minimal Light' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme-kind', 'light');
   await page.screenshot({ path: 'results/tour-2.png', animations: 'disabled' });
   await tour(page).getByRole('button', { name: 'Next' }).click();
@@ -44,7 +44,7 @@ test('the first launch asks four things, applies them at once, and keeps the ter
   await expect(box(page)).toBeFocused();
   await expect
     .poll(() => saved(page))
-    .toMatchObject({ skill: 'intermediate', theme: 'lumen-light', ai: false });
+    .toMatchObject({ skill: 'intermediate', theme: 'minimal-light', ai: false });
   expect((await saved(page)).defaultProfile).not.toBeNull();
 
   await page.reload();

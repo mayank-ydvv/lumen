@@ -31,7 +31,7 @@ export default defineConfig({
     baseURL: `http://localhost:${String(PORT)}`,
     actionTimeout: 5000,
     // These tests look at the plain terminal; the notebook page has its own (notebook.spec.ts).
-    storageState: look('classic', 'lumen-dark'),
+    storageState: look('classic', 'minimal'),
     viewport: { width: 1200, height: 800 },
     // CI downloads Chromium; elsewhere the installed Chrome is used.
     ...(ci ? {} : { channel: 'chrome' }),

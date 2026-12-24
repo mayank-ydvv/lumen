@@ -6,7 +6,7 @@ import type { Skill } from '../ipc/learn';
 import { formatChord, type ActionId } from '../keys/keymap';
 import { OS } from '../platform';
 import { useProfiles } from '../store/profiles';
-import { flushSettings, switchLook, useLook, useSettings } from '../store/settings';
+import { flushSettings, useLook, useSettings } from '../store/settings';
 import { useUi } from '../store/ui';
 import { focusedSession } from '../terminal/focused';
 import { allThemes } from '../themes';
@@ -180,6 +180,7 @@ const NEXT_LOOK = {
 function ThemeStep() {
   const look = useLook();
   const theme = useSettings((s) => s.theme);
+  const own = useSettings((s) => s.settings.ownThemes);
   const update = useSettings((s) => s.update);
   return (
     <>
@@ -191,7 +192,7 @@ function ThemeStep() {
         }}
         className="grid grid-cols-5 gap-2"
       >
-        {allThemes().map((t) => (
+        {allThemes(own).map((t) => (
           <RadioGroup.Item
             key={t.id}
             value={t.id}
@@ -217,7 +218,7 @@ function ThemeStep() {
         }
         <Button
           onClick={() => {
-            update(switchLook(theme.id, NEXT_LOOK[look].look));
+            update({ look: NEXT_LOOK[look].look });
           }}
         >
           {NEXT_LOOK[look].label}

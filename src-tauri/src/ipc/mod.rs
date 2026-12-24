@@ -37,6 +37,7 @@ pub mod search;
 pub mod settings;
 pub mod shells;
 pub mod ssh;
+pub mod themes;
 pub mod update;
 pub mod workflows;
 
@@ -45,7 +46,7 @@ use specta::Type;
 use tauri_specta::{Builder, collect_commands, collect_events};
 
 /// Version of the IPC contract. The UI refuses to run against a different version.
-pub const IPC_SCHEMA: u32 = 12;
+pub const IPC_SCHEMA: u32 = 13;
 
 /// Path of the generated TypeScript bindings, relative to `src-tauri/`.
 pub const BINDINGS_PATH: &str = "../ui/src/ipc/bindings.ts";

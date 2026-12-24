@@ -77,7 +77,7 @@ export function paneLook(
   const profile = profiles.find((p) => p.id === id);
   if (!profile) return base;
   return {
-    theme: profile.theme ? themeById(profile.theme) : base.theme,
+    theme: profile.theme ? themeById(profile.theme, base.settings) : base.theme,
     settings:
       profile.fontSize == null ? base.settings : { ...base.settings, fontSize: profile.fontSize },
   };

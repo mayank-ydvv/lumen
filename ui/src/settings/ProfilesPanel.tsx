@@ -119,7 +119,7 @@ function ProfileEditor({
             value={profile.theme ?? DEFAULT}
             options={[
               { value: DEFAULT, label: 'Same as app' },
-              ...allThemes().map((t) => ({ value: t.id, label: t.name })),
+              ...allThemes(settings.ownThemes).map((t) => ({ value: t.id, label: t.name })),
             ]}
             onChange={(v) => {
               onChange({ ...profile, theme: v === DEFAULT ? null : v });

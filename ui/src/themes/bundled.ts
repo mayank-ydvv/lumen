@@ -1,4 +1,4 @@
-/** Themes with a mood of their own: the standard one, quiet, and those that are for fun. */
+/** The bundled themes: the quiet standard one, dark and light, and three with a mood of their own. */
 import type { Theme } from './types';
 
 /** One background, greys, one yellow. What programs print is toned down to match. */
@@ -141,74 +141,6 @@ export const ECLIPSE: Theme = {
   },
 };
 
-/** An old screen that knows one colour. */
-export const AMBER: Theme = {
-  id: 'amber',
-  name: 'Amber Screen',
-  kind: 'dark',
-  accent: '#ffb000',
-  bright: '#ffd27a',
-  chrome: '#120c03',
-  programContrast: 4.5,
-  terminal: {
-    background: '#120c03',
-    foreground: '#e69f1a',
-    cursor: '#ffb000',
-    cursorAccent: '#120c03',
-    selectionBackground: '#5a3d08',
-    black: '#2a1c06',
-    red: '#ff7a3c',
-    green: '#d9a83a',
-    yellow: '#ffc445',
-    blue: '#e8b45c',
-    magenta: '#e08f4a',
-    cyan: '#d8bd7c',
-    white: '#e6b04c',
-    brightBlack: '#a87a26',
-    brightRed: '#ff9a68',
-    brightGreen: '#e8bd5c',
-    brightYellow: '#ffd77c',
-    brightBlue: '#f2c97f',
-    brightMagenta: '#efaa70',
-    brightCyan: '#e8d29d',
-    brightWhite: '#ffe2ab',
-  },
-};
-
-/** The other old screen. */
-export const PHOSPHOR: Theme = {
-  id: 'phosphor',
-  name: 'Green Screen',
-  kind: 'dark',
-  accent: '#4dff88',
-  bright: '#b4ffcb',
-  chrome: '#050d08',
-  programContrast: 4.5,
-  terminal: {
-    background: '#050d08',
-    foreground: '#43c96f',
-    cursor: '#4dff88',
-    cursorAccent: '#050d08',
-    selectionBackground: '#12502a',
-    black: '#0d2415',
-    red: '#e8c14d',
-    green: '#4dff88',
-    yellow: '#b6e35c',
-    blue: '#5fd8a4',
-    magenta: '#8fcf9d',
-    cyan: '#6fe3c1',
-    white: '#7fdc9c',
-    brightBlack: '#36904f',
-    brightRed: '#f5d673',
-    brightGreen: '#8affb1',
-    brightYellow: '#cff283',
-    brightBlue: '#8ae8c1',
-    brightMagenta: '#b0e2ba',
-    brightCyan: '#9aefd6',
-    brightWhite: '#d8ffe4',
-  },
-};
-
 /** Deep blue, for late hours. */
 export const MIDNIGHT: Theme = {
   id: 'midnight',
@@ -240,39 +172,5 @@ export const MIDNIGHT: Theme = {
     brightMagenta: '#cbc2f6',
     brightCyan: '#a8e5ec',
     brightWhite: '#eef5ff',
-  },
-};
-
-/** Moss, bark and lichen. */
-export const FOREST: Theme = {
-  id: 'forest',
-  name: 'Forest',
-  kind: 'dark',
-  accent: '#a8c97f',
-  bright: '#f3f1e4',
-  chrome: '#10150f',
-  programContrast: 4.5,
-  terminal: {
-    background: '#10150f',
-    foreground: '#cbcdba',
-    cursor: '#a8c97f',
-    cursorAccent: '#10150f',
-    selectionBackground: '#34452b',
-    black: '#20291d',
-    red: '#dd8b72',
-    green: '#a8c97f',
-    yellow: '#d9bd77',
-    blue: '#93b5b0',
-    magenta: '#c4a3a8',
-    cyan: '#9cc4a6',
-    white: '#cbcdba',
-    brightBlack: '#82897a',
-    brightRed: '#e9a690',
-    brightGreen: '#c0da9e',
-    brightYellow: '#e7d19a',
-    brightBlue: '#b0cbc7',
-    brightMagenta: '#d6bdc1',
-    brightCyan: '#b7d6be',
-    brightWhite: '#f3f1e4',
   },
 };

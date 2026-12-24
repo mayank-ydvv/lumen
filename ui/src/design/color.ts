@@ -63,8 +63,9 @@ export function contrast(a: string, b: string): number {
 /** `color`, moved towards white or black only as far as it takes to reach the contrast `min`
  * on every surface. At most 25 steps. */
 export function legible(color: string, surfaces: readonly string[], min: number): string {
-  const darkest = Math.min(...surfaces.map((s) => contrast(s, '#ffffff')));
-  const end = darkest >= min ? '#ffffff' : '#000000';
+  const least = (end: string) => Math.min(...surfaces.map((s) => contrast(s, end)));
+  const white = least('#ffffff');
+  const end = white >= min || white >= least('#000000') ? '#ffffff' : '#000000';
   for (let step = 0; step < 25; step++) {
     const tried = mix(color, end, step / 25);
     if (surfaces.every((s) => contrast(tried, s) >= min)) return tried;

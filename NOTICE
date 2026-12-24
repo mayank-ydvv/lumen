@@ -1,12 +1,5 @@
 Lumen bundles the following third-party works.
 
-Colour schemes (ui/src/themes/community.ts), adapted to Lumen's theme format:
-- Solarized, by Ethan Schoonover. MIT License. https://ethanschoonover.com/solarized/
-- Dracula, by Zeno Rocha and contributors. MIT License. https://draculatheme.com
-- Nord, by Arctic Ice Studio and Sven Greb. MIT License. https://www.nordtheme.com
-- Gruvbox, by Pavel Pertsev (morhetz). MIT License. https://github.com/morhetz/gruvbox
-- Catppuccin (Mocha), by the Catppuccin organisation. MIT License. https://catppuccin.com
-
 Fonts:
 - JetBrains Mono, by JetBrains. SIL Open Font License 1.1. https://www.jetbrains.com/lp/mono/
 

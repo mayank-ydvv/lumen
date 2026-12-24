@@ -239,6 +239,13 @@ fn go_through_all(lesson: &Lesson) -> bool {
 /// once: it would find its own programs of the other run.
 #[test]
 fn the_solutions_solve_every_lesson() {
+    // A test started with `&` by a script ignores Ctrl+C, and so does all it starts: the lessons that
+    // teach the key would wait for ever.
+    let ignored = Command::new("sh").args(["-c", "kill -INT $$"]).status();
+    assert!(
+        !ignored.unwrap().success(),
+        "Ctrl+C is ignored here. Start the tests in the foreground, or after `set -m`."
+    );
     let example = example();
     let waiting = Mutex::new(lessons().iter().chain([&example]));
     let work = || {

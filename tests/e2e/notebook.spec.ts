@@ -3,7 +3,7 @@ import { check } from './axe.js';
 import { box, palette, ran } from './helpers.js';
 import { look } from './playwright.config.js';
 
-test.use({ storageState: look('notebook', 'notebook') });
+test.use({ storageState: look('notebook', 'minimal-light') });
 
 const heading = (page: Page, text: string) =>
   page.getByTestId('heading').filter({ visible: true, hasText: text });
@@ -104,7 +104,7 @@ test('Classic is one setting away, and back', async ({ page }) => {
   await expect(heading(page, 'ls')).toBeVisible();
 });
 
-for (const theme of ['notebook', 'notebook-night', 'lumen-dark', 'solarized-light']) {
+for (const theme of ['minimal-light', 'minimal', 'eclipse', 'midnight']) {
   test.describe(theme, () => {
     // A blinking cursor never settles, and the check waits for that.
     test.use({ storageState: look('notebook', theme, { reduceMotion: true, skill: 'beginner' }) });
@@ -122,7 +122,7 @@ const margin = (page: Page) => page.getByTestId('margin');
 
 test.describe('beginner', () => {
   test.use({
-    storageState: look('notebook', 'notebook', { skill: 'beginner', reduceMotion: true }),
+    storageState: look('notebook', 'minimal-light', { skill: 'beginner', reduceMotion: true }),
   });
 
   test('the margin says what each command does, also the one being typed', async ({ page }) => {
@@ -171,7 +171,7 @@ test('Intermediate gets a note only on a failure, and its fix only fills in the 
 });
 
 test.describe('pro', () => {
-  test.use({ storageState: look('notebook', 'notebook', { skill: 'pro' }) });
+  test.use({ storageState: look('notebook', 'minimal-light', { skill: 'pro' }) });
   test('has no margin', async ({ page }) => {
     await start(page);
     await run(page, 'ls');
@@ -238,7 +238,7 @@ test.describe('the start page', () => {
     await expect(startPage(page).filter({ visible: true })).toHaveCount(0);
   });
 
-  for (const theme of ['notebook', 'notebook-night']) {
+  for (const theme of ['minimal-light', 'midnight']) {
     test.describe(theme, () => {
       test.use({ storageState: look('notebook', theme, { reduceMotion: true }) });
       test('is readable', async ({ page }) => {
@@ -319,7 +319,7 @@ test('the row below the input line never overlaps in narrow panes', async ({ pag
 });
 
 test.describe('the first launch', () => {
-  test.use({ storageState: look('notebook', 'notebook', { skill: null }) });
+  test.use({ storageState: look('notebook', 'minimal-light', { skill: null }) });
   test('the tour offers the other looks too', async ({ page }) => {
     await page.goto('/');
     const tour = page.getByRole('region', { name: 'Welcome to Lumen' });

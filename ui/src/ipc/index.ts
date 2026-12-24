@@ -11,11 +11,12 @@ import {
   type Look,
   type Profile_Serialize,
   type Settings_Serialize,
+  type OwnTheme,
   type ShellInfo,
 } from './bindings';
 
 /** IPC contract version this UI was built against; must match the core's `IPC_SCHEMA`. */
-export const IPC_SCHEMA = 12;
+export const IPC_SCHEMA = 13;
 
 export type { AppVersion };
 /** Floats are typed `number | null` by specta (NaN serializes as null); the core clamps
@@ -24,13 +25,15 @@ type Floats<T> = { [K in keyof T]: number extends T[K] ? number : T[K] };
 export type Settings = Floats<Settings_Serialize>;
 export type KeyBinding = KeyBinding_Serialize;
 export type Profile = Profile_Serialize;
-export type { EnvVar, Look, ShellInfo };
+export type { EnvVar, Look, OwnTheme, ShellInfo };
 
 /** Mirrors the core's `Settings::default()`; used until the saved settings arrive. */
 export const DEFAULT_SETTINGS: Settings = {
   look: 'minimal',
   computerLine: true,
   theme: 'minimal',
+  ownThemes: [],
+  highContrast: false,
   fontFamily: '',
   fontSize: 13.5,
   lineHeight: 1.2,

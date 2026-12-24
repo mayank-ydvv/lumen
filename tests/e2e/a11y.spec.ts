@@ -2,7 +2,21 @@ import { expect, test, type Page } from '@playwright/test';
 import { check } from './axe.js';
 import { box, palette } from './helpers.js';
 
-const THEMES = ['lumen-dark', 'lumen-light', 'solarized-light', 'high-contrast-dark'] as const;
+/** Of one's own: a light background that isn't white, and text that is only just dark enough. */
+const own = {
+  id: 'own-1',
+  name: 'Paper',
+  background: '#e9dcc0',
+  text: '#5f5340',
+  accent: '#a04000',
+  base: 'minimal',
+};
+const THEMES = {
+  minimal: { theme: 'minimal' },
+  'minimal-light': { theme: 'minimal-light' },
+  'one’s own': { theme: 'own-1', ownThemes: [own] },
+  'high contrast': { theme: 'minimal', highContrast: true },
+};
 
 /** Starts with a saved theme and skill level, as after a first launch. */
 async function start(page: Page, settings: Record<string, unknown>): Promise<void> {
@@ -16,16 +30,18 @@ async function start(page: Page, settings: Record<string, unknown>): Promise<voi
   await expect(box(page)).toBeFocused();
 }
 
-for (const theme of THEMES) {
-  const aaa = theme.startsWith('high-contrast');
+for (const [theme, chosen] of Object.entries(THEMES)) {
+  const aaa = theme === 'high contrast';
 
   test(`${theme}: terminal, settings and dialogs`, async ({ page }) => {
-    await start(page, { theme, skill: 'intermediate', reduceMotion: true });
+    await start(page, { ...chosen, skill: 'intermediate', reduceMotion: true });
     await page.keyboard.type('ls\r');
     await check(page, 'terminal', aaa);
-    await page.screenshot({ path: `results/theme-${theme}.png` });
+    await page.screenshot({ path: `results/theme-${chosen.theme}.png` });
     await page.getByRole('button', { name: 'Settings' }).click();
-    for (const tab of await page.getByRole('dialog').getByRole('tab').all()) {
+    const tabs = page.getByRole('dialog').getByRole('tab');
+    await expect(tabs).toHaveCount(9); // `all` doesn't wait
+    for (const tab of await tabs.all()) {
       await tab.click();
       await check(page, `settings: ${await tab.innerText()}`, aaa);
     }
@@ -39,7 +55,7 @@ for (const theme of THEMES) {
   });
 
   test(`${theme}: palette, history, lessons and panels`, async ({ page }) => {
-    await start(page, { theme, skill: 'beginner', reduceMotion: true, ai: true });
+    await start(page, { ...chosen, skill: 'beginner', reduceMotion: true, ai: true });
     await page.getByRole('button', { name: 'Command palette' }).click();
     await expect(page.getByRole('option').first()).toBeVisible();
     await check(page, 'palette', aaa);

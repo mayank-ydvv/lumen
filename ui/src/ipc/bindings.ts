@@ -3077,6 +3077,22 @@ export type Outcome =
 /**  Something went wrong. */
 "failed";
 
+/**  A theme made in the settings: three colours, from which the UI works out all others. */
+export type OwnTheme = {
+	/**  `own-` and a number. */
+	id: string,
+	/**  Name in the gallery. */
+	name: string,
+	/**  `#rrggbb`, behind everything. */
+	background: string,
+	/**  `#rrggbb`, what commands print. */
+	text: string,
+	/**  `#rrggbb`, the prompt, the cursor and what can be clicked. */
+	accent: string,
+	/**  The bundled theme it began with, which gives the other program colours and the logo. */
+	base: string,
+};
+
 /**  A name with its value. */
 export type Pair = {
 	/**  The name. */
@@ -3626,8 +3642,12 @@ export type Settings_Deserialize = {
 	 *  settings saved before there was that look.
 	 */
 	computerLine?: boolean | null,
-	/**  Theme id, e.g. `lumen-dark`. */
+	/**  Theme id, e.g. `minimal`, or that of a plugin's theme or one's own. */
 	theme?: string,
+	/**  Themes the person made. */
+	ownThemes?: OwnTheme[],
+	/**  Raise every theme's contrast to at least 7:1. */
+	highContrast?: boolean,
 	/**  Terminal font family name; empty = the bundled font (`JetBrains Mono`). */
 	fontFamily?: string,
 	/**  Terminal font size in CSS pixels. */
@@ -3706,8 +3726,12 @@ export type Settings_Serialize = {
 	 *  settings saved before there was that look.
 	 */
 	computerLine: boolean | null,
-	/**  Theme id, e.g. `lumen-dark`. */
+	/**  Theme id, e.g. `minimal`, or that of a plugin's theme or one's own. */
 	theme: string,
+	/**  Themes the person made. */
+	ownThemes: OwnTheme[],
+	/**  Raise every theme's contrast to at least 7:1. */
+	highContrast: boolean,
 	/**  Terminal font family name; empty = the bundled font (`JetBrains Mono`). */
 	fontFamily: string,
 	/**  Terminal font size in CSS pixels. */

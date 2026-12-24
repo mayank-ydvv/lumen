@@ -5,6 +5,7 @@
 #![allow(clippy::needless_pass_by_value)] // Tauri commands take their arguments by value
 
 use super::IpcError;
+use super::themes::{self, OwnTheme};
 use crate::early::FirstPane;
 use lumen_blocks::HistoryWriter;
 use lumen_storage::{SessionPane, StorageError, Store};
@@ -68,8 +69,12 @@ pub struct Settings {
     /// settings saved before there was that look.
     #[serde(default)]
     pub computer_line: Option<bool>,
-    /// Theme id, e.g. `lumen-dark`.
+    /// Theme id, e.g. `minimal`, or that of a plugin's theme or one's own.
     pub theme: String,
+    /// Themes the person made.
+    pub own_themes: Vec<OwnTheme>,
+    /// Raise every theme's contrast to at least 7:1.
+    pub high_contrast: bool,
     /// Terminal font family name; empty = the bundled font (`JetBrains Mono`).
     pub font_family: String,
     /// Terminal font size in CSS pixels.
@@ -219,6 +224,8 @@ impl Default for Settings {
             look: Some(Look::Minimal),
             computer_line: Some(true),
             theme: MINIMAL.to_owned(),
+            own_themes: Vec::new(),
+            high_contrast: false,
             font_family: String::new(),
             font_size: 13.5,
             line_height: 1.2,
@@ -365,6 +372,11 @@ impl Settings {
             }
         }
         self.look = self.look.or(d.look);
+        if let Some(next) = themes::successor(&self.theme) {
+            self.high_contrast |= themes::had_high_contrast(&self.theme);
+            next.clone_into(&mut self.theme);
+        }
+        themes::keep_usable(&mut self.own_themes);
         let fit = |v: f32, lo: f32, hi: f32, fallback: f32| {
             if v.is_nan() {
                 fallback
@@ -451,7 +463,13 @@ pub async fn settings_set(
 /// Fails if the database cannot be read.
 #[tauri::command]
 pub async fn profiles_get(store: State<'_, Arc<Store>>) -> Result<Vec<Profile>, IpcError> {
-    blocking(&store, Store::profiles::<Profile>).await
+    let mut profiles = blocking(&store, Store::profiles::<Profile>).await?;
+    for theme in profiles.iter_mut().filter_map(|p| p.theme.as_mut()) {
+        if let Some(next) = themes::successor(theme) {
+            next.clone_into(theme);
+        }
+    }
+    Ok(profiles)
 }
 
 /// Replaces all profiles.
@@ -569,16 +587,29 @@ mod tests {
         let minimal = is(Look::Minimal, "minimal");
         assert_eq!(read(r#"{"theme":"lumen-dark"}"#), minimal);
         assert_eq!(read(r#"{"look":"notebook","theme":"notebook"}"#), minimal);
-        assert_eq!(read(r#"{"theme":"nord"}"#), is(Look::Minimal, "nord"));
+        assert_eq!(read(r#"{"theme":"nord"}"#), is(Look::Minimal, "midnight"));
         assert_eq!(
             read(r#"{"look":"classic","theme":"lumen-dark"}"#),
-            is(Look::Classic, "lumen-dark")
+            is(Look::Classic, "minimal")
         );
         // Chosen since then.
         assert_eq!(
             read(r#"{"look":"notebook","computerLine":true,"theme":"notebook"}"#),
-            is(Look::Notebook, "notebook")
+            is(Look::Notebook, "minimal-light")
         );
+        assert_eq!(read(r#"{"theme":"sun"}"#), is(Look::Minimal, "sun"));
+    }
+
+    #[test]
+    fn the_high_contrast_themes_become_the_switch() {
+        let read = |theme: &str| {
+            let json = format!(r#"{{"computerLine":true,"theme":"{theme}"}}"#);
+            let read = serde_json::from_str::<Settings>(&json).unwrap().clamped();
+            (read.theme, read.high_contrast)
+        };
+        assert_eq!(read("high-contrast-dark"), ("minimal".into(), true));
+        assert_eq!(read("high-contrast-light"), ("minimal-light".into(), true));
+        assert_eq!(read("dracula"), ("midnight".into(), false));
     }
 
     #[test]

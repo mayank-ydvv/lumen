@@ -44,6 +44,7 @@ function PaletteDialog() {
   const hosts = useSshHosts((s) => s.hosts);
   const workflows = useWorkflows((s) => s.saved);
   const plugins = usePlugins((s) => s.plugins);
+  const ownThemes = useSettings((s) => s.settings.ownThemes);
   const [query, setQuery] = useState('');
   const [rows, setRows] = useState<Row[] | null>(null);
   const [selected, setSelected] = useState(0);
@@ -64,7 +65,7 @@ function PaletteDialog() {
         profiles,
         shells,
         hosts,
-        themes: allThemes(),
+        themes: allThemes(ownThemes),
         workflows,
         plugins,
         runPlugin: usePlugins.getState().run,
@@ -79,7 +80,7 @@ function PaletteDialog() {
           useSettings.getState().update({ theme });
         },
       }),
-    [keymap, profiles, shells, hosts, workflows, plugins],
+    [keymap, profiles, shells, hosts, ownThemes, workflows, plugins],
   );
   const all = useMemo(
     () => items.map((item) => ({ key: item.key, title: item.title, hits: [], item })),

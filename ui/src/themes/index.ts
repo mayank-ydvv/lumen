@@ -1,49 +1,10 @@
-import {
-  HIGH_CONTRAST_DARK,
-  HIGH_CONTRAST_LIGHT,
-  LUMEN_DARK,
-  LUMEN_LIGHT,
-  NOTEBOOK,
-  NOTEBOOK_NIGHT,
-} from './builtin';
-import { AMBER, ECLIPSE, FOREST, MIDNIGHT, MINIMAL, MINIMAL_LIGHT, PHOSPHOR, SUN } from './moods';
-import {
-  CATPPUCCIN_MOCHA,
-  DRACULA,
-  GRUVBOX_DARK,
-  NORD,
-  SOLARIZED_DARK,
-  SOLARIZED_LIGHT,
-} from './community';
+import type { OwnTheme } from '../ipc';
+import { MINIMAL } from './bundled';
+import { ownTheme, THEMES } from './own';
 import type { Theme } from './types';
 
+export { THEMES };
 export type { Theme };
-
-export const DEFAULT_THEME = MINIMAL;
-
-/** Every bundled theme, in gallery order. */
-export const THEMES: readonly Theme[] = [
-  MINIMAL,
-  MINIMAL_LIGHT,
-  SUN,
-  ECLIPSE,
-  MIDNIGHT,
-  FOREST,
-  AMBER,
-  PHOSPHOR,
-  NOTEBOOK,
-  NOTEBOOK_NIGHT,
-  LUMEN_DARK,
-  LUMEN_LIGHT,
-  CATPPUCCIN_MOCHA,
-  DRACULA,
-  NORD,
-  GRUVBOX_DARK,
-  SOLARIZED_DARK,
-  SOLARIZED_LIGHT,
-  HIGH_CONTRAST_DARK,
-  HIGH_CONTRAST_LIGHT,
-];
 
 let added: readonly Theme[] = [];
 
@@ -52,9 +13,30 @@ export function setPluginThemes(themes: readonly Theme[]): void {
   added = themes;
 }
 
-/** Bundled themes, then those of plugins. */
-export const allThemes = (): readonly Theme[] => [...THEMES, ...added];
+/** The person's own themes after the bundled ones, then those of plugins. */
+export const allThemes = (own: readonly OwnTheme[]): readonly Theme[] => [
+  ...THEMES,
+  ...own.map(ownTheme),
+  ...added,
+];
 
-export function themeById(id: string): Theme {
-  return allThemes().find((t) => t.id === id) ?? DEFAULT_THEME;
+const raised = new WeakMap<Theme, Theme>();
+
+/** The same theme with all text at 7:1 or more. */
+function withHighContrast(theme: Theme): Theme {
+  let high = raised.get(theme);
+  if (!high) raised.set(theme, (high = { ...theme, highContrast: true }));
+  return high;
+}
+
+/** What to choose a theme by, from the settings. */
+export interface Among {
+  ownThemes: readonly OwnTheme[];
+  highContrast: boolean;
+}
+
+/** The theme with this id, the standard one if there is none. */
+export function themeById(id: string, { ownThemes, highContrast }: Among): Theme {
+  const theme = allThemes(ownThemes).find((t) => t.id === id) ?? MINIMAL;
+  return highContrast ? withHighContrast(theme) : theme;
 }

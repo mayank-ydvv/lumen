@@ -1,10 +1,8 @@
-import { RadioGroup } from 'radix-ui';
 import { useEffect, useState } from 'react';
 import { listFonts, type Look, type Settings } from '../ipc';
-import { switchLook, useSettings } from '../store/settings';
-import { allThemes } from '../themes';
+import { useSettings } from '../store/settings';
 import { Row, Section, Segmented, Select, Slider, Switch } from './controls';
-import { ThemeCard } from './ThemeCard';
+import { Themes } from './Themes';
 
 /** Radix Select reserves the empty value, so the built-in font gets its own id. */
 const BUNDLED_ID = 'lumen:bundled';
@@ -64,7 +62,7 @@ export function AppearancePanel() {
             value={settings.look ?? 'minimal'}
             options={LOOKS}
             onChange={(look) => {
-              update(switchLook(settings.theme, look));
+              update({ look });
             }}
           />
         </Row>
@@ -84,18 +82,7 @@ export function AppearancePanel() {
         )}
       </Section>
       <Section title="Theme">
-        <RadioGroup.Root
-          aria-label="Theme"
-          value={settings.theme}
-          onValueChange={(theme) => {
-            update({ theme });
-          }}
-          className="grid grid-cols-3 gap-2.5 pt-2"
-        >
-          {allThemes().map((t) => (
-            <ThemeCard key={t.id} theme={t} selected={t.id === settings.theme} />
-          ))}
-        </RadioGroup.Root>
+        <Themes />
       </Section>
       <Section title="Text">
         <Row label="Font" hint="Monospace fonts installed on this computer.">
@@ -159,6 +146,15 @@ export function AppearancePanel() {
         </Row>
       </Section>
       <Section title="Accessibility">
+        <Row label="High contrast" hint="Makes all text stand out more, in every theme.">
+          <Switch
+            label="High contrast"
+            checked={settings.highContrast}
+            onChange={(highContrast) => {
+              update({ highContrast });
+            }}
+          />
+        </Row>
         <Row
           label="Screen reader"
           hint="Lets a screen reader read the terminal, and says when a command ends. Uses more memory."

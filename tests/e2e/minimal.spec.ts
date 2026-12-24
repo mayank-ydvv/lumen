@@ -178,7 +178,7 @@ test('split panes have an input line each', async ({ page }) => {
   expect(await ran(page)).toEqual(['ls', 'pwd']);
 });
 
-for (const theme of ['minimal', 'minimal-light', 'sun', 'eclipse', 'amber', 'phosphor']) {
+for (const theme of ['minimal', 'minimal-light', 'sun', 'eclipse', 'midnight']) {
   test.describe(theme, () => {
     test.use({
       storageState: look('minimal', theme, {

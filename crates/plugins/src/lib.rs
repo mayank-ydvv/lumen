@@ -10,7 +10,7 @@ mod manifest;
 mod serve;
 
 pub use install::{Contents, Folder, MAX_BYTES, MAX_FILES, contents, remove};
-pub use manifest::{Command, Manifest, Panel, Permission, Theme, ThemeKind};
+pub use manifest::{Command, Manifest, Panel, Permission, Theme, ThemeKind, is_color, is_label};
 pub use serve::{Running, Served, origin, serve};
 
 /// The file every plugin has.

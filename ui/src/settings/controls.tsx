@@ -113,7 +113,6 @@ export function Slider({
   return (
     <div className="flex items-center gap-3">
       <RSlider.Root
-        aria-label={label}
         value={[value]}
         min={min}
         max={max}
@@ -127,6 +126,7 @@ export function Slider({
           <RSlider.Range className="absolute h-full rounded-full bg-accent" />
         </RSlider.Track>
         <RSlider.Thumb
+          aria-label={label}
           className={`block size-3.5 rounded-full bg-fg shadow transition-transform duration-100 hover:scale-110 ${focusRing}`}
         />
       </RSlider.Root>

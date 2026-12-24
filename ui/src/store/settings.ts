@@ -10,8 +10,6 @@ import {
 import { buildKeymap, type Keymap } from '../keys/keymap';
 import { OS } from '../platform';
 import { themeById, type Theme } from '../themes';
-import { LUMEN_DARK, NOTEBOOK } from '../themes/builtin';
-import { MINIMAL } from '../themes/moods';
 
 /** Saves wait this long after the last change, so dragging a slider writes once. */
 export const SAVE_DELAY_MS = 300;
@@ -32,7 +30,7 @@ interface SettingsStore {
 function derive(settings: Settings): Pick<SettingsStore, 'settings' | 'theme' | 'keymap'> {
   return {
     settings,
-    theme: themeById(settings.theme),
+    theme: themeById(settings.theme, settings),
     keymap: buildKeymap(settings.keymapPreset, OS, settings.keybindings),
   };
 }
@@ -53,18 +51,6 @@ async function persist(): Promise<void> {
   } catch (err) {
     console.warn(`lumen: settings not saved: ${errorMessage(err)}`);
   }
-}
-
-const STANDARD: Record<Look, Theme> = {
-  minimal: MINIMAL,
-  notebook: NOTEBOOK,
-  classic: LUMEN_DARK,
-};
-
-/** The change to another look. Each look has a standard theme; one the person chose stays. */
-export function switchLook(theme: string, look: Look): Partial<Settings> {
-  const standard = Object.values(STANDARD).some((t) => t.id === theme);
-  return { look, ...(standard && { theme: STANDARD[look].id }) };
 }
 
 /** What the main screen looks like. */
