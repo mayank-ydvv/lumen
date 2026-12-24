@@ -43,10 +43,6 @@ test.beforeEach(async ({ page }) => {
   await expect(box(page)).toBeFocused();
 });
 
-test('start', async ({ page }) => {
-  await shot(page, 'start');
-});
-
 test('work', async ({ page }) => {
   await run(page, 'ls', 'git status', 'gti status');
   await page.keyboard.type('git commit -m');
@@ -78,52 +74,9 @@ test('danger', async ({ page }) => {
   await shot(page, 'danger');
 });
 
-test('builder', async ({ page }) => {
-  await palette(page, 'builder', 'Command builder…');
-  const builder = page.getByRole('dialog', { name: 'Command builder' });
-  await expect(builder.getByRole('textbox')).toBeFocused();
-  await page.keyboard.type('git\n');
-  await builder.getByRole('button', { name: /^commit/ }).click();
-  await builder.getByRole('checkbox', { name: /--all/ }).check();
-  await builder.getByRole('checkbox', { name: /--message/ }).check();
-  await builder.getByLabel('Value for -m').fill('Fix the login page');
-  await shot(page, 'builder');
-});
-
-test('palette', async ({ page }) => {
-  await run(page, 'git status');
-  const mac = await page.evaluate(() => navigator.userAgent.includes('Mac'));
-  await page.keyboard.press(mac ? 'Meta+K' : 'Control+Shift+P');
-  await expect(page.getByLabel('Search commands')).toBeFocused();
-  await shot(page, 'palette');
-});
-
 test('history', async ({ page }) => {
   await palette(page, 'history', 'Command history');
   await shot(page, 'history');
-});
-
-test('panes', async ({ page }) => {
-  await run(page, 'git status');
-  await palette(page, 'split right', 'Split right');
-  await still(page);
-  await page.keyboard.type('pnpm dev\n');
-  await still(page);
-  await palette(page, 'split down', 'Split down');
-  await still(page);
-  await page.keyboard.type('git log\n');
-  await shot(page, 'panes');
-});
-
-test('lessons', async ({ page }) => {
-  await run(page, 'ls', 'git status');
-  await button(page, 'Lessons').click();
-  await still(page);
-  for (const course of [/^Claude Code from zero/, /^How your computer works/]) {
-    await lessons(page).getByRole('button', { name: course }).click();
-    await still(page);
-  }
-  await shot(page, 'lessons');
 });
 
 test('lesson', async ({ page }) => {
@@ -164,13 +117,6 @@ test('git', async ({ page }) => {
   await shot(page, 'git');
 });
 
-test('docker', async ({ page }) => {
-  await run(page, 'ls', 'git status');
-  await palette(page, 'docker', 'Docker panel');
-  await expect(project(page).getByRole('region', { name: 'Containers' })).toBeVisible();
-  await shot(page, 'docker');
-});
-
 test('ai', async ({ page }) => {
   await palette(page, 'ask ai for', 'Ask AI for a command');
   await page.keyboard.press('Enter');
@@ -187,15 +133,6 @@ test('ai', async ({ page }) => {
   await expect(page.getByLabel('Text to send')).toBeVisible();
   await shot(page, 'ai');
 });
-
-for (const theme of ['minimal-light', 'sun', 'eclipse', 'midnight']) {
-  test.describe(() => {
-    test.use({ storageState: look('minimal', theme, { skill: 'beginner' }) });
-    test(theme, async ({ page }) => {
-      await shot(page, `theme-${theme}`);
-    });
-  });
-}
 
 test.describe(() => {
   test.use({

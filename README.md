@@ -37,11 +37,6 @@ lessons take you from "what is a file?" to writing scripts and working with Clau
 </p>
 
 <p align="center">
-  <img src="docs/images/danger.png" width="820" alt="A question before running rm -rf ~: This deletes your home folder, with a safer way">
-  <br><sub>Before something dangerous runs, Lumen says what would happen and suggests a safer way. You decide.</sub>
-</p>
-
-<p align="center">
   <img src="docs/images/agent.png" width="820" alt="The Agent panel: a change by Claude Code side by side, each part with Accept and Reject">
   <br><sub>The Claude Code you installed, with every change side by side. Accept it part by part, and undo any of it.</sub>
 </p>
@@ -49,48 +44,28 @@ lessons take you from "what is a file?" to writing scripts and working with Clau
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/images/start.png" alt="A new tab: the logo in letters, facts about the computer, recent folders and the next lesson">
-      <br><sub>A new tab: your computer, the folders you worked in, your next lesson.</sub>
+      <img src="docs/images/danger.png" alt="A question before running rm -rf ~: This deletes your home folder, with a safer way">
+      <br><sub>A warning before something dangerous runs, with a safer way.</sub>
     </td>
-    <td width="50%" align="center">
-      <img src="docs/images/palette.png" alt="The command palette with actions and their shortcuts">
-      <br><sub>Find every action by name with ⌘K.</sub>
-    </td>
-  </tr>
-  <tr>
     <td width="50%" align="center">
       <img src="docs/images/lesson.png" alt="A lesson beside the terminal, with a drawing of folders inside folders">
       <br><sub>Lessons beside a real terminal, in a practice folder where nothing can break.</sub>
     </td>
+  </tr>
+  <tr>
     <td width="50%" align="center">
       <img src="docs/images/explain.png" alt="The parts of a git commit command, each explained, with common uses below">
       <br><sub>Every part of a command explained, from data on your computer.</sub>
     </td>
-  </tr>
-  <tr>
     <td width="50%" align="center">
       <img src="docs/images/suggestions.png" alt="A list of Git subcommands above the input line, each with a description">
       <br><sub>Suggestions that say what each one does.</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/images/builder.png" alt="The command builder: options of git commit as a form, the finished command below">
-      <br><sub>Tick what you want, and watch the command grow.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
       <img src="docs/images/git.png" alt="The Git panel showing a changed file, with a button to stage each part">
       <br><sub>Git: stage a file, or only parts of it.</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/images/docker.png" alt="The Docker panel with three containers and buttons for shell, log, restart and stop">
-      <br><sub>Docker: containers, logs, start and stop, a shell inside.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="docs/images/panes.png" alt="Three panes in one tab: Git, a development server and a log">
-      <br><sub>Tabs and split panes. Everything is back after a restart.</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/images/history.png" alt="The history panel, with commands by day and those that failed marked">
@@ -106,19 +81,6 @@ lessons take you from "what is a file?" to writing scripts and working with Clau
       <img src="docs/images/theme-editor.png" alt="The theme editor with a name and three colours">
       <br><sub>Make your own theme from three colours.</sub>
     </td>
-  </tr>
-</table>
-
-**Five themes:** *Minimal* (the one above) and these four, or one of your own.
-
-<table>
-  <tr>
-    <td width="50%" align="center"><img src="docs/images/theme-minimal-light.png" alt="The start page in Minimal Light"><br><sub>Minimal Light</sub></td>
-    <td width="50%" align="center"><img src="docs/images/theme-sun.png" alt="The start page in Sun"><br><sub>Sun</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><img src="docs/images/theme-eclipse.png" alt="The start page in Eclipse"><br><sub>Eclipse</sub></td>
-    <td width="50%" align="center"><img src="docs/images/theme-midnight.png" alt="The start page in Midnight"><br><sub>Midnight</sub></td>
   </tr>
 </table>
 
@@ -166,10 +128,6 @@ New here? [Getting started](docs/guide/getting-started.md) takes five minutes.
 | **How your computer works** | 12 | Processor, memory, disks, processes, networks, staying safe |
 | **The terminal** | 17 | From the first command to scripts, permissions, SSH and working with others in Git |
 
-<p align="center">
-  <img src="docs/images/lessons.png" width="700" alt="The list of lessons beside the terminal: three courses, one unfolded">
-</p>
-
 ### 🖥️ A complete terminal
 - **Tabs and split panes,** profiles, a drop-down window on a hotkey, typing into all panes at once.
 - **Everything comes back** after a restart: tabs, panes, folders and the last 1,000 lines.
@@ -203,7 +161,7 @@ Say what you want in plain words and get a command, or ask why something failed.
 - What a company does with your text differs, and Lumen says it. On Google's free tier, Google may use it and people may read it.
 
 ### 🎨 Yours to change
-- **Five themes and a theme editor:** pick a background, a text colour and an accent; Lumen works out the rest and says when
+- **Five themes** (Minimal, Minimal Light, Sun, Eclipse, Midnight) **and a theme editor:** pick a background, a text colour and an accent; Lumen works out the rest and says when
   something would be hard to read. Copy a theme as text to share it.
 - **Three main screens:** *Minimal*, *Notebook* with numbered commands and notes in the margin, and *Classic*, a plain terminal.
 - **Fonts, high contrast, less motion,** everything by keyboard, and names for screen readers.
