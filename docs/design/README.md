@@ -77,7 +77,7 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `4-07-lesson-step.jpg` | One step at a time: what there is to learn, what to do, a hint on request, and what the last try didn't do yet |
 | `4-08-ai-preview.jpg` | Asking AI for a command: the exact text, who gets it, and what was removed, before anything is sent |
 | `4-09-ai-answer.jpg` | The answer names its model; Lumen's own offline explanation stands beside it. It goes to the prompt, it doesn't run |
-| `4-10-ai-settings.jpg` | AI help, off until switched on here. The key goes to the keychain and can't be read back |
+| `4-10-ai-settings.jpg` | AI help as it was in Phase 4, for Claude and Ollama only; now `ai-key-1` to `ai-key-3` |
 | `5-01-agent-trust.jpg` | Agent panel: what a project would run by itself, asked before anything starts |
 | `5-02-agent-chat.jpg` | A finished change, with the way back on its card; meters below |
 | `5-03-agent-command.jpg` | A command waits for a yes; Lumen's own warning makes "Run anyway" the quieter button |
@@ -137,3 +137,6 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `redesign/a-start.png`, `redesign/a-work.png` | A, Lamp: named sidebar, a card per command, a lit input bar at the bottom |
 | `redesign/b-start.png`, `redesign/b-work.png` | B, Notebook: a light page of numbered commands with explanations in the margin |
 | `redesign/c-start.png`, `redesign/c-work.png` | C, Control room: a list of everything you ran, one result in full, Git alongside |
+| `ai-key-1-recognised.jpg` | One box for any AI key: Lumen says whose it is, and what that company does with your text, before anything is sent |
+| `ai-key-2-unclear.jpg` | A key that doesn't show whose it is: Lumen asks, instead of trying it at several companies |
+| `ai-key-3-saved.jpg` | The key works; who answers, and with which model |

@@ -10,6 +10,7 @@ use lumen_blocks::HistoryWriter;
 use lumen_storage::{SessionPane, StorageError, Store};
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use tauri::{Manager, State};
 
@@ -110,6 +111,8 @@ pub struct Settings {
     pub ai_provider: AiProvider,
     /// The Claude model.
     pub claude_model: ClaudeModel,
+    /// The model chosen at each of the other companies.
+    pub ai_models: BTreeMap<AiProvider, String>,
     /// The Ollama model; empty until one is chosen.
     pub ollama_model: String,
     /// The port Ollama listens on, on this computer.
@@ -148,14 +151,28 @@ pub enum Skill {
     Pro,
 }
 
-/// Who answers AI questions.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+/// Who answers AI questions. All but Ollama need the person's own API key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum AiProvider {
-    /// Claude, with the person's own API key.
+    /// Claude.
     Claude,
     /// A model on this computer.
     Ollama,
+    /// Google Gemini.
+    Google,
+    /// `OpenAI`.
+    OpenAi,
+    /// Groq.
+    Groq,
+    /// `OpenRouter`.
+    OpenRouter,
+    /// Mistral.
+    Mistral,
+    /// `DeepSeek`.
+    DeepSeek,
+    /// xAI (Grok).
+    Xai,
 }
 
 /// The Claude models offered.
@@ -217,6 +234,7 @@ impl Default for Settings {
             ai: false,
             ai_provider: AiProvider::Claude,
             claude_model: ClaudeModel::Opus,
+            ai_models: BTreeMap::new(),
             ollama_model: String::new(),
             ollama_port: lumen_ai::PORT,
             screen_reader: false,
@@ -347,6 +365,7 @@ impl Settings {
         self.line_height = fit(self.line_height, 0.8, 3.0, d.line_height);
         self.opacity = fit(self.opacity, 0.5, 1.0, d.opacity);
         self.scrollback = self.scrollback.min(MAX_SCROLLBACK);
+        self.ai_models.retain(|_, model| model.len() <= 200);
         self.history_mb = self.history_mb.clamp(1, MAX_HISTORY_MB);
         self
     }

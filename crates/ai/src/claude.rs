@@ -2,11 +2,13 @@
 
 use crate::answer::{Answer, Reply, schema};
 use crate::prompt::{Prompt, readable};
+use crate::service::Company;
 use crate::{AiError, use_ring};
 use anthropic::types::beta::messages::{
     BetaEffortLevel, BetaFallbacksParam, BetaJsonOutputFormat, BetaMessage, BetaMessageParam,
     BetaOutputConfig, BetaStopReason, MessageCreateParams,
 };
+use anthropic::types::models::ModelListParams;
 use anthropic::{ApiErrorKind, CallError, Client};
 use std::time::Duration;
 
@@ -91,6 +93,15 @@ fn params(model: ClaudeModel, prompt: &Prompt) -> MessageCreateParams {
     }
 }
 
+/// Whether the key works. Asking for the list of models costs nothing.
+///
+/// # Errors
+/// Fails if Claude can't be reached or doesn't accept the key.
+pub async fn check(client: &Client) -> Result<(), AiError> {
+    let list = client.models().list(ModelListParams::new()).await;
+    list.map(|_| ()).map_err(|e| problem(&e))
+}
+
 /// Sends the prompt. Dropping the future stops the request.
 ///
 /// # Errors
@@ -126,16 +137,16 @@ fn read(message: &BetaMessage) -> Result<Answer, AiError> {
 fn problem(error: &CallError) -> AiError {
     match error {
         CallError::Timeout(_) => AiError::Timeout,
-        CallError::Connection(_) => AiError::Offline,
+        CallError::Connection(_) => AiError::Offline(Company::Anthropic),
         CallError::Decode(_) => AiError::Unusable,
         CallError::Api(e) => match e.kind() {
-            ApiErrorKind::Authentication => AiError::WrongKey,
-            ApiErrorKind::PaymentRequired => AiError::NoCredit,
+            ApiErrorKind::Authentication => AiError::WrongKey(Company::Anthropic),
+            ApiErrorKind::PaymentRequired => AiError::NoCredit(Company::Anthropic),
             ApiErrorKind::RateLimit => AiError::TooMany,
             ApiErrorKind::Overloaded
             | ApiErrorKind::InternalServerError
             | ApiErrorKind::ServiceUnavailable
-            | ApiErrorKind::GatewayTimeout => AiError::Busy,
+            | ApiErrorKind::GatewayTimeout => AiError::Busy(Company::Anthropic),
             // Such as too little credit, or an account that must not keep data for 30 days:
             // the API says it best.
             _ => e
@@ -236,15 +247,24 @@ mod tests {
     async fn errors_say_what_to_do() {
         let error = |kind: &str, message: &str| json!({ "type": "error", "error": { "type": kind, "message": message } });
         for (status, expected) in [
-            (401, AiError::WrongKey),
-            (402, AiError::NoCredit),
+            (401, AiError::WrongKey(Company::Anthropic)),
+            (402, AiError::NoCredit(Company::Anthropic)),
             (429, AiError::TooMany),
-            (529, AiError::Busy),
+            (529, AiError::Busy(Company::Anthropic)),
             (400, AiError::Service("Your credit is too low.".into())),
         ] {
-            let got = answer(status, error("x", "Your credit is too low.")).await;
-            assert_eq!(got, Err(expected), "{status}");
+            let body = error("x", "Your credit is too low.");
+            let got = answer(status, body.clone()).await;
+            assert_eq!(got, Err(expected.clone()), "{status}");
+            let api = MockHttpClient::new();
+            for _ in 0..3 {
+                api.push_json(status, body.clone());
+            }
+            assert_eq!(check(&api.client()).await, Err(expected), "{status}");
         }
+        let api = MockHttpClient::new();
+        api.push_json(200, json!({ "data": [], "has_more": false }));
+        assert_eq!(check(&api.client()).await, Ok(()));
     }
 
     #[test]

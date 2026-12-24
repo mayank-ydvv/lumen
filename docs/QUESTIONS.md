@@ -205,3 +205,12 @@ Choices I made while building:
 - **"Go on anyway"** appears when Lumen thinks a step isn't done. Lumen can be wrong, and nobody should get stuck.
 - **The invitation "New to this?"** in the Agent panel shows until the course is finished, and never at level Pro.
 - **Question 17** (whether Lumen may use a claude.ai sign-in) touches lesson 8 only.
+
+## 24. AI keys of other companies: before Lumen is published (built 2026-12-24)
+You asked for one box that takes any AI key. For your own use nothing is left to decide. Before other people get Lumen:
+- **Google's terms** for the Gemini API ask for an age of 18 or more, are not meant for consumer use, and ask for the paid tier
+  if an app is offered to people in the EU, the UK or Switzerland. Lumen says the first in Settings. Whether an app in which
+  everyone brings their own key falls under the rest is a question for Google or a lawyer.
+- **Checked with stand-ins only.** I may not use a real key. The addresses and the answer to a wrong key come from the
+  companies' own documents and servers; a right answer from each was never seen. Your Gemini key is the first real try.
+- **xAI** calls the form that Lumen uses outdated, without a date for its end.

@@ -24,6 +24,7 @@ static RULES: LazyLock<Vec<Regex>> = LazyLock::new(|| {
         r"(?m)(?P<s>(?:^[ \t]*[A-Za-z0-9+/=]{8,}[ \t]*\r?\n)+^[ \t]*-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----)",
         // Tokens known by how they start.
         r"\b(?P<s>(?:sk|pk|rk)[-_][A-Za-z0-9_-]{12,}|gh[a-z]_[A-Za-z0-9]{16,}|github_pat_\w{16,}|gl[a-z]{2,6}-[\w-]{16,}|xox[a-z]-[\w-]{8,}|xapp-[\w-]{8,}|(?:AKIA|ASIA|ABIA|ACCA)[A-Z0-9]{12,}|AIza[\w-]{20,}|ya29\.[\w-]{10,}|(?:npm|hf|whsec|shpat|shpss|dckr_pat|lin_api|ntn|secret)_[\w-]{12,}|pypi-[\w-]{16,}|dop_v1_\w{16,}|SG\.[\w-]{12,}\.[\w-]{12,}|AGE-SECRET-KEY-1\w{16,})",
+        r"\b(?P<s>AQ\.[A-Za-z0-9_-]{20,}|gsk_[A-Za-z0-9]{16,}|xai-[A-Za-z0-9_-]{16,})",
         r"(?P<s>\beyJ[\w-]{6,}\.[\w-]{6,}(?:\.[\w-]*)?)",
         // Names and passwords inside addresses.
         r#"\b[A-Za-z][A-Za-z0-9+.-]*://(?P<s>[^\s/@'"]*:[^\s/'"]+)@"#,
@@ -266,6 +267,9 @@ mod tests {
         ("aws_access_key_id = AKIAFAKEFAKEFAKE1234", "FAKEFAKE"),
         ("key wJalrFAKEfakeK7MDENG/bPxRfiCYEXAMPLEKEY99 x", "wJalr"),
         ("AIzaFAKEfake1234567890abcdefghijkl", "FAKEfake"),
+        ("use AQ.FAKEfake-1234567890_abcdef now", "FAKEfake"),
+        ("gsk_FAKEfake1234567890abcd", "FAKEfake"),
+        ("xai-FAKEfake1234567890abcd", "FAKEfake"),
         (
             "//registry.npmjs.org/:_authToken=npm_FAKEfake1234567890",
             "FAKEfake",
@@ -307,7 +311,7 @@ mod tests {
 
     #[test]
     fn every_rule_compiles() {
-        assert_eq!(RULES.len(), 17);
+        assert_eq!(RULES.len(), 18);
         assert!(RUNS.is_some());
     }
 

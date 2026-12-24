@@ -15,7 +15,7 @@ import {
 } from './bindings';
 
 /** IPC contract version this UI was built against; must match the core's `IPC_SCHEMA`. */
-export const IPC_SCHEMA = 10;
+export const IPC_SCHEMA = 11;
 
 export type { AppVersion };
 /** Floats are typed `number | null` by specta (NaN serializes as null); the core clamps
@@ -54,6 +54,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ai: false,
   aiProvider: 'claude',
   claudeModel: 'opus',
+  aiModels: {},
   ollamaModel: '',
   ollamaPort: 11434,
   notify: true,

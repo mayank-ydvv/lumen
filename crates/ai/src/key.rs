@@ -1,13 +1,12 @@
-//! The API key, in the OS keychain only.
+//! The API keys, in the OS keychain only: one for each company.
 
+use crate::service::{Company, is_key};
 use keyring_core::{CredentialStore, Entry};
 use std::sync::Arc;
 
 const SERVICE: &str = "dev.lumen.terminal.ai";
-const ACCOUNT: &str = "anthropic";
-const MAX_KEY: usize = 512;
 
-/// The place the key is kept. `None` inside when this system has no keychain.
+/// The place the keys are kept. `None` inside when this system has no keychain.
 #[derive(Clone, Default)]
 pub struct KeyStore(Option<Arc<CredentialStore>>);
 
@@ -18,7 +17,7 @@ impl std::fmt::Debug for KeyStore {
 }
 
 impl KeyStore {
-    /// A key kept in `store`.
+    /// Keys kept in `store`.
     #[must_use]
     pub fn new(store: Option<Arc<CredentialStore>>) -> Self {
         Self(store)
@@ -30,30 +29,30 @@ impl KeyStore {
         self.0.is_some()
     }
 
-    fn entry(&self) -> Option<Entry> {
-        Entry::new_in_store(self.0.as_ref()?, SERVICE, ACCOUNT).ok()
+    fn entry(&self, company: Company) -> Option<Entry> {
+        Entry::new_in_store(self.0.as_ref()?, SERVICE, company.account()).ok()
     }
 
-    /// The key, if one is saved. Never log it or hand it to the UI.
+    /// The key for `company`, if one is saved. Never log it or hand it to the UI.
     #[must_use]
-    pub fn get(&self) -> Option<String> {
-        self.entry()?.get_password().ok()
+    pub fn get(&self, company: Company) -> Option<String> {
+        self.entry(company)?.get_password().ok()
     }
 
     /// Saves a key; `false` if it can't be one or the keychain refused.
     #[must_use]
-    pub fn set(&self, key: &str) -> bool {
+    pub fn set(&self, company: Company, key: &str) -> bool {
         let key = key.trim();
-        !key.is_empty()
-            && key.len() <= MAX_KEY
-            && key.chars().all(|c| c.is_ascii_graphic())
-            && self.entry().is_some_and(|e| e.set_password(key).is_ok())
+        is_key(key)
+            && self
+                .entry(company)
+                .is_some_and(|e| e.set_password(key).is_ok())
     }
 
-    /// Forgets the key; `false` if one is still there.
+    /// Forgets the key for `company`; `false` if one is still there.
     #[must_use]
-    pub fn clear(&self) -> bool {
-        let Some(entry) = self.entry() else {
+    pub fn clear(&self, company: Company) -> bool {
+        let Some(entry) = self.entry(company) else {
             return true;
         };
         let _ = entry.delete_credential();
@@ -66,24 +65,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn keeps_replaces_and_forgets_the_key() {
+    fn keeps_replaces_and_forgets_each_key() {
+        let (claude, google) = (Company::Anthropic, Company::Google);
         let keys = KeyStore::new(Some(keyring_core::mock::Store::new().unwrap()));
-        assert_eq!(keys.get(), None);
-        assert!(keys.set(" sk-ant-one \n"));
-        assert_eq!(keys.get().as_deref(), Some("sk-ant-one"));
+        assert_eq!(keys.get(claude), None);
+        assert!(keys.set(claude, " sk-ant-one \n"));
+        assert_eq!(keys.get(claude).as_deref(), Some("sk-ant-one"));
         for bad in ["", "  ", "two words", "a\nb", "schlüssel", &"x".repeat(600)] {
-            assert!(!keys.set(bad), "{bad:?}");
+            assert!(!keys.set(claude, bad), "{bad:?}");
         }
-        assert!(keys.set("sk-ant-two"));
+        assert_eq!(keys.get(google), None, "a key is only for its own company");
+        assert!(keys.set(claude, "sk-ant-two") && keys.set(google, "AQ.one"));
         assert!(!format!("{keys:?}").contains("sk-ant"));
-        assert!(keys.clear());
-        assert_eq!(keys.get(), None);
-        assert!(keys.clear(), "nothing to forget is fine");
+        assert!(keys.clear(claude));
+        assert_eq!(keys.get(claude), None);
+        assert_eq!(keys.get(google).as_deref(), Some("AQ.one"));
+        assert!(keys.clear(claude), "nothing to forget is fine");
     }
 
     #[test]
     fn works_without_a_keychain() {
-        let keys = KeyStore::default();
-        assert!(!keys.available() && !keys.set("sk-ant-x") && keys.get().is_none());
+        let (keys, company) = (KeyStore::default(), Company::Google);
+        assert!(!keys.available() && !keys.set(company, "AQ.x") && keys.get(company).is_none());
     }
 }

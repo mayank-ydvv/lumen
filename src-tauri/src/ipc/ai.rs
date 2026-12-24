@@ -5,7 +5,7 @@
 use super::IpcError;
 use super::learn::{DangerRule, blocking};
 use super::settings::{AiProvider, ClaudeModel, Settings, stored_settings};
-use lumen_ai::{AiError, Answer, KeyStore, Ollama, Place, Prompt, Question};
+use lumen_ai::{AiError, Answer, Chat, Company, KeyStore, Ollama, Place, Prompt, Question};
 use lumen_pty::{PaneId, PtyManager};
 use lumen_storage::Store;
 use serde::{Deserialize, Serialize};
@@ -21,7 +21,7 @@ use tokio::task::AbortHandle;
 /// secrets are gone.
 const MAX_QUESTION: usize = 128 * 1024;
 
-/// The question on screen, the ones being answered, and the key.
+/// The question on screen, the ones being answered, and the keys.
 #[derive(Debug, Clone, Default)]
 pub struct AiState(Arc<Inner>);
 
@@ -47,7 +47,15 @@ struct Prepared {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Destination {
     Claude(lumen_ai::ClaudeModel),
-    Ollama { model: String, port: u16 },
+    /// Any other company.
+    Chat {
+        company: Company,
+        model: String,
+    },
+    Ollama {
+        model: String,
+        port: u16,
+    },
 }
 
 impl From<ClaudeModel> for lumen_ai::ClaudeModel {
@@ -60,17 +68,70 @@ impl From<ClaudeModel> for lumen_ai::ClaudeModel {
     }
 }
 
+/// Each company as the settings name it.
+const COMPANIES: [(AiProvider, Company); 8] = [
+    (AiProvider::Claude, Company::Anthropic),
+    (AiProvider::Google, Company::Google),
+    (AiProvider::OpenAi, Company::OpenAi),
+    (AiProvider::Groq, Company::Groq),
+    (AiProvider::OpenRouter, Company::OpenRouter),
+    (AiProvider::Mistral, Company::Mistral),
+    (AiProvider::DeepSeek, Company::DeepSeek),
+    (AiProvider::Xai, Company::Xai),
+];
+
+/// The company behind a choice; `None` for Ollama.
+fn company(provider: AiProvider) -> Option<Company> {
+    let found = COMPANIES.iter().find(|(p, _)| *p == provider);
+    found.map(|(_, company)| *company)
+}
+
+fn provider(company: Company) -> Option<AiProvider> {
+    let found = COMPANIES.iter().find(|(_, c)| *c == company);
+    found.map(|(provider, _)| *provider)
+}
+
 impl Destination {
     /// Where the settings say questions go, or `None` while AI is off.
     fn of(settings: &Settings) -> Option<Self> {
-        settings.ai.then(|| match settings.ai_provider {
-            AiProvider::Claude => Self::Claude(settings.claude_model.into()),
-            AiProvider::Ollama => Self::Ollama {
+        settings.ai.then(|| match company(settings.ai_provider) {
+            None => Self::Ollama {
                 model: settings.ollama_model.clone(),
                 port: settings.ollama_port,
             },
+            Some(Company::Anthropic) => Self::Claude(settings.claude_model.into()),
+            Some(company) => Self::Chat {
+                company,
+                model: settings
+                    .ai_models
+                    .get(&settings.ai_provider)
+                    .cloned()
+                    .unwrap_or_default(),
+            },
         })
     }
+
+    /// The company it goes to; `None` if it stays on this computer.
+    fn company(&self) -> Option<Company> {
+        match self {
+            Self::Claude(_) => Some(Company::Anthropic),
+            Self::Chat { company, .. } => Some(*company),
+            Self::Ollama { .. } => None,
+        }
+    }
+}
+
+/// The OS keychain.
+#[cfg(not(feature = "drive"))]
+fn place_for_keys() -> Option<Arc<keyring_core::CredentialStore>> {
+    super::ssh::credential_store()
+}
+
+/// Builds that a script drives never touch the person's keychain.
+#[cfg(feature = "drive")]
+fn place_for_keys() -> Option<Arc<keyring_core::CredentialStore>> {
+    let store = keyring_core::mock::Store::new().ok()?;
+    Some(store)
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -80,9 +141,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 impl AiState {
     /// Opened on first use. May block briefly.
     fn keys(&self) -> &KeyStore {
-        self.0
-            .keys
-            .get_or_init(|| KeyStore::new(super::ssh::credential_store()))
+        self.0.keys.get_or_init(|| KeyStore::new(place_for_keys()))
     }
 
     fn prepare(&self, pane: PaneId, to: Destination, prompt: Prompt) -> u32 {
@@ -161,7 +220,11 @@ impl From<AiError> for IpcError {
     fn from(error: AiError) -> Self {
         // These need a visit to the settings.
         let code = match error {
-            AiError::WrongKey | AiError::NoModel => "ai_setup",
+            AiError::WrongKey(_)
+            | AiError::NoCredit(_)
+            | AiError::GoneModel(_)
+            | AiError::NoModels(_)
+            | AiError::NoModel => "ai_setup",
             _ => "ai",
         };
         bad(code, &error.to_string())
@@ -228,8 +291,8 @@ pub struct AiPreview {
     pub id: u32,
     /// The model it goes to.
     pub model: String,
-    /// It stays on this computer.
-    pub local: bool,
+    /// Who gets it. Ollama is this computer.
+    pub to: AiProvider,
     /// Lumen's instructions to the model.
     pub instructions: String,
     /// The question and what goes with it.
@@ -251,7 +314,7 @@ pub struct AiAnswer {
     pub dangers: Vec<DangerRule>,
 }
 
-/// Whether Claude can be used.
+/// Whether a company can be used.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct AiKeyStatus {
@@ -293,15 +356,21 @@ pub async fn ai_prepare(
     blocking(move || {
         let to = Destination::of(&stored_settings(&store)).ok_or_else(off)?;
         let env = env.ok_or_else(no_pane)?;
-        let (model, local) = match &to {
-            Destination::Claude(_) if state.keys().get().is_none() => {
-                return Err(bad("ai_setup", "Add your Anthropic API key first."));
+        if let Some(company) = to.company()
+            && state.keys().get(company).is_none()
+        {
+            let missing = format!("Add your API key for {} first.", company.name());
+            return Err(bad("ai_setup", &missing));
+        }
+        let model = match &to {
+            Destination::Chat { model, .. } if model.is_empty() => {
+                return Err(bad("ai_setup", "Choose a model first."));
             }
             Destination::Ollama { model, .. } if model.is_empty() => {
                 return Err(bad("ai_setup", "Choose an Ollama model first."));
             }
-            Destination::Claude(model) => (model.name().to_owned(), false),
-            Destination::Ollama { model, .. } => (model.clone(), true),
+            Destination::Claude(model) => model.name().to_owned(),
+            Destination::Chat { model, .. } | Destination::Ollama { model, .. } => model.clone(),
         };
         let place = Place {
             shell: shell_name(&shell, env.powershell),
@@ -311,7 +380,10 @@ pub async fn ai_prepare(
         let prompt = lumen_ai::prompt(&question.into(), &place);
         Ok(AiPreview {
             model,
-            local,
+            to: to
+                .company()
+                .and_then(provider)
+                .unwrap_or(AiProvider::Ollama),
             instructions: prompt.system.to_owned(),
             message: prompt.message.clone(),
             removed: u32::try_from(prompt.removed).unwrap_or(u32::MAX),
@@ -346,10 +418,8 @@ pub async fn ai_send(
         let to = || Destination::of(&stored_settings(&store));
         // First, because the system may ask the person about it. They can still cancel or
         // switch AI off meanwhile; the check comes after.
-        let key = match to() {
-            Some(Destination::Claude(_)) => ai.keys().get(),
-            _ => None,
-        };
+        let company = to().and_then(|to| to.company());
+        let key = company.and_then(|company| ai.keys().get(company));
         let question = ai.take(id, to().as_ref())?;
         Ok::<_, IpcError>((question, key))
     })
@@ -382,8 +452,13 @@ pub async fn ai_send(
 async fn ask(to: Destination, key: Option<String>, prompt: Prompt) -> Result<Answer, AiError> {
     match to {
         Destination::Claude(model) => {
-            let client = lumen_ai::claude(&key.ok_or(AiError::WrongKey)?)?;
-            lumen_ai::ask_claude(&client, model, &prompt).await
+            let key = key.ok_or(AiError::WrongKey(Company::Anthropic))?;
+            lumen_ai::ask_claude(&lumen_ai::claude(&key)?, model, &prompt).await
+        }
+        Destination::Chat { company, model } => {
+            let key = key.ok_or(AiError::WrongKey(company))?;
+            let chat = Chat::new(company, &key)?.ok_or(AiError::Setup)?;
+            chat.ask(&model, &prompt).await
         }
         Destination::Ollama { model, port } => Ollama::new(port)?.ask(&model, &prompt).await,
     }
@@ -396,40 +471,163 @@ pub fn ai_cancel(state: State<'_, AiState>, id: u32) {
     state.cancel(id);
 }
 
-/// Whether an API key is saved. The key itself never goes to the UI.
+/// Whether an API key for this company is saved. The key itself never goes to the UI.
 ///
 /// # Errors
 /// Fails if the background job could not run.
 #[tauri::command]
-pub async fn ai_key_status(state: State<'_, AiState>) -> Result<AiKeyStatus, IpcError> {
+pub async fn ai_key_status(
+    state: State<'_, AiState>,
+    provider: AiProvider,
+) -> Result<AiKeyStatus, IpcError> {
     let state = state.inner().clone();
     blocking(move || AiKeyStatus {
-        saved: state.keys().get().is_some(),
+        saved: company(provider).is_some_and(|c| state.keys().get(c).is_some()),
         keychain: state.keys().available(),
     })
     .await
 }
 
-/// Saves the API key in the OS keychain, or forgets it.
+/// What was typed or pasted as a key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AiKeyGuess {
+    /// It can be a key.
+    pub key: bool,
+    /// Whose it is; `null` if only the person can know.
+    pub provider: Option<AiProvider>,
+}
+
+/// Looks at a key, or a line of an `.env` file with one, without sending it anywhere.
+#[tauri::command]
+#[must_use]
+#[allow(clippy::needless_pass_by_value)] // Tauri passes arguments by value
+pub fn ai_key_recognise(text: String) -> AiKeyGuess {
+    let found = lumen_ai::read_key(&text);
+    AiKeyGuess {
+        key: found.is_some(),
+        provider: found.and_then(|p| p.company).and_then(provider),
+    }
+}
+
+/// A key that works and is saved.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AiKeySaved {
+    /// Whose it is.
+    pub provider: AiProvider,
+    /// The models it may use, the best choice first. Empty for Claude, whose models are fixed.
+    pub models: Vec<String>,
+}
+
+/// Asks a company whether it takes the key, and for the models it may use.
+async fn models_for(company: Company, key: &str) -> Result<Vec<String>, AiError> {
+    if let Some(chat) = Chat::new(company, key)? {
+        return chat.models().await;
+    }
+    lumen_ai::check_claude(&lumen_ai::claude(key)?).await?;
+    Ok(Vec::new())
+}
+
+/// Checks a key with its company and saves it in the OS keychain. It goes to one company only:
+/// the one it is recognised as, or else the one the person named.
 ///
 /// # Errors
-/// Fails if it can't be a key or the keychain refused.
+/// Fails while AI is off, if nobody said whose key it is, if the company doesn't take it, or
+/// if the keychain refused.
 #[tauri::command]
-pub async fn ai_key_set(state: State<'_, AiState>, key: Option<String>) -> Result<(), IpcError> {
+pub async fn ai_key_save(
+    state: State<'_, AiState>,
+    store: State<'_, Arc<Store>>,
+    text: String,
+    provider: Option<AiProvider>,
+) -> Result<AiKeySaved, IpcError> {
+    ensure_on(&store).await?;
+    let (key, to) = key_and_owner(&text, provider)?;
+    let owner = company(to).ok_or_else(whose)?;
+    let models = models_for(owner, &key).await.map_err(|e| match e {
+        AiError::WrongKey(_) => bad(
+            "ai_key",
+            &format!(
+                "{} didn’t accept this key, so it wasn’t saved. Check that you copied all of it. A new key can take a minute to work.",
+                owner.name()
+            ),
+        ),
+        e => e.into(),
+    })?;
     let state = state.inner().clone();
-    let done = blocking(move || match key {
-        Some(key) => state.keys().set(&key),
-        None => state.keys().clear(),
-    })
-    .await?;
+    if blocking(move || state.keys().set(owner, &key)).await? {
+        Ok(AiKeySaved {
+            provider: to,
+            models,
+        })
+    } else {
+        Err(bad(
+            "ai_key",
+            "The key works, but it wasn’t saved. Check that Lumen may use the keychain.",
+        ))
+    }
+}
+
+/// The key in a text and whose it is. What the key itself says counts, not `named`.
+fn key_and_owner(text: &str, named: Option<AiProvider>) -> Result<(String, AiProvider), IpcError> {
+    let found = lumen_ai::read_key(text).ok_or_else(|| {
+        bad(
+            "ai_key",
+            "That doesn’t look like an API key. Check that you copied the whole key.",
+        )
+    })?;
+    let owner = found.company.and_then(provider).or(named);
+    Ok((found.key, owner.ok_or_else(whose)?))
+}
+
+fn whose() -> IpcError {
+    bad("ai_key", "Choose which company this key is from.")
+}
+
+async fn ensure_on(store: &Arc<Store>) -> Result<(), IpcError> {
+    let store = Arc::clone(store);
+    let on = blocking(move || stored_settings(&store).ai).await?;
+    if on { Ok(()) } else { Err(off()) }
+}
+
+/// Forgets a company's key.
+///
+/// # Errors
+/// Fails if the keychain didn't let it go.
+#[tauri::command]
+pub async fn ai_key_remove(
+    state: State<'_, AiState>,
+    provider: AiProvider,
+) -> Result<(), IpcError> {
+    let state = state.inner().clone();
+    let done = blocking(move || company(provider).is_none_or(|c| state.keys().clear(c))).await?;
     if done {
         Ok(())
     } else {
         Err(bad(
             "ai_key",
-            "That wasn’t saved. Check that you copied the whole key, and that Lumen may use the keychain.",
+            "The key wasn’t removed. Check that Lumen may use the keychain.",
         ))
     }
+}
+
+/// The models a saved key may use, the best choice first. Asks the company, so only on a click.
+///
+/// # Errors
+/// Fails while AI is off, without a key, or if the company can't be asked.
+#[tauri::command]
+pub async fn ai_models(
+    state: State<'_, AiState>,
+    store: State<'_, Arc<Store>>,
+    provider: AiProvider,
+) -> Result<Vec<String>, IpcError> {
+    ensure_on(&store).await?;
+    let owner = company(provider).ok_or_else(whose)?;
+    let state = state.inner().clone();
+    let key = blocking(move || state.keys().get(owner)).await?;
+    let key = key.ok_or(AiError::WrongKey(owner))?;
+    Ok(models_for(owner, &key).await?)
 }
 
 /// The Ollama models installed on this computer. Models that run on Ollama's servers are left
@@ -485,6 +683,46 @@ mod tests {
             let started = state.start(id, async { panic!("sent") });
             assert_eq!(started.map(|_| ()).unwrap_err().code, "ai_cancelled");
         }
+    }
+
+    #[test]
+    fn every_company_is_one_choice_in_the_settings() {
+        for company_ in Company::ALL {
+            assert_eq!(provider(company_).and_then(company), Some(company_));
+        }
+        assert_eq!(company(AiProvider::Ollama), None);
+        // As saved by the first versions.
+        let old: Settings =
+            serde_json::from_str(r#"{"ai":true,"aiProvider":"claude","claudeModel":"haiku"}"#)
+                .unwrap();
+        let claude = Destination::Claude(lumen_ai::ClaudeModel::Haiku);
+        assert_eq!(Destination::of(&old), Some(claude));
+        let new: Settings = serde_json::from_str(
+            r#"{"ai":true,"aiProvider":"google","aiModels":{"google":"gemini-x"}}"#,
+        )
+        .unwrap();
+        let google = Destination::Chat {
+            company: Company::Google,
+            model: "gemini-x".into(),
+        };
+        assert_eq!(Destination::of(&new), Some(google));
+    }
+
+    #[test]
+    fn a_key_goes_to_its_own_company_or_the_one_that_was_named() {
+        let rest = "FAKEfake1234567890";
+        let owner = |text: String, named| key_and_owner(&text, named).map(|(_, to)| to);
+        let google = Some(AiProvider::Google);
+        assert_eq!(
+            owner(format!("gsk_{rest}"), google),
+            Ok(AiProvider::Groq),
+            "never sent to the wrong company"
+        );
+        assert_eq!(owner(format!("sk-{rest}"), google), Ok(AiProvider::Google));
+        assert_eq!(owner(format!("sk-{rest}"), None), Err(whose()));
+        assert_eq!(owner("hello".into(), google).unwrap_err().code, "ai_key");
+        let guess = ai_key_recognise(format!("LLM_API_KEY=sk-{rest}"));
+        assert_eq!((guess.key, guess.provider), (true, None));
     }
 
     #[test]

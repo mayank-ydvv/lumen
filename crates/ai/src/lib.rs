@@ -1,4 +1,4 @@
-//! AI help: Claude or a model on this computer. The only part of Lumen that sends what
+//! AI help: a company's model with one's own key, or a model on this computer. The only part of Lumen that sends what
 //! someone typed or saw to a model.
 //!
 //! A question becomes a [`Prompt`] once, with secrets taken out. The person sees that text and
@@ -6,37 +6,51 @@
 //! nothing here can run anything.
 
 mod answer;
+mod chat;
 mod claude;
 mod key;
 mod ollama;
 mod prompt;
 mod redact;
+mod service;
+#[cfg(test)]
+mod testing;
 
 pub use answer::Answer;
-pub use claude::{ClaudeModel, ask as ask_claude, client as claude};
+pub use chat::Chat;
+pub use claude::{ClaudeModel, ask as ask_claude, check as check_claude, client as claude};
 pub use key::KeyStore;
 pub use ollama::{Ollama, PORT};
 pub use prompt::{MAX_OUTPUT, Place, Prompt, Question, prompt};
 pub use redact::{MARK, Redacted, redact};
+pub use service::{Company, Pasted, read_key};
 
 /// Why there is no answer, for the person who asked.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum AiError {
     /// 401.
-    #[error("Claude didn’t accept the API key. Check it in Settings → AI.")]
-    WrongKey,
+    #[error("{} didn’t accept the API key. Check it in Settings → AI.", .0.name())]
+    WrongKey(Company),
     /// 402.
-    #[error("Your Anthropic account has no credit left. You can add some in the Claude Console.")]
-    NoCredit,
+    #[error("Your account at {} has no credit left. Add some there, or choose another model or company in Settings → AI.", .0.name())]
+    NoCredit(Company),
     /// 429.
-    #[error("Too many questions in a short time. Wait a minute, then send it again.")]
+    #[error(
+        "Too many questions for now. Wait a minute, then send it again. A free account may also have reached its limit for today."
+    )]
     TooMany,
     /// The service is overloaded or broken.
-    #[error("Claude is busy right now. Try again in a moment.")]
-    Busy,
+    #[error("{} is busy right now. Try again in a moment.", .0.name())]
+    Busy(Company),
     /// No connection.
-    #[error("Can’t reach Claude. Check your internet connection.")]
-    Offline,
+    #[error("Can’t reach {}. Check your internet connection.", .0.name())]
+    Offline(Company),
+    /// The company doesn't have this model any more, or not for this key.
+    #[error("{} doesn’t offer that model to you. Choose another one in Settings → AI.", .0.name())]
+    GoneModel(Company),
+    /// The key is good for no model that could answer.
+    #[error("{} accepted the key but offers no model that can answer questions.", .0.name())]
+    NoModels(Company),
     /// Nothing listens at Ollama's port.
     #[error("Ollama isn’t running on this computer. Start it, then try again.")]
     NoOllama,

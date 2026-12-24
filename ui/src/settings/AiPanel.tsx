@@ -1,14 +1,20 @@
 import { useEffect, useState } from 'react';
 import { errorMessage } from '../ipc';
-import { aiKeySet, aiKeyStatus, aiOllamaModels, type AiKeyStatus } from '../ipc/ai';
+import {
+  aiKeyRemove,
+  aiKeyStatus,
+  aiModels,
+  aiOllamaModels,
+  type AiKeyStatus,
+  type AiProvider,
+} from '../ipc/ai';
 import { flushSettings, useSettings } from '../store/settings';
-import { Button, input, Problem } from '../workflows/ui';
-import { Row, Section, Segmented, Select, Switch, TextField } from './controls';
+import { Button, Problem } from '../workflows/ui';
+import { GetKey, PasteKey } from './ApiKey';
+import { COMPANIES, COMPANY_OPTIONS, type Company } from './companies';
+import { Row, Section, Select, Switch, TextField } from './controls';
 
-const PROVIDERS = [
-  { value: 'claude', label: 'Claude' },
-  { value: 'ollama', label: 'Ollama' },
-] as const;
+const WHO = [...COMPANY_OPTIONS, { value: 'ollama', label: 'Ollama (on this computer)' }];
 
 const MODELS = [
   { value: 'opus', label: 'Opus 5.6 (best answers)' },
@@ -20,6 +26,8 @@ const MODELS = [
 export function AiPanel() {
   const { ai, aiProvider } = useSettings((s) => s.settings);
   const update = useSettings((s) => s.update);
+  // Counts saved keys, so that a new one is looked at again.
+  const [found, setFound] = useState<{ from: Company; models: string[]; n: number } | null>(null);
   return (
     <>
       <Section title="AI help">
@@ -37,46 +45,162 @@ export function AiPanel() {
             }}
           />
         </Row>
-        {ai && (
-          <Row
-            label="Who answers"
-            hint="Claude answers over the internet with your own Anthropic account. Ollama runs a model on this computer, so nothing leaves it."
-          >
-            <Segmented
-              label="Who answers"
-              value={aiProvider}
-              options={PROVIDERS}
-              onChange={(v) => {
-                update({ aiProvider: v });
-              }}
-            />
-          </Row>
-        )}
       </Section>
-      {ai && (aiProvider === 'claude' ? <Claude /> : <LocalModels />)}
+      {ai && (
+        <>
+          <PasteKey
+            onSaved={(from, models) => {
+              setFound((f) => ({ from, models, n: (f?.n ?? 0) + 1 }));
+            }}
+          />
+          <Section title="Who answers">
+            <Row
+              label="Who answers"
+              hint="Companies answer over the internet with your own key. Ollama runs a model on this computer, so nothing leaves it."
+            >
+              <Select
+                label="Who answers"
+                value={aiProvider}
+                options={WHO}
+                width="w-56"
+                onChange={(v) => {
+                  update({ aiProvider: v as AiProvider });
+                }}
+              />
+            </Row>
+            {aiProvider === 'ollama' ? (
+              <LocalModels />
+            ) : (
+              <CompanyRows
+                key={`${aiProvider}${String(found?.n)}`}
+                company={aiProvider}
+                known={found?.from === aiProvider ? found.models : []}
+              />
+            )}
+          </Section>
+          <p className="leading-relaxed text-fg-muted">
+            This key is for questions only. The Agent panel runs Claude Code, which needs its own
+            sign-in with Anthropic.
+          </p>
+        </>
+      )}
     </>
   );
 }
 
-function Claude() {
+/** The model and the key at one company. */
+function CompanyRows({ company, known }: { company: Company; known: string[] }) {
+  const [status, setStatus] = useState<AiKeyStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { name, note } = COMPANIES[company];
+
+  const refresh = () =>
+    aiKeyStatus(company)
+      .then(setStatus)
+      .catch((err: unknown) => {
+        setError(errorMessage(err));
+      });
+  useEffect(() => {
+    void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mounted anew for each company
+  }, []);
+
+  if (!status) return error === null ? null : <Problem>{error}</Problem>;
+  if (!status.keychain) {
+    return <Problem>This system has no keychain, so Lumen can’t keep an API key safely.</Problem>;
+  }
+  return (
+    <>
+      {status.saved && (company === 'claude' ? <ClaudeModel /> : <Model {...{ company, known }} />)}
+      <Row label={`Key for ${name}`} hint={note}>
+        {status.saved ? (
+          <span className="flex items-center gap-2.5">
+            <span className="text-fg-muted">Saved</span>
+            <Button
+              onClick={() => {
+                setError(null);
+                aiKeyRemove(company)
+                  .catch((err: unknown) => {
+                    setError(errorMessage(err));
+                  })
+                  .finally(() => void refresh());
+              }}
+            >
+              Remove
+            </Button>
+          </span>
+        ) : (
+          <GetKey from={company} />
+        )}
+      </Row>
+      {error !== null && <Problem>{error}</Problem>}
+    </>
+  );
+}
+
+function Model({ company, known }: { company: Company; known: string[] }) {
+  const model = useSettings((s) => s.settings.aiModels[company]) ?? '';
+  const [models, setModels] = useState(known);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const options = [...new Set([...(model === '' ? [] : [model]), ...models])];
+
+  // Asks the company, so only on a click.
+  const look = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      setModels(await aiModels(company));
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+    setBusy(false);
+  };
+
+  return (
+    <>
+      <Row label="Model" hint="The one Lumen suggests first does well and costs little.">
+        <div className="flex items-center gap-2">
+          {options.length > 0 && (
+            <Select
+              label="Model"
+              value={model}
+              options={options.map((name) => ({ value: name, label: name }))}
+              width="w-56"
+              onChange={(v) => {
+                const { settings, update } = useSettings.getState();
+                update({ aiModels: { ...settings.aiModels, [company]: v } });
+              }}
+            />
+          )}
+          {models.length === 0 && (
+            <Button disabled={busy} onClick={() => void look()}>
+              {busy ? 'Looking…' : 'Show others'}
+            </Button>
+          )}
+        </div>
+      </Row>
+      {error !== null && <Problem>{error}</Problem>}
+    </>
+  );
+}
+
+function ClaudeModel() {
   const model = useSettings((s) => s.settings.claudeModel);
   const update = useSettings((s) => s.update);
   return (
-    <Section title="Claude">
-      <Row label="Model" hint={HINTS[model]}>
-        <Select
-          label="Model"
-          value={model}
-          options={MODELS}
-          width="w-56"
-          onChange={(v) => {
-            const chosen = MODELS.find((m) => m.value === v);
-            if (chosen) update({ claudeModel: chosen.value });
-          }}
-        />
-      </Row>
-      <ApiKey />
-    </Section>
+    <Row label="Model" hint={HINTS[model]}>
+      <Select
+        label="Model"
+        value={model}
+        options={MODELS}
+        width="w-56"
+        onChange={(v) => {
+          const chosen = MODELS.find((m) => m.value === v);
+          if (chosen) update({ claudeModel: chosen.value });
+        }}
+      />
+    </Row>
   );
 }
 
@@ -87,79 +211,6 @@ const HINTS = {
   sonnet: FALLBACK,
   haiku: undefined,
 };
-
-/** The key goes to the core once and can't be read back. */
-function ApiKey() {
-  const [status, setStatus] = useState<AiKeyStatus | null>(null);
-  const [key, setKey] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  const refresh = () =>
-    aiKeyStatus()
-      .then(setStatus)
-      .catch((err: unknown) => {
-        setError(errorMessage(err));
-      });
-  useEffect(() => {
-    void refresh();
-  }, []);
-
-  const change = async (to: string | null) => {
-    setError(null);
-    setKey('');
-    try {
-      await aiKeySet(to);
-    } catch (err) {
-      setError(errorMessage(err));
-    }
-    await refresh();
-  };
-
-  if (!status) return error === null ? null : <Problem>{error}</Problem>;
-  if (!status.keychain) {
-    return <Problem>This system has no keychain, so Lumen can’t keep an API key safely.</Problem>;
-  }
-  return (
-    <>
-      <Row
-        label="API key"
-        hint="From the Claude Console (platform.claude.com). It is kept in your system’s keychain. Questions are billed to your account."
-      >
-        {status.saved ? (
-          <span className="flex items-center gap-2.5">
-            <span className="text-fg-muted">Saved</span>
-            <Button onClick={() => void change(null)}>Remove</Button>
-          </span>
-        ) : (
-          <form
-            className="flex items-center gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (key.trim() !== '') void change(key);
-            }}
-          >
-            <input
-              type="password"
-              aria-label="API key"
-              placeholder="sk-ant-…"
-              autoComplete="off"
-              spellCheck={false}
-              value={key}
-              onChange={(e) => {
-                setKey(e.target.value);
-              }}
-              className={`${input} w-44 font-mono text-[12px]`}
-            />
-            <Button primary submit disabled={key.trim() === ''}>
-              Save
-            </Button>
-          </form>
-        )}
-      </Row>
-      {error !== null && <Problem>{error}</Problem>}
-    </>
-  );
-}
 
 function LocalModels() {
   const { ollamaModel, ollamaPort } = useSettings((s) => s.settings);
@@ -185,7 +236,7 @@ function LocalModels() {
 
   const options = [...new Set([...(ollamaModel === '' ? [] : [ollamaModel]), ...(models ?? [])])];
   return (
-    <Section title="Ollama">
+    <>
       <Row
         label="Model"
         hint="The models installed on this computer. Models that run on Ollama’s own servers are left out."
@@ -224,6 +275,6 @@ function LocalModels() {
           <code className="font-mono text-[12px]">ollama pull</code>, then look again.
         </p>
       )}
-    </Section>
+    </>
   );
 }

@@ -106,7 +106,11 @@ VITE_LUMEN_BENCH=1 pnpm tauri build --no-bundle                        # app wit
 Off until you switch it on in Settings → AI. You see the exact text, with secrets removed as far as Lumen recognises them,
 and nothing is sent until you press Send. Answers are put at the prompt, never run.
 
-- **Claude** uses your own API key, which is kept in the system keychain. Lumen ignores `ANTHROPIC_API_KEY`.
+- **Paste any key:** Google Gemini, OpenAI, Claude, Groq, OpenRouter, Mistral, DeepSeek or xAI. Lumen sees whose it is by how it
+  starts, or by the name in a line such as `GROQ_API_KEY=…`. If that isn't certain it asks you; it never tries a key at several
+  companies. Keys are kept in the system keychain, one per company. Lumen reads none from the environment.
+- **What a company does with your text** differs, and Settings says it. On Google's free tier Google may use it, and people may
+  read it.
 - **Ollama** is reached on `127.0.0.1` only. Models that run on Ollama's own servers are refused.
 
 ## Agent panel (runs Claude Code)

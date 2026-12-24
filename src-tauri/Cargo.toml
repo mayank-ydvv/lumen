@@ -12,7 +12,7 @@ name = "lumen_lib"
 
 [features]
 # Runs a script inside the window, for tests and measurements. Never in a release.
-drive = []
+drive = ["lumen-ai/stand-in"]
 
 [build-dependencies]
 tauri-build.workspace = true

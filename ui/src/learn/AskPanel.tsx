@@ -3,6 +3,7 @@ import { Dialog } from 'radix-ui';
 import { useEffect, useState } from 'react';
 import type { AiAnswer, AiPreview } from '../ipc/ai';
 import type { CommandExplanation } from '../ipc/learn';
+import { COMPANIES, warning } from '../settings/companies';
 import { useSettings } from '../store/settings';
 import { useUi } from '../store/ui';
 import { focusedSession } from '../terminal/focused';
@@ -117,7 +118,8 @@ function Off() {
     <>
       <p className="leading-relaxed text-fg-muted">
         AI help is off. It can turn plain words into a command and explain why a command failed,
-        with Claude or with a model on this computer. You see every text before it is sent.
+        with your own key for Gemini, ChatGPT, Claude or others, or with a model on this computer.
+        You see every text before it is sent.
       </p>
       <Buttons>
         <SettingsButton />
@@ -162,20 +164,22 @@ function Write({ open }: { open: Ask }) {
 }
 
 function Preview({ preview, sending }: { preview: AiPreview; sending: boolean }) {
-  const { model, local, removed } = preview;
+  const { model, to, removed } = preview;
+  const careful = to === 'ollama' ? null : warning(to, model);
   return (
     <>
       <p className="leading-relaxed text-fg-muted">
-        {local ? (
+        {to === 'ollama' ? (
           <>
             This text goes to <b className="font-medium text-fg">{model}</b> on this computer.
           </>
         ) : (
           <>
-            This text goes to <b className="font-medium text-fg">{model}</b> at Anthropic, over the
-            internet.
+            This text goes to <b className="font-medium text-fg">{model}</b> at{' '}
+            {to === 'claude' ? 'Anthropic' : COMPANIES[to].name}, over the internet.
           </>
         )}
+        {careful !== null && ` ${careful}`}
       </p>
       <pre
         tabIndex={0}

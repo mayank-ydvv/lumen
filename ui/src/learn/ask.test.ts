@@ -13,7 +13,7 @@ vi.mock('../ipc/ai', () => ({ aiPrepare, aiSend, aiCancel }));
 const preview: AiPreview = {
   id: 7,
   model: 'M',
-  local: false,
+  to: 'claude',
   instructions: 'i',
   message: 'm',
   removed: 0,

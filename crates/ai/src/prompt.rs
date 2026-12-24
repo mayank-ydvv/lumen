@@ -12,7 +12,7 @@ const MAX_COMMAND: usize = 4 * 1024;
 pub const SYSTEM: &str = "\
 You help someone use the terminal. They may be a beginner.
 
-Answer with two things:
+Answer with one JSON object and nothing else. It has two strings:
 - command: one command line for their shell and system that does what they need. Exactly one \
 line, no comments and no prompt sign. Use placeholders in capitals, such as FILE, for what you \
 can't know. Leave it empty if no command would help or the request isn't about the terminal.

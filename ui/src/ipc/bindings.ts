@@ -421,19 +421,37 @@ export const commands = {
 	/** Stops a request and forgets a prepared question. */
 	aiCancel: (id: number, options?: InvokeOptions) => __TAURI_INVOKE<void>("ai_cancel", { id }, options),
 	/**
-	 * Whether an API key is saved. The key itself never goes to the UI.
+	 * Whether an API key for this company is saved. The key itself never goes to the UI.
 	 * 
 	 * # Errors
 	 * Fails if the background job could not run.
 	 */
-	aiKeyStatus: (options?: InvokeOptions) => __TAURI_INVOKE<AiKeyStatus>("ai_key_status", undefined, options),
+	aiKeyStatus: (provider: AiProvider, options?: InvokeOptions) => __TAURI_INVOKE<AiKeyStatus>("ai_key_status", { provider }, options),
+	/** Looks at a key, or a line of an `.env` file with one, without sending it anywhere. */
+	aiKeyRecognise: (text: string, options?: InvokeOptions) => __TAURI_INVOKE<AiKeyGuess_Serialize>("ai_key_recognise", { text }, options),
 	/**
-	 * Saves the API key in the OS keychain, or forgets it.
+	 * Checks a key with its company and saves it in the OS keychain. It goes to one company only:
+	 * the one it is recognised as, or else the one the person named.
 	 * 
 	 * # Errors
-	 * Fails if it can't be a key or the keychain refused.
+	 * Fails while AI is off, if nobody said whose key it is, if the company doesn't take it, or
+	 * if the keychain refused.
 	 */
-	aiKeySet: (key: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("ai_key_set", { key }, options),
+	aiKeySave: (text: string, provider: AiProvider | null, options?: InvokeOptions) => __TAURI_INVOKE<AiKeySaved>("ai_key_save", { text, provider }, options),
+	/**
+	 * Forgets a company's key.
+	 * 
+	 * # Errors
+	 * Fails if the keychain didn't let it go.
+	 */
+	aiKeyRemove: (provider: AiProvider, options?: InvokeOptions) => __TAURI_INVOKE<null>("ai_key_remove", { provider }, options),
+	/**
+	 * The models a saved key may use, the best choice first. Asks the company, so only on a click.
+	 * 
+	 * # Errors
+	 * Fails while AI is off, without a key, or if the company can't be asked.
+	 */
+	aiModels: (provider: AiProvider, options?: InvokeOptions) => __TAURI_INVOKE<string[]>("ai_models", { provider }, options),
 	/**
 	 * The Ollama models installed on this computer. Models that run on Ollama's servers are left
 	 * out.
@@ -1185,7 +1203,34 @@ export type AiAnswer_Serialize = {
 	dangers: DangerRule[],
 };
 
-/**  Whether Claude can be used. */
+/**  What was typed or pasted as a key. */
+export type AiKeyGuess = AiKeyGuess_Serialize | AiKeyGuess_Deserialize;
+
+/**  What was typed or pasted as a key. */
+export type AiKeyGuess_Deserialize = {
+	/**  It can be a key. */
+	key: boolean,
+	/**  Whose it is; `null` if only the person can know. */
+	provider?: AiProvider | null,
+};
+
+/**  What was typed or pasted as a key. */
+export type AiKeyGuess_Serialize = {
+	/**  It can be a key. */
+	key: boolean,
+	/**  Whose it is; `null` if only the person can know. */
+	provider: AiProvider | null,
+};
+
+/**  A key that works and is saved. */
+export type AiKeySaved = {
+	/**  Whose it is. */
+	provider: AiProvider,
+	/**  The models it may use, the best choice first. Empty for Claude, whose models are fixed. */
+	models: string[],
+};
+
+/**  Whether a company can be used. */
 export type AiKeyStatus = {
 	/**  A key is saved. */
 	saved: boolean,
@@ -1199,8 +1244,8 @@ export type AiPreview = {
 	id: number,
 	/**  The model it goes to. */
 	model: string,
-	/**  It stays on this computer. */
-	local: boolean,
+	/**  Who gets it. Ollama is this computer. */
+	to: AiProvider,
 	/**  Lumen's instructions to the model. */
 	instructions: string,
 	/**  The question and what goes with it. */
@@ -1209,12 +1254,26 @@ export type AiPreview = {
 	removed: number,
 };
 
-/**  Who answers AI questions. */
+/**  Who answers AI questions. All but Ollama need the person's own API key. */
 export type AiProvider = 
-/**  Claude, with the person's own API key. */
+/**  Claude. */
 "claude" | 
 /**  A model on this computer. */
-"ollama";
+"ollama" | 
+/**  Google Gemini. */
+"google" | 
+/**  `OpenAI`. */
+"openAi" | 
+/**  Groq. */
+"groq" | 
+/**  `OpenRouter`. */
+"openRouter" | 
+/**  Mistral. */
+"mistral" | 
+/**  `DeepSeek`. */
+"deepSeek" | 
+/**  xAI (Grok). */
+"xai";
 
 /**  What the person asks. */
 export type AiQuestion = AiQuestion_Serialize | AiQuestion_Deserialize;
@@ -3524,6 +3583,8 @@ export type Settings_Deserialize = {
 	aiProvider?: AiProvider,
 	/**  The Claude model. */
 	claudeModel?: ClaudeModel,
+	/**  The model chosen at each of the other companies. */
+	aiModels?: Partial<{ [key in AiProvider]: string }>,
 	/**  The Ollama model; empty until one is chosen. */
 	ollamaModel?: string,
 	/**  The port Ollama listens on, on this computer. */
@@ -3597,6 +3658,8 @@ export type Settings_Serialize = {
 	aiProvider: AiProvider,
 	/**  The Claude model. */
 	claudeModel: ClaudeModel,
+	/**  The model chosen at each of the other companies. */
+	aiModels: Partial<{ [key in AiProvider]: string }>,
 	/**  The Ollama model; empty until one is chosen. */
 	ollamaModel: string,
 	/**  The port Ollama listens on, on this computer. */

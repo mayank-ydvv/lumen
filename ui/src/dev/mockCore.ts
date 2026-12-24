@@ -10,7 +10,7 @@ import { emit } from '@tauri-apps/api/event';
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import { IPC_SCHEMA, type Settings } from '../ipc';
 import type { BuilderChosen, BuilderForm, CommandExplanation } from '../ipc/learn';
-import type { AiAnswer, AiPreview, AiQuestion } from '../ipc/ai';
+import type { AiAnswer, AiKeySaved, AiPreview, AiProvider, AiQuestion } from '../ipc/ai';
 import type { LessonList, LessonProgress, LessonStep, LessonTodo } from '../ipc/lessons';
 import course from './course.json';
 import { isPractice, mockPractice, practiceAt, resumeAt, startPractice } from './mockPractice';
@@ -643,8 +643,38 @@ function mockLessons(): LessonList {
 /** AI, without a model. Sent and cancelled ids are there for the end-to-end tests. */
 const aiSent: number[] = [];
 const aiCancelled: number[] = [];
-Object.assign(window, { lumenMockAi: { sent: aiSent, cancelled: aiCancelled } });
-let aiKeySaved = false;
+const aiKeys = new Set<AiProvider>();
+/** Keys that were sent to a company, for the end-to-end tests. */
+const aiAsked: string[] = [];
+const MOCK_MODELS = ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-3.8-flash'];
+
+/** A few of the core's rules, enough for the browser tests. */
+function mockWhose(text: string): { key: boolean; provider: AiProvider | null } {
+  const key = text.trim().split('=').at(-1) ?? '';
+  const starts: [string, AiProvider][] = [
+    ['sk-ant-', 'claude'],
+    ['AQ.', 'google'],
+    ['gsk_', 'groq'],
+  ];
+  const provider = starts.find(([start]) => key.startsWith(start))?.[1] ?? null;
+  return { key: key.length >= 16, provider };
+}
+
+function mockSaveKey(text: string, named: AiProvider | null): AiKeySaved {
+  const provider = mockWhose(text).provider ?? named;
+  // eslint-disable-next-line @typescript-eslint/only-throw-error -- what the core sends
+  if (!provider) throw { code: 'ai_key', message: 'Choose which company this key is from.' };
+  aiAsked.push(provider);
+  if (text.includes('wrong')) {
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- what the core sends
+    throw { code: 'ai_key', message: 'They didn’t accept this key, so it wasn’t saved.' };
+  }
+  aiKeys.add(provider);
+  return { provider, models: provider === 'claude' ? [] : MOCK_MODELS };
+}
+Object.assign(window, {
+  lumenMockAi: { sent: aiSent, cancelled: aiCancelled, asked: aiAsked },
+});
 let mockQuestion: { id: number; question: AiQuestion } | undefined;
 
 function mockPrepare(question: AiQuestion): AiPreview {
@@ -654,8 +684,8 @@ function mockPrepare(question: AiQuestion): AiPreview {
     throw { code, message };
   };
   if (settings?.ai !== true) refuse('ai_off', 'AI help is switched off.');
-  const local = settings?.aiProvider === 'ollama';
-  if (!local && !aiKeySaved) refuse('ai_setup', 'Add your Anthropic API key first.');
+  const to = settings?.aiProvider ?? 'claude';
+  if (to !== 'ollama' && !aiKeys.has(to)) refuse('ai_setup', 'Add your API key first.');
   const id = nextPrompt++;
   mockQuestion = { id, question };
   const place = 'System: macOS\nShell: zsh\nFolder: ~/projects/lumen\n\n';
@@ -666,8 +696,11 @@ function mockPrepare(question: AiQuestion): AiPreview {
   const message = said.replace(/(password=)\S+/g, '$1[removed]');
   return {
     id,
-    model: local ? (settings.ollamaModel ?? '') : 'Claude Opus 5.6',
-    local,
+    model:
+      to === 'claude'
+        ? 'Claude Opus 5.6'
+        : ((to === 'ollama' ? settings?.ollamaModel : settings?.aiModels?.[to]) ?? ''),
+    to,
     instructions: 'You help someone use the terminal. They may be a beginner.',
     message: place + message,
     removed: message === said ? 0 : 1,
@@ -1056,10 +1089,16 @@ export function installMockCore(): void {
           aiCancelled.push(a.id as number);
           return null;
         case 'ai_key_status':
-          return { saved: aiKeySaved, keychain: true };
-        case 'ai_key_set':
-          aiKeySaved = a.key !== null;
+          return { saved: aiKeys.has(a.provider as AiProvider), keychain: true };
+        case 'ai_key_recognise':
+          return mockWhose(a.text as string);
+        case 'ai_key_save':
+          return mockSaveKey(a.text as string, a.provider as AiProvider | null);
+        case 'ai_key_remove':
+          aiKeys.delete(a.provider as AiProvider);
           return null;
+        case 'ai_models':
+          return MOCK_MODELS;
         case 'ai_ollama_models':
           return ['llama3.2:latest', 'qwen3:8b'];
         case 'lessons_list':

@@ -34,7 +34,9 @@ also has the ones of VS Code and iTerm.
 ## AI help (off until you turn it on)
 Turn plain English into a command, or ask why something failed. You see the exact text before it is sent, with secrets
 removed as far as Lumen recognises them, and nothing is sent until you press *Send*. Answers are never run for you. It works
-with your own Claude API key, or with Ollama on your own computer.
+with your own key for Google Gemini, OpenAI, Claude, Groq, OpenRouter, Mistral, DeepSeek or xAI: paste it in *Settings → AI*
+and Lumen sees whose it is. Or use Ollama on your own computer, without a key. The key is only for these questions. The Agent
+panel runs Claude Code, which needs its own sign-in with Anthropic.
 
 ## Projects
 - **Git:** stage files or parts of them, commit, switch branches, solve conflicts part by part. Your own `git` does the

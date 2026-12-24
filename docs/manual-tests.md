@@ -293,6 +293,21 @@ the real app on macOS 27 (2026-12-23). Use a throwaway project, and in Docker a 
 | 13 | The drop-down window | The same page | | | |
 | 14 | The line above the input line | The same text as the prompt in the Mac's Terminal (`name@computer ~ %`), also after `cd` | app ✅ (not after `cd`) | | |
 
+## AI help with any key
+
+"App ✅" was played by a script in the real macOS app (2026-12-24) with made-up keys, a stand-in for the company on this computer and a
+keychain in memory. No real key was used.
+
+| # | Step | Expected | macOS | Linux | Windows |
+|---|---|---|---|---|---|
+| 1 | Settings → AI, switch on, paste a key of your own, *Save and check* | It names the company, then says that the key works and picks a model | app ✅ with a stand-in | | |
+| 2 | Paste a whole line, such as `LLM_API_KEY=…` | The same | app ✅ with a stand-in | | |
+| 3 | A key that only starts with `sk-` | "Whose key is it?", and nothing is sent before you say so | app ✅ | | |
+| 4 | A key with a wrong letter | The company doesn't accept it; it isn't saved | app ✅ with a stand-in | | |
+| 5 | Ask AI for a command | The preview names company and model; the answer goes to the prompt and doesn't run | app ✅ with a stand-in | | |
+| 6 | Quit, start again, ask once more | The key is still there | | | |
+| 7 | *Remove* the key | It is gone from the keychain too | | | |
+
 ## The Claude Code course
 
 "App ✅" was played by a script inside the real app on macOS 27 (2026-12-24) with a throwaway home and the screen locked, so nobody has looked at

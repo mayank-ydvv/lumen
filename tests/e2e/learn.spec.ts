@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { check } from './axe.js';
 import { box, palette, ran } from './helpers.js';
 
 const dialog = (page: Page) => page.getByTestId('danger-dialog');
@@ -220,6 +221,65 @@ test('a lesson from start to finish, beside the terminal', async ({ page }) => {
 const ai = (page: Page) =>
   page.evaluate(() => (window as unknown as { lumenMockAi: Record<string, number[]> }).lumenMockAi);
 
+test('a key of any company is recognised, checked there only, and used', async ({ page }) => {
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await palette(page, 'ask ai for', 'Ask AI for a command');
+  await page.keyboard.press('Enter');
+  await page.getByRole('switch', { name: 'Let me ask an AI' }).click();
+  const key = page.getByLabel('Paste your AI key');
+  const save = page.getByRole('button', { name: 'Save and check' });
+  const asked = async () => (await ai(page)).asked;
+  await expect(save).toHaveCount(0);
+
+  // Nobody can tell whose this is, so nobody gets it until the person says so.
+  await key.fill('sk-0123456789abcdef');
+  const whose = page.getByRole('combobox', { name: 'Whose key is it?' });
+  await expect(whose).toBeVisible();
+  await expect(save).toBeDisabled();
+  await key.press('Enter');
+  expect(await asked()).toEqual([]);
+  await whose.click();
+  await page.getByRole('option', { name: 'DeepSeek' }).click();
+  await expect(save).toBeEnabled();
+  await page.screenshot({ path: 'results/ai-key-unclear.png', animations: 'disabled' });
+
+  // A whole line from an .env file.
+  await key.fill('LLM_API_KEY=AQ.wrong-0123456789abcdef');
+  await expect(page.getByText('This is a key for Google Gemini.')).toBeVisible();
+  await expect(whose).toHaveCount(0);
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('wasn’t saved');
+  await key.fill('LLM_API_KEY=AQ.good-0123456789abcdef');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await check(page, 'AI key');
+  await page.screenshot({ path: 'results/ai-key.png', animations: 'disabled' });
+  await key.press('Enter');
+  await expect(page.getByText('It works. Google Gemini answers')).toBeVisible();
+  await expect(key).toHaveValue('');
+  expect(await asked()).toEqual(['google', 'google']);
+  await expect(page.getByRole('combobox', { name: 'Who answers' })).toHaveText('Google Gemini');
+  const model = page.getByRole('combobox', { name: 'Model' });
+  await expect(model).toHaveText('gemini-3.5-flash-lite');
+  await model.click();
+  await page.getByRole('option', { name: 'gemini-helium' }).click();
+  await page.screenshot({ path: 'results/ai-key-saved.png', animations: 'disabled' });
+
+  await page.getByRole('button', { name: 'Close settings' }).click();
+  await palette(page, 'ask ai for', 'Ask AI for a command');
+  await page.getByLabel('What do you want to do?').fill('make a commit');
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('gemini-helium at Google Gemini, over the internet.');
+  await expect(dialog).toContainText('people may read it');
+  await page.keyboard.press('Escape');
+
+  // Without its key, nothing can be asked.
+  await palette(page, 'open settings', 'Settings');
+  await page.getByRole('tab', { name: 'AI' }).click();
+  await page.getByRole('button', { name: 'Remove' }).click();
+  await expect(page.getByRole('button', { name: 'Get a key from Google Gemini' })).toBeVisible();
+});
+
 test('AI is off at first, shows every text before sending, and never runs a command', async ({
   page,
 }) => {
@@ -234,7 +294,8 @@ test('AI is off at first, shows every text before sending, and never runs a comm
   await expect(page.getByRole('dialog')).toContainText('AI help is off');
   await page.keyboard.press('Enter');
   await page.getByRole('switch', { name: 'Let me ask an AI' }).click();
-  await page.getByLabel('API key').fill('sk-ant-not-a-real-key');
+  await page.getByLabel('Paste your AI key').fill('sk-ant-not-a-real-key');
+  await expect(page.getByText('This is a key for Claude.')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.screenshot({ path: 'results/ai-settings.png', animations: 'disabled' });
