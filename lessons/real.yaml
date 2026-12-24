@@ -72,7 +72,7 @@ steps:
     look: { inside: my-page }
     line: { posix: cd ~/my-page, fish: cd ~/my-page, powershell: cd ~/my-page }
     otherwise: "The terminal isn't in `my-page` yet."
-    after: "You are in `my-page`. The line below the frame shows it."
+    after: "You are in `my-page`. You can see it next to the place where you type."
   - title: Switch it on
     panel: true
     text: >-

@@ -42,6 +42,8 @@ const COMMANDS: &[&str] = &[
     "ssh_forget_secrets",
     "history_search",
     "recent_folders",
+    "computer_facts",
+    "computer_load",
     "block_output",
     "palette_rank",
     "pane_context",

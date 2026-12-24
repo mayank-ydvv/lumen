@@ -156,7 +156,7 @@ fn add_hooks(app: &AppHandle, store: &Store, opts: &mut SpawnOptions) {
         kind,
         &scripts,
         &opts.command.args,
-        settings.look == Some(Look::Notebook),
+        settings.look != Some(Look::Classic),
         getenv,
     ) {
         opts.command.args = hooks.args;

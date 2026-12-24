@@ -128,6 +128,14 @@ fn signal(name: &str, shell: u32) {
     let _ = Command::new("kill").args([name, "--", &group]).output();
 }
 
+/// How many programs a shell has started that still run, and itself.
+fn members(shell: u32) -> usize {
+    let listed = Command::new("ps").args(["-A", "-o", "pgid="]).output();
+    let listed = listed.map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
+    let group = shell.to_string();
+    listed.map_or(0, |all| all.lines().filter(|l| l.trim() == group).count())
+}
+
 impl Drop for Lasting {
     fn drop(&mut self) {
         signal("-KILL", self.shell.id()); // also what a lesson left in the background
@@ -174,8 +182,17 @@ fn go_through(lesson: &Lesson, (shell, kind, flags, ending): ShellRow, root: &Pa
         let (exit, output, now) = match &mut lasting {
             Some(shell) if exercise.task.contains("Ctrl+C") => {
                 let id = shell.shell.id();
+                let before = members(id);
                 let keys = std::thread::spawn(move || {
-                    std::thread::sleep(Duration::from_millis(600));
+                    // On a busy computer the program may take a while to start. Too early a key
+                    // would be lost, and the program would run on.
+                    for _ in 0..100 {
+                        if members(id) > before {
+                            break;
+                        }
+                        std::thread::sleep(Duration::from_millis(100));
+                    }
+                    std::thread::sleep(Duration::from_millis(300));
                     signal("-INT", id);
                 });
                 let ran = shell.run(&exercise.solution);

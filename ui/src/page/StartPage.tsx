@@ -1,14 +1,15 @@
 import { Folder, GraduationCap } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import type { BlockView } from '../blocks/blockView';
-import { recentFolders, type RecentFolder } from '../ipc/history';
-import { inPanel, useLessons } from '../learn/lessons';
+import { useLessons } from '../learn/lessons';
 import { OS } from '../platform';
 import { useSettings } from '../store/settings';
 import { cdCommand } from '../terminal/links';
 import { openSessions } from '../terminal/registry';
+import { folderName, gitText } from './start';
+import { useNextLesson } from './useNextLesson';
+import { useRecentFolders } from './useRecentFolders';
 import { useStart } from './useStart';
-import { folderName, gitText, nextLesson, usedText } from './start';
 
 /** Shorter than this, there is no point. */
 const LEAST = 90;
@@ -37,25 +38,14 @@ export function StartPage(props: {
   const { view, paneId, left, lesson } = props;
   const start = useStart(view);
   const pro = useSettings((s) => s.settings.skill === 'pro');
-  const [folders, setFolders] = useState<(RecentFolder & { used: string })[]>([]);
   const fresh = start !== null;
+  const folders = useRecentFolders(fresh);
 
   useEffect(() => {
     if (!fresh) return;
     const session = openSessions.get(paneId);
     session?.setHint('Type a command');
-    let gone = false;
-    recentFolders()
-      .then((found) => {
-        if (gone) return;
-        const now = Date.now();
-        setFolders(found.map((f) => ({ ...f, used: usedText(f.usedAt, now) })));
-      })
-      .catch((err: unknown) => {
-        console.warn('[lumen] no recent folders:', err);
-      });
     return () => {
-      gone = true;
       session?.setHint('');
     };
   }, [fresh, paneId]);
@@ -158,14 +148,8 @@ function Row(props: {
 
 /** The first lesson that isn't finished. */
 export function NextLesson() {
-  const beginner = useSettings((s) => s.settings.skill === 'beginner');
-  const lesson = useLessons((s) => nextLesson(s.list?.lessons ?? [], beginner));
-  useEffect(() => {
-    if (useLessons.getState().list === null) void useLessons.getState().load();
-  }, []);
-  // The open list or lesson says it already.
-  const open = useLessons((s) => s.open || inPanel(s.current));
-  if (!lesson || open) return null;
+  const lesson = useNextLesson();
+  if (!lesson) return null;
   return (
     <section aria-label="Your next lesson" className="shrink-0">
       <h2 className="flex items-center gap-2 text-[14.5px] font-semibold text-fg">

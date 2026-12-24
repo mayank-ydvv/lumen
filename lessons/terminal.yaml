@@ -24,7 +24,7 @@ steps:
       A terminal is always in one folder, and commands work on that folder. Lumen made a practice folder for you, so
       nothing here touches your own files.
     task: "Type `pwd` and press Enter. It asks: which folder is this?"
-    hint: "Click into the framed line, type the three letters `pwd`, then press Enter."
+    hint: "Click where you type commands, type the three letters `pwd`, then press Enter."
     solution: pwd
     check: { output: [practice] }
     after: >-
@@ -44,8 +44,8 @@ steps:
     solution: cd photos
     check: { folder: photos }
     after: >-
-      The computer answered nothing, and that is good news. In a terminal, silence means that it worked. The line
-      below the frame shows the folder you are in now.
+      The computer answered nothing, and that is good news. In a terminal, silence means that it worked. Next to
+      the place where you type you can see the folder you are in now.
   - title: Make a mistake on purpose
     text: Everyone mistypes commands, every day. It is worth seeing once what happens then.
     task: "Type `helo` and press Enter. There is no such command."

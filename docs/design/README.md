@@ -143,14 +143,16 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `lessons-1-computer.jpg` | Lessons in three courses that fold, and the first lessons of “How your computer works” with their drawings |
 | `lessons-2-computer.jpg` | More of that course: file endings, the way to a server, and a message that pretends to come from a bank |
 
-## Minimal (proposal, 2026-12-24)
-What you want: minimal, with few colours. One background, three greys, and the logo's yellow only for the prompt, the
+## Minimal, the main screen since 2026-12-24
+What you wanted: minimal, with few colours. One background, three greys, and the logo's yellow only for the prompt, the
 cursor and what you can click; a soft red only for a command that failed. From your pictures it keeps the logo in
-letters with the facts about the computer. Two earlier versions, a colourful one and a black and red one, were not it
-(Git history, `docs/design/sun` and `docs/design/eclipse`). `minimal/make.mjs` draws them; names and numbers are made
-up, and none of it is in the app yet.
+letters with the facts about the computer. The first two proposals, a colourful one and a black and red one, are now the
+themes *Sun* and *Eclipse*. `minimal/make.mjs` draws the proposal; names and numbers in it are made up.
 
 | File | Shows |
 |---|---|
-| `minimal/start.png` | A fresh tab: the logo, facts about the computer, recent folders, the next lesson |
-| `minimal/work.png` | Commands with their output, a grey note below, one line about the computer at the bottom |
+| `minimal/start.png`, `minimal/work.png` | The proposal you approved |
+| `minimal/app-start.png` | The interface (mock core): a fresh tab |
+| `minimal/app-work.png` | The interface: commands with their output, a grey note below, the computer in one line |
+| `minimal/app-themes.png` | *Settings → Appearance*: the looks and the first themes |
+| `minimal/app-sun.png`, `minimal/app-eclipse.png` | The themes *Sun* and *Eclipse*, with their own logos |

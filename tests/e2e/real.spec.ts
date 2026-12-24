@@ -5,7 +5,7 @@ import { look } from './playwright.config.js';
 
 /** The lesson that is for real: from the terminal to the Agent panel and back. */
 const settings = { skill: 'beginner', ai: false, reduceMotion: true };
-test.use({ storageState: look('notebook', 'notebook', settings) });
+test.use({ storageState: look('minimal', 'minimal', settings) });
 
 const drawer = (page: Page) => page.getByRole('complementary', { name: 'Lessons' });
 const panel = (page: Page) => page.getByRole('complementary', { name: 'Agent panel' });

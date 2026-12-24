@@ -320,12 +320,14 @@ test('the row below the input line never overlaps in narrow panes', async ({ pag
 
 test.describe('the first launch', () => {
   test.use({ storageState: look('notebook', 'notebook', { skill: null }) });
-  test('the tour offers Classic too', async ({ page }) => {
+  test('the tour offers the other looks too', async ({ page }) => {
     await page.goto('/');
     const tour = page.getByRole('region', { name: 'Welcome to Lumen' });
     await tour.getByRole('button', { name: 'Next' }).click();
     await tour.getByRole('button', { name: 'Use Classic' }).click();
     await expect(page.getByRole('navigation', { name: 'Panels' })).toHaveCount(0);
+    await tour.getByRole('button', { name: 'Use Minimal' }).click();
+    await expect(page.getByTestId('dock')).toBeVisible();
     await tour.getByRole('button', { name: 'Use Notebook' }).click();
     await expect(page.getByRole('navigation', { name: 'Panels' })).toBeVisible();
   });

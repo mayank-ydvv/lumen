@@ -11,6 +11,7 @@ import { buildKeymap, type Keymap } from '../keys/keymap';
 import { OS } from '../platform';
 import { themeById, type Theme } from '../themes';
 import { LUMEN_DARK, NOTEBOOK } from '../themes/builtin';
+import { MINIMAL } from '../themes/moods';
 
 /** Saves wait this long after the last change, so dragging a slider writes once. */
 export const SAVE_DELAY_MS = 300;
@@ -54,14 +55,20 @@ async function persist(): Promise<void> {
   }
 }
 
+const STANDARD: Record<Look, Theme> = {
+  minimal: MINIMAL,
+  notebook: NOTEBOOK,
+  classic: LUMEN_DARK,
+};
+
 /** The change to another look. Each look has a standard theme; one the person chose stays. */
 export function switchLook(theme: string, look: Look): Partial<Settings> {
-  const [from, to] = look === 'notebook' ? [LUMEN_DARK, NOTEBOOK] : [NOTEBOOK, LUMEN_DARK];
-  return { look, ...(theme === from.id && { theme: to.id }) };
+  const standard = Object.values(STANDARD).some((t) => t.id === theme);
+  return { look, ...(standard && { theme: STANDARD[look].id }) };
 }
 
-/** Whether the main screen is the notebook page. */
-export const useNotebook = (): boolean => useSettings((s) => s.settings.look === 'notebook');
+/** What the main screen looks like. */
+export const useLook = (): Look => useSettings((s) => s.settings.look ?? 'minimal');
 
 export const useSettings = create<SettingsStore>()((set, get) => ({
   ...derive(DEFAULT_SETTINGS),

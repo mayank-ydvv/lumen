@@ -17,7 +17,9 @@ export async function check(page: Page, screen: string, aaa = false): Promise<vo
       ...(aaa ? ['wcag2aaa'] : []),
     ])
     // Drawn by xterm.js: a program's own colours, and its screen-reader copy of the text.
-    .exclude('.xterm');
+    .exclude('.xterm')
+    // The logo, a picture made of letters.
+    .exclude('.lumen-letters');
   const { violations } = await builder.analyze();
   expect
     .soft(

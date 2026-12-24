@@ -23,6 +23,7 @@ portable-pty = "=0.9.0"
 pulldown-cmark = { version = "=0.13.6", default-features = false }
 rusqlite = { version = "=0.44.0", features = ["bundled"] }
 similar = { version = "=3.3.0", default-features = false, features = ["text"] }
+sysinfo = { version = "=0.40.5", default-features = false, features = ["disk", "system"] }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde-saphyr = "=3.1.0"
 serde_json = { version = "=1.0.157", features = ["preserve_order"] }

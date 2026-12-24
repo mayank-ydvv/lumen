@@ -11,7 +11,7 @@ import type { BlockModel, LineMarker } from '../blocks/blockModel';
 import { promptText, typedCommand } from '../blocks/blockText';
 import type { BoxArea } from '../blocks/blockView';
 import type { Settings } from '../ipc';
-import { GAP_ROWS, type PageGeometry } from '../page/headings';
+import { dockLine, FACTS, GAP_ROWS, type PageGeometry } from '../page/headings';
 import { OS } from '../platform';
 import { fontStack } from '../terminal/config';
 import { needsPasteWarning, sanitizePaste } from '../terminal/paste';
@@ -75,6 +75,10 @@ export class InputBox {
   private readonly hint = document.createElement('span');
   /** Below the frame on the page; the pane fills it. */
   readonly footer = document.createElement('div');
+  /** The strip at the bottom of the pane in the minimal look. */
+  private readonly dock = document.createElement('div');
+  /** Says in the strip that a command runs, while there is no input line. */
+  private readonly idleEl = document.createElement('div');
   private page: PageGeometry | null = null;
   private failed = false;
   private area: BoxArea | null = null;
@@ -96,7 +100,7 @@ export class InputBox {
 
   constructor(
     private readonly term: Terminal,
-    parent: HTMLElement,
+    private readonly parent: HTMLElement,
     look: { theme: Theme; settings: Settings },
     private readonly deps: InputBoxDeps,
   ) {
@@ -105,7 +109,7 @@ export class InputBox {
     this.el.className = 'absolute z-[11] hidden';
     this.el.dataset.testid = 'input-box';
     this.build();
-    parent.append(this.el);
+    parent.append(this.dock, this.el);
     const redraw = () => {
       this.schedule();
     };
@@ -158,12 +162,28 @@ export class InputBox {
     this.font = '';
     const framed = page !== null;
     this.el.classList.toggle('lumen-framed', framed);
-    this.runButton.hidden = !framed;
+    const docked = page?.dock !== undefined;
+    this.runButton.hidden = !framed || docked;
     this.footer.hidden = !framed;
     this.promptEl.hidden = true;
+    this.setDocked(docked);
     if (!framed) this.unframe();
     this.applyColours();
     this.schedule();
+  }
+
+  /** Moves the input line into the strip at the bottom, or back over the prompt. */
+  private setDocked(on: boolean): void {
+    const { dock, el, footer, idleEl } = this;
+    if (on === el.classList.contains('lumen-docked')) return;
+    el.classList.toggle('lumen-docked', on);
+    if (on) {
+      Object.assign(el.style, { left: '', top: '', width: '', clipPath: '' });
+      dock.append(footer, el, idleEl);
+    } else {
+      el.append(footer);
+      this.parent.append(el);
+    }
   }
 
   setLook(look: { theme: Theme; settings: Settings }): void {
@@ -259,6 +279,7 @@ export class InputBox {
     this.term.textarea?.removeEventListener('focus', this.onTerminalFocus);
     this.editor?.view.destroy();
     this.el.remove();
+    this.dock.remove();
   }
 
   private build(): void {
@@ -285,6 +306,10 @@ export class InputBox {
     });
     footer.hidden = true;
     footer.className = 'lumen-frame-footer';
+    this.dock.className = 'lumen-dock';
+    this.dock.hidden = true;
+    this.dock.dataset.testid = 'dock';
+    this.idleEl.className = 'lumen-idle';
     this.hint.className = 'lumen-hint';
     this.hint.setAttribute('aria-hidden', 'true');
     this.hint.hidden = true;
@@ -450,6 +475,9 @@ export class InputBox {
     }
     if (this.owner.owner !== before && this.active) this.recall.reset();
     if (this.active !== (this.el.style.display === 'block')) this.show(this.active);
+    const { page, dock } = this;
+    dock.hidden = page?.dock === undefined || buf.type === 'alternate';
+    if (page?.dock !== undefined) this.drawDock(page, page.dock, model.running !== undefined);
     if (this.active && input) this.place(input.marker.line - buf.viewportY, input.x);
     if (this.owner.owner !== before) this.deps.onMoved();
   }
@@ -536,11 +564,14 @@ export class InputBox {
 
   private place(row: number, col: number): void {
     const { term, el, editor } = this;
+    if (this.page?.dock !== undefined) {
+      this.placeInDock(this.page);
+      return;
+    }
     const screen = term.element?.querySelector<HTMLElement>('.xterm-screen');
-    const parent = el.parentElement;
-    if (!screen || !parent || !editor) return;
+    if (!screen || !editor) return;
     const rect = screen.getBoundingClientRect();
-    const box = parent.getBoundingClientRect();
+    const box = this.parent.getBoundingClientRect();
     const cellWidth = rect.width / term.cols;
     const cellHeight = rect.height / term.rows;
     if (cellWidth === 0) return;
@@ -565,6 +596,42 @@ export class InputBox {
     this.cover(covered, covered, el.offsetHeight);
     // Several lines may cover output or the error card below.
     el.classList.toggle('lumen-box-tall', editor.view.contentHeight > cellHeight * 1.5);
+  }
+
+  /** The strip's own parts; it is there whoever has the prompt. */
+  private drawDock(page: PageGeometry, height: number, running: boolean): void {
+    const { dock, idleEl } = this;
+    const { settings } = this.look;
+    const line = dockLine(settings.fontSize);
+    const key = `${String(height)}|${String(page.rule)}|${String(page.text)}|${settings.fontFamily}|${String(settings.fontSize)}`;
+    if (dock.dataset.key !== key) {
+      dock.dataset.key = key;
+      dock.style.minHeight = `${String(height)}px`;
+      dock.style.setProperty('--rule', `${String(page.rule)}px`);
+      dock.style.setProperty('--text', `${String(page.text)}px`);
+      this.footer.style.height = `${String(FACTS)}px`;
+      Object.assign(idleEl.style, {
+        fontSize: `${String(settings.fontSize)}px`,
+        lineHeight: `${String(line)}px`,
+      });
+    }
+    idleEl.hidden = this.active || !running;
+    if (!idleEl.hidden && idleEl.textContent === '') {
+      idleEl.textContent = 'Running. Ctrl+C stops it.';
+    }
+  }
+
+  /** The input line in the strip, which grows upwards over the output. */
+  private placeInDock(page: PageGeometry): void {
+    const { dock, editor, parent } = this;
+    if (!editor) return;
+    const line = dockLine(this.look.settings.fontSize);
+    this.applyPageFont(page, line);
+    const box = parent.getBoundingClientRect();
+    const most = Math.max(line, box.height - (page.dock ?? 0) - line);
+    this.body.style.maxHeight = `${String(Math.round(most))}px`;
+    const top = Math.round(dock.getBoundingClientRect().top - box.top);
+    this.cover(top, top, Math.round(box.height) - top);
   }
 
   /** The framed box over all lines of the prompt, from the page's left line to the last column.
@@ -641,6 +708,11 @@ export class InputBox {
       height: `${String(Math.round(cellHeight))}px`,
       fontSize: `${String(settings.fontSize)}px`,
     });
+    if (page.dock !== undefined) {
+      this.frameEl.style.padding = `0 ${String(page.rule)}px 0 ${String(page.text)}px`;
+      this.editor?.view.requestMeasure();
+      return;
+    }
     this.frameEl.style.padding = `${String(PAD)}px 10px ${String(PAD)}px ${String(page.text - page.rule - EDGE)}px`;
     this.editor?.view.requestMeasure();
   }

@@ -254,7 +254,7 @@
           "todo": {
             "type": "command",
             "task": "Type `pwd` and press Enter. It asks: which folder is this?",
-            "hint": "Click into the framed line, type the three letters `pwd`, then press Enter.",
+            "hint": "Click where you type commands, type the three letters `pwd`, then press Enter.",
             "solution": "pwd"
           },
           "after": "That long line is the answer. It names every folder on the way, from the outermost to yours, which is called “practice”."
@@ -287,7 +287,7 @@
             "hint": "Between `cd` and `photos` there is one space.",
             "solution": "cd photos"
           },
-          "after": "The computer answered nothing, and that is good news. In a terminal, silence means that it worked. The line below the frame shows the folder you are in now."
+          "after": "The computer answered nothing, and that is good news. In a terminal, silence means that it worked. Next to the place where you type you can see the folder you are in now."
         },
         {
           "title": "Make a mistake on purpose",
@@ -5723,7 +5723,7 @@
             "line": "cd ~/my-page",
             "write": null
           },
-          "after": "You are in `my-page`. The line below the frame shows it."
+          "after": "You are in `my-page`. You can see it next to the place where you type."
         },
         {
           "title": "Switch it on",

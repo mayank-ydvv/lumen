@@ -15,6 +15,8 @@ import { paneContext, type PaneContext } from '../ipc/context';
 import { sshHostId } from '../ssh/hosts';
 import { askForCommand } from '../learn/ask';
 import { useCursorPart } from '../learn/explain';
+import { folderText, useComputer, whereText } from '../page/computer';
+import { gitText } from '../page/start';
 import { useSettings } from '../store/settings';
 import { useTabs } from '../store/tabs';
 import { useUi } from '../store/ui';
@@ -46,11 +48,18 @@ export function ContextBar({ paneId, view }: { paneId: string; view: BlockView |
 }
 
 /** The same facts below the input line of the notebook page. */
-export function PageContext(props: { paneId: string; view: BlockView; hint: boolean }) {
+export function PageContext(props: {
+  paneId: string;
+  view: BlockView;
+  hint: boolean;
+  /** Words only, for the minimal look. */
+  plain: boolean;
+}) {
   const { paneId, view, hint } = props;
   const status = useSyncExternalStore(view.subscribe, view.status);
   const context = useContext(paneId, status.cwd, status.prompts, false);
   const ai = useSettings((s) => s.settings.ai);
+  if (props.plain) return <PlainContext {...{ paneId, status, context, ai }} />;
   return (
     <div
       role="group"
@@ -61,21 +70,73 @@ export function PageContext(props: { paneId: string; view: BlockView; hint: bool
       {context.git && <Git git={context.git} words />}
       <Versions venv={status.venv} node={context.node} />
       {hint && !status.running && <Hint paneId={paneId} />}
-      {ai && (
-        <button
-          type="button"
-          onMouseDown={(e) => {
-            e.preventDefault();
-          }}
-          onClick={() => {
-            const pane = openSessions.get(paneId)?.ptyPane;
-            if (pane !== undefined) askForCommand(pane);
-          }}
-          className="ml-auto flex shrink-0 items-center gap-1.5 rounded-[4px] outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <Sparkles size={12} aria-hidden className="text-accent" /> Say what you want to do
-        </button>
-      )}
+      {ai && <AskButton paneId={paneId} />}
+    </div>
+  );
+}
+
+function AskButton({ paneId }: { paneId: string }) {
+  return (
+    <button
+      type="button"
+      onMouseDown={(e) => {
+        e.preventDefault();
+      }}
+      onClick={() => {
+        const pane = openSessions.get(paneId)?.ptyPane;
+        if (pane !== undefined) askForCommand(pane);
+      }}
+      className="ml-auto flex shrink-0 items-center gap-1.5 rounded-[4px] outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
+    >
+      <Sparkles size={12} aria-hidden className="text-accent" /> Say what you want to do
+    </button>
+  );
+}
+
+/** `ada@studio › ~/projects/weather › main, 2 changes › node 24`, above the input line. */
+function PlainContext(props: {
+  paneId: string;
+  status: PaneStatus;
+  context: PaneContext;
+  ai: boolean;
+}) {
+  const { paneId, status, context, ai } = props;
+  const { git, node } = context;
+  const { facts } = useComputer();
+  const where = whereText(facts);
+  return (
+    <div
+      role="group"
+      aria-label="Pane context"
+      className="flex items-center gap-6 overflow-hidden whitespace-nowrap text-fg-muted select-none"
+    >
+      <span className="lumen-trail flex min-w-0 items-center">
+        {where !== null && <span className="shrink-0">{where}</span>}
+        {status.cwd !== null && (
+          <span title={status.cwd} className="min-w-0 truncate">
+            {folderText(status.cwd, facts?.user ?? null)}
+          </span>
+        )}
+        {git && (
+          <button
+            type="button"
+            title="Opens the Git panel"
+            onMouseDown={(e) => {
+              e.preventDefault();
+            }}
+            onClick={() => {
+              useUi.getState().showTool('git');
+            }}
+            className="max-w-[36ch] shrink-0 truncate rounded-[4px] outline-none hover:text-fg focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {gitText(git)}
+          </button>
+        )}
+        {status.venv !== null && <span className="shrink-0">py {lastPart(status.venv)}</span>}
+        {node !== null && <span className="shrink-0">node {node}</span>}
+      </span>
+      {!status.running && <Hint paneId={paneId} />}
+      {ai && <AskButton paneId={paneId} />}
     </div>
   );
 }

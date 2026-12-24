@@ -41,6 +41,6 @@ describe('themes', () => {
   );
 
   it('falls back to the default theme for an unknown id', () => {
-    expect(themeById('nope').id).toBe('notebook');
+    expect(themeById('nope').id).toBe('minimal');
   });
 });

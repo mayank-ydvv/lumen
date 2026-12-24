@@ -22,7 +22,7 @@ export function gitText(git: RecentFolder['git']): string {
 export function usedText(at: number, now: number): string {
   const day = dayLabel(at, now);
   if (day !== 'Today') return day;
-  return `Today, ${new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
+  return `Today, ${new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
 }
 
 /** One already begun first, then the first unfinished one of a course already begun, then the

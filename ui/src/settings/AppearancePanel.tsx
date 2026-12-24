@@ -34,6 +34,7 @@ const CURSORS = [
 ] as const satisfies readonly { value: Settings['cursorStyle']; label: string }[];
 
 const LOOKS = [
+  { value: 'minimal', label: 'Minimal' },
   { value: 'notebook', label: 'Notebook' },
   { value: 'classic', label: 'Classic' },
 ] as const satisfies readonly { value: Look; label: string }[];
@@ -56,17 +57,31 @@ export function AppearancePanel() {
       <Section title="Look">
         <Row
           label="Main screen"
-          hint="Notebook numbers your commands, frames the input line and writes notes in the margin. Classic is a plain terminal."
+          hint="Minimal shows your commands and their output, and little else. Notebook numbers them and writes notes in the margin. Classic is a plain terminal."
         >
           <Segmented
             label="Main screen"
-            value={settings.look ?? 'notebook'}
+            value={settings.look ?? 'minimal'}
             options={LOOKS}
             onChange={(look) => {
               update(switchLook(settings.theme, look));
             }}
           />
         </Row>
+        {settings.look !== 'notebook' && settings.look !== 'classic' && (
+          <Row
+            label="Line at the bottom"
+            hint="How busy the computer is, and the time. Read on this computer, never sent."
+          >
+            <Switch
+              label="Line at the bottom"
+              checked={settings.computerLine !== false}
+              onChange={(computerLine) => {
+                update({ computerLine });
+              }}
+            />
+          </Row>
+        )}
       </Section>
       <Section title="Theme">
         <RadioGroup.Root

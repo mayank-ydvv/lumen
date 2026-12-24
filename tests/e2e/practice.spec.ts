@@ -5,7 +5,7 @@ import { look } from './playwright.config.js';
 
 /** The lessons in the Agent panel, with the events that the core's own test wrote down. */
 const settings = { skill: 'beginner', ai: false, reduceMotion: true };
-test.use({ storageState: look('notebook', 'notebook', settings) });
+test.use({ storageState: look('minimal', 'minimal', settings) });
 
 const panel = (page: Page) => page.getByRole('complementary', { name: 'Agent panel' });
 const drawer = (page: Page) => page.getByRole('complementary', { name: 'Lessons' });

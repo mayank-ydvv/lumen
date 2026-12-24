@@ -11,19 +11,21 @@ On the first start a short tour asks four things: how much help you want, a look
 may be used (it is off unless you say so). Everything can be changed later in *Settings*, and the tour can be opened again
 from the command palette.
 
-A new tab shows folders you worked in lately, a few commands to try, and your next lesson. A click on a folder goes there;
-a command to try is only put on the line. All of it goes away with your first command.
+A new tab shows your computer in a few facts, folders you worked in lately, and your next lesson. A click on a folder goes
+there. All of it goes away with your first command.
 
-Above the framed line is your shell's own *prompt*, the same text other terminals show. On a Mac that is usually your user
-name, the computer's name and the folder (`~` is your home folder): `anna@Annas-MacBook ~ %`.
+You type at the bottom, next to the `❯`. Above it is where you are, much like the *prompt* of other terminals: your user name
+and the computer's name, the folder (`~` is your home folder), and for a Git project the branch.
 
-Type a command on the framed line and press Enter:
+Type a command and press Enter:
 
 - **Suggestions** appear as you type, each with what it does. Tab takes one.
 - **Rest the pointer on a word** of a command to see what that part means.
-- **Commands are numbered,** green when they worked and red when they failed, with the time they took. Point at one to copy the command or the output, or to run it again.
-- **The margin** says what each command does, also the one you are typing.
-- **A command failed?** The margin says why in plain words and offers a fix. A fix is put on the line; you press Enter.
+- **Each command** has the time you ran it on the right, and how long it took if that was a second or more. Point at one to copy
+  the command or the output, or to run it again.
+- **The grey line below the output** says what the command does. Click it for more.
+- **A command failed?** It is red, and the line below says why in plain words and offers a fix. A fix is put at the prompt; you
+  press Enter.
 - **Something risky?** Lumen explains what the command would do and asks first. You decide.
 
 ## Three things worth remembering
@@ -56,9 +58,11 @@ You can start anywhere. Lumen suggests the next lesson.
 
 ## More help or less
 *Settings → Learn* has three levels. **Beginner** shows help everywhere, **Intermediate** when you point at something or a
-command fails, and **Pro** keeps quiet: no margin, the full width for your output.
+command fails, and **Pro** keeps quiet; only a failed command still says why.
 
-Prefer a plain terminal? *Settings → Appearance → Main screen → Classic*. In a narrow window or pane the margin makes room
-by itself, and help for a failed command moves below the line.
+## Another look
+*Settings → Appearance → Main screen* has three. **Minimal** is the standard. **Notebook** numbers your commands and writes notes
+in the margin. **Classic** is a plain terminal. Below it are 20 themes, from a quiet grey to the colourful *Sun*, the dark
+*Eclipse*, and *Amber Screen* and *Green Screen* after old computers.
 
 Next: [everything Lumen can do](features.md).

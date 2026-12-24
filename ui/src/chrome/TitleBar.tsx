@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { OS } from '../platform';
 import { useLessons } from '../learn/lessons';
-import { useNotebook } from '../store/settings';
+import { useLook } from '../store/settings';
 import { useTabs } from '../store/tabs';
 import { useUi, type Tool } from '../store/ui';
 import { WINDOW_KIND } from '../windowKind';
@@ -27,18 +27,20 @@ import { WindowControls } from './WindowControls';
  */
 export function TitleBar() {
   // The drop-down window has no title-bar buttons to make room for.
-  const notebook = useNotebook();
+  const look = useLook();
+  const named = look !== 'classic';
+  const minimal = look === 'minimal';
   const leftInset =
-    OS === 'macos' && WINDOW_KIND === 'main' ? (notebook ? 'pl-[88px]' : 'pl-[78px]') : 'pl-2';
+    OS === 'macos' && WINDOW_KIND === 'main' ? (named ? 'pl-[88px]' : 'pl-[78px]') : 'pl-2';
   return (
     <header
       data-region="titlebar"
       data-tauri-drag-region
-      className={`flex h-10 shrink-0 items-center bg-chrome ${leftInset} ${OS === 'windows' ? '' : 'pr-2'}`}
+      className={`flex shrink-0 items-center ${minimal ? 'h-11 bg-canvas font-mono' : 'h-10 bg-chrome'} ${leftInset} ${OS === 'windows' ? '' : 'pr-2'}`}
     >
       <TabStrip />
       <div data-tauri-drag-region className="h-full min-w-10 flex-1" />
-      {notebook && <NamedButtons />}
+      {named && <NamedButtons quiet={minimal} />}
       <button
         type="button"
         aria-label="Command palette"
@@ -53,7 +55,7 @@ export function TitleBar() {
       >
         <Search size={15} aria-hidden />
       </button>
-      {!notebook && (
+      {!named && (
         <>
           <ToolsButton />
           <AgentButton />
@@ -79,7 +81,7 @@ export function TitleBar() {
 }
 
 /** What Lumen can do, by name; only icons when the window is narrow. */
-function NamedButtons() {
+function NamedButtons({ quiet }: { quiet: boolean }) {
   const open = useUi((s) => (s.toolsOpen ? s.tool : null));
   const agent = useUi((s) => s.agentOpen);
   const waiting = useUi((s) => s.agentWaiting);
@@ -93,8 +95,12 @@ function NamedButtons() {
     else showTool(tool);
   };
   return (
-    <nav aria-label="Panels" className="mr-2 flex shrink-0 items-center gap-0.5">
+    <nav
+      aria-label="Panels"
+      className={`flex shrink-0 items-center ${quiet ? 'mr-0.5 gap-1' : 'mr-2 gap-0.5'}`}
+    >
       <NamedButton
+        quiet={quiet}
         icon={GitBranch}
         name="Git"
         title={files > 0 ? `Git: ${String(files)} changed` : 'Git'}
@@ -103,6 +109,7 @@ function NamedButtons() {
         badge={files > 0 ? String(Math.min(files, 999)) : undefined}
       />
       <NamedButton
+        quiet={quiet}
         icon={Container}
         name="Docker"
         title="Docker containers"
@@ -110,6 +117,7 @@ function NamedButtons() {
         onClick={toggle('docker')}
       />
       <NamedButton
+        quiet={quiet}
         icon={Play}
         name="Scripts"
         title="This project’s scripts"
@@ -117,6 +125,7 @@ function NamedButtons() {
         onClick={toggle('scripts')}
       />
       <NamedButton
+        quiet={quiet}
         icon={Bot}
         name="Agent"
         title={waiting ? 'The agent is waiting for your answer' : 'Agent panel (runs Claude Code)'}
@@ -127,6 +136,7 @@ function NamedButtons() {
         badge={waiting ? '!' : undefined}
       />
       <NamedButton
+        quiet={quiet}
         icon={GraduationCap}
         name="Lessons"
         title="Lessons in a practice folder"
@@ -146,6 +156,8 @@ function NamedButton(props: {
   on: boolean;
   onClick: () => void;
   badge?: string | undefined;
+  /** Only the icon, whatever the window's width. */
+  quiet: boolean;
 }) {
   const { icon: Icon, name, badge } = props;
   return (
@@ -160,7 +172,7 @@ function NamedButton(props: {
       className={`flex h-7 items-center gap-1.5 rounded-control px-2 text-[13px] transition-colors duration-150 hover:bg-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-accent ${props.on ? 'bg-hover text-fg' : 'text-fg-muted'}`}
     >
       <Icon size={15} aria-hidden />
-      <span className="max-[960px]:sr-only">{name}</span>
+      <span className={props.quiet ? 'sr-only' : 'max-[960px]:sr-only'}>{name}</span>
       {badge !== undefined && (
         <>
           <span className="sr-only">
@@ -168,7 +180,11 @@ function NamedButton(props: {
           </span>
           <span
             aria-hidden
-            className="min-w-[18px] rounded-full bg-accent px-1 text-center text-[11px] leading-[18px] font-semibold text-canvas tabular-nums"
+            className={
+              props.quiet && badge !== '!'
+                ? 'text-[11.5px] tabular-nums'
+                : 'min-w-[18px] rounded-full bg-accent px-1 text-center text-[11px] leading-[18px] font-semibold text-canvas tabular-nums'
+            }
           >
             {badge}
           </span>

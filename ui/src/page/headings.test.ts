@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { commandBox, fitsLarge, headingLabel, Headings, type HeadingFrame } from './headings';
+import {
+  commandBox,
+  dockHeight,
+  fitsLarge,
+  headingLabel,
+  Headings,
+  minimalLabel,
+  type HeadingFrame,
+} from './headings';
 
 const frame: HeadingFrame = {
   rule: 64,
@@ -18,6 +26,27 @@ describe('headings', () => {
     expect(headingLabel('ok', 0, 65_000)).toBe('1m 05s');
     expect(headingLabel('failed', 1, 3210)).toBe('Failed after 3.2 s');
     expect(headingLabel('failed', 130, 3210)).toBe('Stopped after 3.2 s');
+  });
+
+  it('says less in the minimal look', () => {
+    expect(minimalLabel('running', null, null, '16:38')).toBe('running   16:38');
+    expect(minimalLabel('ok', 0, 400, '16:38')).toBe('16:38');
+    expect(minimalLabel('ok', 0, 2400, '16:38')).toBe('2.4 s   16:38');
+    expect(minimalLabel('failed', 1, 2400, '16:38')).toBe('failed   16:38');
+    expect(minimalLabel('failed', 130, 2400, '16:38')).toBe('stopped   16:38');
+  });
+
+  it('has a sign instead of a number in the minimal look, but none on the prompt', () => {
+    const layer = document.createElement('div');
+    const minimal = { ...frame, dock: dockHeight(13.5, true) };
+    const one = { state: 'ok', top: 0, rows: 3, label: '16:38' } as const;
+    new Headings(layer).draw(
+      [{ ...one, number: 1, command: 'ls' }],
+      { ...one, number: 2, top: 100, command: null, label: '' },
+      minimal,
+    );
+    const shown = [...layer.children].filter((c) => !(c as HTMLElement).hidden);
+    expect(shown.map((c) => c.textContent)).toEqual(['', '❯ls16:38']); // the prompt comes first
   });
 
   it('puts the command below the empty lines, or on the only line there is', () => {

@@ -55,7 +55,7 @@ describe('settings store', () => {
 });
 
 it('changing the look swaps only the standard theme', () => {
-  expect(switchLook('lumen-dark', 'notebook')).toEqual({ look: 'notebook', theme: 'notebook' });
+  expect(switchLook('minimal', 'notebook')).toEqual({ look: 'notebook', theme: 'notebook' });
   expect(switchLook('notebook', 'classic')).toEqual({ look: 'classic', theme: 'lumen-dark' });
   expect(switchLook('solarized-light', 'notebook')).toEqual({ look: 'notebook' });
 });

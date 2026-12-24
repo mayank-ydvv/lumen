@@ -4,7 +4,7 @@ import { check } from './axe.js';
 import { look } from './playwright.config.js';
 
 /** The course for beginners, with its real texts (course.json is written by the core's tests). */
-test.use({ storageState: look('notebook', 'notebook', { skill: 'beginner' }) });
+test.use({ storageState: look('minimal', 'minimal', { skill: 'beginner' }) });
 
 const drawer = (page: Page) => page.getByRole('complementary', { name: 'Lessons' });
 const lesson = (id: string) => {
@@ -134,7 +134,7 @@ test('the course on the computer is folded, and leads from lesson to lesson', as
 
 for (const theme of ['notebook', 'notebook-night']) {
   test.describe(theme, () => {
-    test.use({ storageState: look('notebook', theme, { skill: 'beginner', reduceMotion: true }) });
+    test.use({ storageState: look('minimal', theme, { skill: 'beginner', reduceMotion: true }) });
     test('can be read by everyone', async ({ page }) => {
       await expect(drawer(page)).toContainText('XP');
       await check(page, `the list, ${theme}`);

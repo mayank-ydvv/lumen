@@ -2,9 +2,18 @@ import { RotateCw, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { applyTheme } from '../design/applyTheme';
-import { NARROW, WIDE } from '../page/headings';
+import {
+  dockHeight,
+  MINIMAL_NARROW,
+  MINIMAL_WIDE,
+  NARROW,
+  WIDE,
+  type PageGeometry,
+} from '../page/headings';
+import { LineNotes } from '../page/LineNotes';
 import { Margin, MARGIN } from '../page/Margin';
 import { StartPage } from '../page/StartPage';
+import { Welcome } from '../page/Welcome';
 import { lessonRun } from '../learn/lessons';
 import { ContextBar, PageContext } from '../chrome/ContextBar';
 import { ErrorCard } from '../blocks/ErrorCard';
@@ -32,6 +41,9 @@ function currentLook(profile: string | undefined) {
 
 /** A pane narrower than this gets a slimmer number column. */
 const NARROW_PANE = 640;
+
+/** Kept free of notes on the right, where the next command's time may be. */
+const LABEL_ROOM = 190;
 
 /** Beside the margin, the terminal keeps at least this many characters a line. */
 const COLUMNS = 80;
@@ -65,15 +77,38 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
   );
   // The page needs to know where prompts and commands are; other panes stay plain terminals.
   const paged =
-    settings.look === 'notebook' && settings.shellIntegration && !remote && hooked && !noHooks;
-  const page = paged ? (width < NARROW_PANE ? NARROW : WIDE) : null;
+    settings.look !== 'classic' && settings.shellIntegration && !remote && hooked && !noHooks;
+  const minimal = paged && settings.look !== 'notebook';
+  const narrow = width < NARROW_PANE;
+  const dock = dockHeight(settings.fontSize, baseSettings.contextBar);
+  const page = useMemo((): PageGeometry | null => {
+    if (!paged) return null;
+    if (minimal) return { ...(narrow ? MINIMAL_NARROW : MINIMAL_WIDE), dock };
+    return narrow ? NARROW : WIDE;
+  }, [paged, minimal, narrow, dock]);
   const fullScreen = useSyncExternalStore(
     blocks?.subscribe ?? never,
     () => blocks?.status().fullScreen ?? false,
   );
   const columns = WIDE.text + COLUMNS * settings.fontSize * 0.6 + 24;
   const margin =
-    page !== null && baseSettings.skill !== 'pro' && !fullScreen && width >= columns + MARGIN;
+    page !== null &&
+    !minimal &&
+    baseSettings.skill !== 'pro' &&
+    !fullScreen &&
+    width >= columns + MARGIN;
+
+  // In the minimal look a failure is one line; this shows all of it.
+  const [why, setWhy] = useState(false);
+  const newest = useSyncExternalStore(
+    blocks?.subscribe ?? never,
+    () => blocks?.status().block ?? null,
+  );
+  const [seen, setSeen] = useState(newest);
+  if (seen !== newest) {
+    setSeen(newest);
+    setWhy(false);
+  }
 
   const pageNow = useRef(page);
   useLayoutEffect(() => {
@@ -242,15 +277,32 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
               }
             />
           )}
-          {blocks && ptyPane !== undefined && !remote && !margin && (
+          {blocks && ptyPane !== undefined && !remote && !margin && (!minimal || why) && (
             <ErrorCard
               view={blocks}
               pane={ptyPane}
               {...(page && { left: page.rule })}
-              onClose={() => session.current?.focus()}
+              onClose={() => {
+                setWhy(false);
+                session.current?.focus();
+              }}
             />
           )}
-          {blocks && page && inputBox && lessonRun(profile) === undefined && (
+          {blocks && minimal && page && ptyPane !== undefined && !fullScreen && (
+            <LineNotes
+              view={blocks}
+              pane={ptyPane}
+              left={page.text}
+              right={LABEL_ROOM}
+              onWhy={() => {
+                setWhy(!why);
+              }}
+            />
+          )}
+          {blocks && minimal && page && inputBox && lessonRun(profile) === undefined && (
+            <Welcome view={blocks} paneId={paneId} theme={theme} side={page.rule} dock={dock} />
+          )}
+          {blocks && page && !minimal && inputBox && lessonRun(profile) === undefined && (
             <StartPage view={blocks} paneId={paneId} left={page.rule} lesson={!margin} />
           )}
           <RunCard paneId={paneId} />
@@ -276,14 +328,17 @@ export function TerminalPane({ paneId, focused }: { paneId: string; focused: boo
             <div style={{ width: MARGIN }} className="shrink-0 bg-chrome/45" />
           ))}
       </div>
-      {baseSettings.contextBar && !(page && inputBox) && (
+      {baseSettings.contextBar && !(page && (inputBox || minimal)) && (
         <ContextBar paneId={paneId} view={blocks} />
       )}
       {baseSettings.contextBar &&
         page &&
         blocks &&
         footer &&
-        createPortal(<PageContext paneId={paneId} view={blocks} hint={!margin} />, footer)}
+        createPortal(
+          <PageContext paneId={paneId} view={blocks} hint={!margin} plain={minimal} />,
+          footer,
+        )}
     </div>
   );
 }

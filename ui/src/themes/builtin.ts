@@ -128,8 +128,6 @@ export const NOTEBOOK_NIGHT: Theme = {
   },
 };
 
-export const DEFAULT_THEME = NOTEBOOK;
-
 /** Every colour is at least 7:1 on the background. */
 export const HIGH_CONTRAST_DARK: Theme = {
   id: 'high-contrast-dark',

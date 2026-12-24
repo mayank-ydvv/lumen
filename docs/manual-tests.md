@@ -272,7 +272,23 @@ the real app on macOS 27 (2026-12-23). Use a throwaway project, and in Docker a 
 | 9 | A build with a test key and a local server (`docs/releasing.md`): look, install and restart | The new version runs, tabs are back; a changed, replayed or wrongly signed file is refused and the app stays as it is | app ✅ | | |
 | 10 | On Windows: an update while Claude Code runs in the panel | No process is left behind | | | |
 
-## Notebook: the main screen
+## Minimal: the main screen
+
+"App" was looked at in the real app on macOS 27 (2026-12-24) with a throwaway home; "mock" is `pnpm e2e`.
+
+| # | Step | Expected | macOS | Linux | Windows |
+|---|---|---|---|---|---|
+| 1 | A new tab | The logo in letters, facts about this computer that are true, recent folders, the next lesson | app ✅ | | |
+| 2 | `git status`, `ls -la`, a typo such as `gti status` at level Beginner | Times on the right, one grey line below each; the typo in red with its fix, which only fills the line | app ✅ | | |
+| 3 | `sleep 5`, and Ctrl+C in it | "Running" at the bottom, nothing jumps; then "stopped" | app ✅ (`sleep 20`) | | |
+| 4 | `vim`, then `:q` | The whole pane while it runs; everything as before afterwards | app ✅ | | |
+| 5 | A command of three lines | The strip grows upwards, and back | mock ✅ | | |
+| 6 | Split a pane, and a small window | An input line each; nothing overlaps | app ✅ split; mock ✅ small window | | |
+| 7 | Quit and start again | Commands and times are back above "restored" | app ✅ | | |
+| 8 | The line at the bottom | The same numbers as Activity Monitor, about; the right time | app: disk as in `df`, time ✅; processor and memory not compared | | |
+| 9 | Settings → Appearance: all looks and themes, and the light ones | Everything can be read; the logo changes in Sun and Eclipse | app ✅ Minimal and Sun; the others mock ✅ | | |
+
+## Notebook: a look in Settings
 
 "App ✅" was looked at in the real app on macOS 27 (2026-12-23) with a throwaway home; "mock ✅" is `pnpm e2e`.
 

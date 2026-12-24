@@ -50,6 +50,16 @@ export function noteLines(parts: readonly ExplainedPart[]): NoteLine[] {
   return lines.filter((l) => l.about !== '');
 }
 
+/** With a full stop, unless it ends a sentence already. */
+export const sentence = (text: string): string => (/[.!?:]$/.test(text) ? text : `${text}.`);
+
+/** The notes on one line: what the command does, then what its options add. */
+export const noteText = (lines: readonly NoteLine[]): string =>
+  lines
+    .map(({ name, about }, i) => sentence(i === 0 ? about : `${name}: ${about}`))
+    .join(' ')
+    .replaceAll('`', '');
+
 export interface NoteBox {
   /** Where it belongs: the top of its command. */
   anchor: number;

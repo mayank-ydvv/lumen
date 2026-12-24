@@ -40,6 +40,7 @@ regex.workspace = true
 serde.workspace = true
 specta.workspace = true
 specta-typescript.workspace = true
+sysinfo.workspace = true
 tauri.workspace = true
 tauri-specta.workspace = true
 tauri-plugin-global-shortcut.workspace = true

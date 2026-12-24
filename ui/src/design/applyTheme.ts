@@ -10,6 +10,8 @@ const AAA = 7;
 
 export interface TextColors {
   text: string;
+  /** Commands and names that stand out. */
+  bright: string;
   muted: string;
   faint: string;
   accent: string;
@@ -55,6 +57,7 @@ export function textColors(theme: Theme): TextColors {
   const read = (color: string) => legible(color, on, min);
   return {
     text: read(fg),
+    bright: read(theme.bright ?? fg),
     muted: read(mix(fg, bg, 0.32)),
     faint: read(mix(fg, bg, 0.55)),
     accent,

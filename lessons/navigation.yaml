@@ -32,7 +32,7 @@ steps:
     hint: "`cd`, a space, then `photos`. Press Tab after a few letters and Lumen finishes the name."
     solution: cd photos
     check: { folder: photos }
-    after: "It printed nothing, and that is normal: many commands stay silent when all went well. The bar at the bottom shows your new folder."
+    after: "It printed nothing, and that is normal: many commands stay silent when all went well. Next to the place where you type you can see your new folder."
   - title: Look around again
     text: Commands work on the folder you are in now, so the same command gives a different answer.
     task: "List what is in `photos`."

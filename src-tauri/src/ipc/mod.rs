@@ -15,6 +15,7 @@ pub mod agent;
 mod agent_files;
 pub mod ai;
 pub mod complete;
+pub mod computer;
 pub mod context;
 pub mod diagnose;
 pub mod docker;
@@ -44,7 +45,7 @@ use specta::Type;
 use tauri_specta::{Builder, collect_commands, collect_events};
 
 /// Version of the IPC contract. The UI refuses to run against a different version.
-pub const IPC_SCHEMA: u32 = 11;
+pub const IPC_SCHEMA: u32 = 12;
 
 /// Path of the generated TypeScript bindings, relative to `src-tauri/`.
 pub const BINDINGS_PATH: &str = "../ui/src/ipc/bindings.ts";
@@ -139,6 +140,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             history::history_search,
             history::block_output,
             history::recent_folders,
+            computer::computer_facts,
+            computer::computer_load,
             palette::palette_rank,
             context::pane_context,
             diagnose::error_help,

@@ -148,6 +148,83 @@ body {
   line-height: 20px;
 }
 
+/* The minimal look: the input line in a strip of its own at the bottom of the pane. */
+.lumen-dock {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 11;
+  box-sizing: border-box;
+  padding: 12px 0 13px;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-canvas);
+  font-family: var(--font-mono);
+}
+.lumen-dock[hidden] {
+  display: none;
+}
+.lumen-dock .lumen-frame-footer {
+  padding: 0 var(--rule);
+  font-family: inherit;
+  font-size: 12.5px;
+}
+.lumen-docked {
+  position: static;
+}
+.lumen-docked .lumen-frame,
+.lumen-docked .lumen-frame:focus-within {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+}
+.lumen-docked .lumen-frame::before {
+  content: '❯';
+  position: absolute;
+  top: 0;
+  left: var(--rule);
+  color: var(--color-accent);
+}
+.lumen-idle {
+  padding: 0 var(--rule) 0 var(--text);
+  color: var(--color-fg-muted);
+  /* Most commands end before anyone could read it. */
+  animation: fade-in 200ms 400ms backwards;
+}
+
+/* Folder › branch › version */
+.lumen-trail > * + *::before {
+  content: '›';
+  margin: 0 10px;
+  color: var(--color-fg-faint);
+}
+
+/* The start page of the minimal look shows what the pane has room for. */
+.lumen-welcome {
+  padding-top: 16px;
+  container-type: size;
+}
+.lumen-hello {
+  display: none;
+}
+.lumen-letters {
+  font: 700 7.6px/8.2px var(--font-mono);
+  letter-spacing: 0;
+}
+@container (min-width: 860px) and (min-height: 500px) {
+  .lumen-hello {
+    display: flex;
+  }
+}
+@container (min-width: 700px) {
+  .lumen-go {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@container (max-height: 160px) {
+  .lumen-go {
+    display: none;
+  }
+}
+
 /* Autocomplete list. */
 .cm-editor .cm-tooltip.cm-tooltip-autocomplete.lumen-suggestions {
   overflow: hidden;

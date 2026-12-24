@@ -260,6 +260,21 @@ export const commands = {
 	 * Fails on a database error.
 	 */
 	recentFolders: (options?: InvokeOptions) => __TAURI_INVOKE<RecentFolder_Serialize[]>("recent_folders", undefined, options),
+	/**
+	 * This computer, for the start page.
+	 * 
+	 * # Errors
+	 * Never: what can't be read is left out.
+	 */
+	computerFacts: (options?: InvokeOptions) => __TAURI_INVOKE<ComputerFacts_Serialize>("computer_facts", undefined, options),
+	/**
+	 * How busy the computer is, for the line at the bottom of the window; `null` while an earlier
+	 * reading is still going on.
+	 * 
+	 * # Errors
+	 * Never: what can't be read is left out.
+	 */
+	computerLoad: (options?: InvokeOptions) => __TAURI_INVOKE<ComputerLoad_Serialize | null>("computer_load", undefined, options),
 	/** Ranks palette entries against what was typed, best first. */
 	paletteRank: (query: string, items: string[], options?: InvokeOptions) => __TAURI_INVOKE<PaletteMatch[]>("palette_rank", { query, items }, options),
 	/**
@@ -1747,6 +1762,72 @@ export type CommandPartKind =
 /**  A value put in as it is: the shell acts on what it holds. */
 "raw";
 
+/**  This computer, for the start page. What the system doesn't tell is `null`. */
+export type ComputerFacts = ComputerFacts_Serialize | ComputerFacts_Deserialize;
+
+/**  This computer, for the start page. What the system doesn't tell is `null`. */
+export type ComputerFacts_Deserialize = {
+	/**  Name of the person's account. */
+	user?: string | null,
+	/**  Name of the computer, without its domain. */
+	host?: string | null,
+	/**  The operating system and its version. */
+	system?: string | null,
+	/**  What kind of computer it is. */
+	model?: string | null,
+	/**  Name of the processor. */
+	processor?: string | null,
+	/**  Bytes of memory. */
+	memory: number | null,
+	/**  Seconds since it was started. */
+	upFor?: number | null,
+};
+
+/**  This computer, for the start page. What the system doesn't tell is `null`. */
+export type ComputerFacts_Serialize = {
+	/**  Name of the person's account. */
+	user: string | null,
+	/**  Name of the computer, without its domain. */
+	host: string | null,
+	/**  The operating system and its version. */
+	system: string | null,
+	/**  What kind of computer it is. */
+	model: string | null,
+	/**  Name of the processor. */
+	processor: string | null,
+	/**  Bytes of memory. */
+	memory: number | null,
+	/**  Seconds since it was started. */
+	upFor: number | null,
+};
+
+/**  How busy the computer is. */
+export type ComputerLoad = ComputerLoad_Serialize | ComputerLoad_Deserialize;
+
+/**  How busy the computer is. */
+export type ComputerLoad_Deserialize = {
+	/**  Percent of the processor in use since the last reading; `null` the first time. */
+	processor?: number | null,
+	/**  Bytes of memory in use. */
+	memoryUsed: number | null,
+	/**  Bytes of memory. */
+	memory: number | null,
+	/**  Bytes free on the disk with the home folder. */
+	diskFree?: number | null,
+};
+
+/**  How busy the computer is. */
+export type ComputerLoad_Serialize = {
+	/**  Percent of the processor in use since the last reading; `null` the first time. */
+	processor: number | null,
+	/**  Bytes of memory in use. */
+	memoryUsed: number | null,
+	/**  Bytes of memory. */
+	memory: number | null,
+	/**  Bytes free on the disk with the home folder. */
+	diskFree: number | null,
+};
+
 /**  A file that both sides changed. */
 export type Conflict = {
 	/**  Its path in the project. */
@@ -2894,6 +2975,8 @@ export type LineSuggestion = {
 
 /**  What the main screen looks like. */
 export type Look = 
+/**  Commands and their output, one accent, the input line at the bottom. */
+"minimal" | 
 /**  Numbered commands with headings, a framed input line and notes in the margin. */
 "notebook" | 
 /**  A plain terminal. */
@@ -3538,6 +3621,11 @@ export type Settings = Settings_Serialize | Settings_Deserialize;
 export type Settings_Deserialize = {
 	/**  The main screen; `None` only in settings saved before there was a choice. */
 	look?: Look | null,
+	/**
+	 *  Show how busy the computer is at the bottom of the window (minimal look); `None` only in
+	 *  settings saved before there was that look.
+	 */
+	computerLine?: boolean | null,
 	/**  Theme id, e.g. `lumen-dark`. */
 	theme?: string,
 	/**  Terminal font family name; empty = the bundled font (`JetBrains Mono`). */
@@ -3613,6 +3701,11 @@ export type Settings_Deserialize = {
 export type Settings_Serialize = {
 	/**  The main screen; `None` only in settings saved before there was a choice. */
 	look: Look | null,
+	/**
+	 *  Show how busy the computer is at the bottom of the window (minimal look); `None` only in
+	 *  settings saved before there was that look.
+	 */
+	computerLine: boolean | null,
 	/**  Theme id, e.g. `lumen-dark`. */
 	theme: string,
 	/**  Terminal font family name; empty = the bundled font (`JetBrains Mono`). */

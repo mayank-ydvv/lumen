@@ -1,5 +1,4 @@
 import {
-  DEFAULT_THEME,
   HIGH_CONTRAST_DARK,
   HIGH_CONTRAST_LIGHT,
   LUMEN_DARK,
@@ -7,6 +6,7 @@ import {
   NOTEBOOK,
   NOTEBOOK_NIGHT,
 } from './builtin';
+import { AMBER, ECLIPSE, FOREST, MIDNIGHT, MINIMAL, MINIMAL_LIGHT, PHOSPHOR, SUN } from './moods';
 import {
   CATPPUCCIN_MOCHA,
   DRACULA,
@@ -18,10 +18,19 @@ import {
 import type { Theme } from './types';
 
 export type { Theme };
-export { DEFAULT_THEME };
+
+export const DEFAULT_THEME = MINIMAL;
 
 /** Every bundled theme, in gallery order. */
 export const THEMES: readonly Theme[] = [
+  MINIMAL,
+  MINIMAL_LIGHT,
+  SUN,
+  ECLIPSE,
+  MIDNIGHT,
+  FOREST,
+  AMBER,
+  PHOSPHOR,
   NOTEBOOK,
   NOTEBOOK_NIGHT,
   LUMEN_DARK,

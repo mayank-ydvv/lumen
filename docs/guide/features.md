@@ -15,12 +15,14 @@ also has the ones of VS Code and iTerm.
 - **Pasting several lines** asks first when the shell would run them at once.
 - **Type in all panes of a tab at once,** a drop-down window on a hotkey (*Settings → Terminal*), a message when a long
   command ends, and pictures in the terminal (iTerm2's protocol).
-- **Themes, fonts, high contrast and reduced motion** in *Settings → Appearance*.
+- **Three looks, 20 themes, fonts, high contrast and reduced motion** in *Settings → Appearance*.
 
 ## Help while you work
+- **The line at the bottom** shows how busy the processor is, memory, free disk space and the time. It is read on this computer,
+  never sent, and not at all while the window can't be seen. *Settings → Appearance* switches it off.
 - **Command palette:** ⌘K / Ctrl+Shift+P. Every action by name.
-- **The page:** numbered commands with their time, notes in the margin, and a start page in each new tab. Commands keep their
-  numbers after a restart. SSH panes, `cmd` and shells without Lumen's hooks look like a plain terminal.
+- **The page:** each command with its time, one line below that explains it or says why it failed, and a start page in each new
+  tab. In the Notebook look commands are numbered, with notes in the margin. It is all back after a restart. SSH panes, `cmd` and shells without Lumen's hooks look like a plain terminal.
 - **Input box:** place the cursor with the mouse, write several lines, undo. The real shell runs underneath, and
   its own prompt is shown above the box. To type straight into it, use *Edit in the shell* (⌃⌘E / Ctrl+Alt+E), or switch the box off.
 - **Suggestions** for about 700 programs, files, Git branches and project scripts.

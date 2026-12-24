@@ -279,3 +279,21 @@ Not measured: frames in WebKit (it draws none while the Mac's screen is locked) 
 | App, compressed | 14.6 MB | 14.7 MB | 20 MB ✅ |
 
 Memory is higher than on earlier days in both builds, so compare only within this table.
+
+## 2026-12-24: Minimal, the standard look (same Mac, release builds taking turns)
+
+| What | Before (Notebook look) | Now (Minimal look) | Budget |
+|---|---|---|---|
+| Launch → first prompt, median of 5, 2 rounds each | 390, 379 ms | 394, 393 ms | 300 ms ❌ |
+| Idle memory, 3 rounds each | 128, 127, 128 MB | 138, 139, 138 MB | 80 MB ❌ |
+| App, compressed | 14.7 MB | 14.8 MB | 20 MB ✅ |
+
+- **Memory is 10 MB higher, and it is the look:** in the new build Notebook takes 128 MB, Classic 137, Minimal 136–139. The line at the bottom adds nothing that can be measured (139 MB without it).
+- `sysinfo` and the rest of this build add about 0.1 MB.
+
+Typing and scrolling in the new build only (Chrome, mock core), on a battery at 6 %, so not to be compared with other days:
+
+| What | Notebook, Pro | Minimal, Pro | Minimal, Beginner | Budget |
+|---|---|---|---|---|
+| Key → screen, shell's prompt / input box | 20.2 / 22.5 ms | 19.2 / 20.7 ms | 19.4 / 21.5 ms | 10 ms ❌ |
+| Work per frame while scrolling, 100 MB / 60 commands, p95 | 8.7 / 10.6 ms | 7.9 / 10.1 ms | 7.8 / 8.8 ms | 16 ms ✅ |

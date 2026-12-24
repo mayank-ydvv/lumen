@@ -10,15 +10,34 @@ export interface PageGeometry {
   rule: number;
   /** The terminal's first column. */
   text: number;
+  /** In the minimal look: height of the strip at the bottom with the input line. */
+  dock?: number;
 }
 
 export const WIDE: PageGeometry = { rule: 64, text: 80 };
 export const NARROW: PageGeometry = { rule: 38, text: 52 };
 
+/** The minimal look. */
+export const MINIMAL_WIDE = { rule: 44, text: 66 } as const;
+export const MINIMAL_NARROW = { rule: 16, text: 36 } as const;
+
+/** Height of a line in the input strip. */
+export const dockLine = (fontSize: number): number => Math.round((fontSize + 1) * 1.55);
+/** Height of the row with folder, branch and versions above it. */
+export const FACTS = 24;
+/** Around them: the edge, and space above and below. */
+export const DOCK_SPACE = { top: 12, bottom: 13 } as const;
+/** The strip with one line in it. Its height never changes by itself, so that running a command
+ * doesn't resize the terminal. */
+export const dockHeight = (fontSize: number, facts: boolean): number =>
+  1 + DOCK_SPACE.top + (facts ? FACTS : 0) + dockLine(fontSize) + DOCK_SPACE.bottom;
+
 /** Empty lines the shell's hooks print above a prompt (`LUMEN_SI_GAP`). */
 export const GAP_ROWS = 2;
 /** The command moves up this much from its line, away from the output below. */
 const LIFT = 6;
+/** In the minimal look output follows its command closely. */
+export const MINIMAL_LIFT = 2;
 /** Room kept for the time on the right. */
 const LABEL = 130;
 const BIG = 16;
@@ -50,20 +69,53 @@ export function headingLabel(state: BlockState, exit: number | null, ms: number 
   return exit === 130 ? `Stopped after ${time}` : `Failed after ${time}`;
 }
 
-/** Where the command goes inside a heading of `rows` lines. */
-export function commandBox(rows: number, rowHeight: number): { top: number; height: number } {
-  const gap = rows > GAP_ROWS ? GAP_ROWS : 0;
-  return { top: gap * rowHeight - (gap > 0 ? LIFT : 0), height: (rows - gap) * rowHeight };
+/** The same in the minimal look: `2.4 s   16:38`. Under a second only the clock counts. */
+export function minimalLabel(
+  state: BlockState,
+  exit: number | null,
+  ms: number | null,
+  clock: string,
+): string {
+  const how =
+    state === 'running'
+      ? 'running'
+      : state === 'failed'
+        ? exit === 130
+          ? 'stopped'
+          : 'failed'
+        : ms !== null && ms >= 1000
+          ? pageTime(ms)
+          : '';
+  return how === '' ? clock : `${how}   ${clock}`;
 }
 
-/** Whether a command is short enough for the large size: one line, clear of the time. */
-export const fitsLarge = (command: string, width: number): boolean =>
-  !command.includes('\n') && command.length * BIG * 0.6 <= width - LABEL;
+/** Where the command goes inside a heading of `rows` lines. */
+export function commandBox(
+  rows: number,
+  rowHeight: number,
+  lift = LIFT,
+): { top: number; height: number } {
+  const gap = rows > GAP_ROWS ? GAP_ROWS : 0;
+  return { top: gap * rowHeight - (gap > 0 ? lift : 0), height: (rows - gap) * rowHeight };
+}
+
+/** Whether a command is one line and clear of the time at a font size: the large one, or in the
+ * minimal look the terminal's own. */
+export const fitsLarge = (command: string, width: number, size = BIG): boolean =>
+  !command.includes('\n') && command.length * size * 0.6 <= width - LABEL;
 
 const INK: Record<BlockState, string> = {
   running: 'text-accent',
   ok: 'text-ok',
   failed: 'text-danger font-semibold',
+  unknown: 'text-fg-muted',
+};
+
+/** One accent, and red only for what failed. */
+const MINIMAL_INK: Record<BlockState, string> = {
+  running: 'text-accent',
+  ok: 'text-fg-muted',
+  failed: 'text-danger',
   unknown: 'text-fg-muted',
 };
 
@@ -112,9 +164,7 @@ export class Headings {
     root.hidden = true;
     const number = document.createElement('span');
     const command = document.createElement('div');
-    command.className = 'absolute overflow-hidden break-all whitespace-pre-wrap text-fg';
     const program = document.createElement('span');
-    program.className = 'text-accent';
     const rest = document.createTextNode('');
     command.append(program, rest);
     const label = document.createElement('span');
@@ -131,7 +181,8 @@ function fill(el: Drawn, h: Heading, frame: HeadingFrame, isPrompt: boolean): vo
   const key = JSON.stringify([{ ...h, top: 0 }, frame]);
   if (key === el.key) return;
   el.key = key;
-  const box = commandBox(h.rows, frame.rowHeight);
+  const minimal = frame.dock !== undefined;
+  const box = commandBox(h.rows, frame.rowHeight, minimal ? MINIMAL_LIFT : LIFT);
   const px = (n: number) => `${String(n)}px`;
   root.style.height = px(h.rows * frame.rowHeight);
   // The input line reaches further down than the prompt it covers.
@@ -143,28 +194,50 @@ function fill(el: Drawn, h: Heading, frame: HeadingFrame, isPrompt: boolean): vo
     lineHeight: px(frame.rowHeight),
     height: px(frame.rowHeight),
   };
-  number.textContent = String(h.number);
-  number.className = `absolute left-0 text-right font-mono text-[13px] tabular-nums ${isPrompt ? 'font-semibold text-accent' : INK[h.state]}`;
-  Object.assign(number.style, line, { width: px(frame.rule - 18) });
-  if (h.numberTop !== undefined) number.style.top = px(h.numberTop);
+  if (minimal) {
+    // The prompt being typed at has its own sign, in the strip below.
+    number.textContent = isPrompt || h.command === null ? '' : '❯';
+    number.className = `absolute ${MINIMAL_INK[h.state]}`;
+    Object.assign(number.style, line, {
+      left: px(frame.rule),
+      fontFamily: frame.fontFamily,
+      fontSize: px(frame.fontSize),
+    });
+  } else {
+    number.textContent = String(h.number);
+    number.className = `absolute left-0 text-right font-mono text-[13px] tabular-nums ${isPrompt ? 'font-semibold text-accent' : INK[h.state]}`;
+    Object.assign(number.style, line, {
+      left: '',
+      width: px(frame.rule - 18),
+      fontFamily: '',
+      fontSize: '',
+    });
+    if (h.numberTop !== undefined) number.style.top = px(h.numberTop);
+  }
   const text = h.command ?? '';
   const [program = ''] = /^\s*\S*/.exec(text) ?? [];
   el.program.textContent = program;
   el.rest.data = text.slice(program.length);
-  const large = fitsLarge(text, frame.width);
+  const size = minimal ? frame.fontSize : BIG;
+  const large = fitsLarge(text, frame.width, size);
+  command.className = `absolute overflow-hidden break-all whitespace-pre-wrap ${minimal ? 'text-bright' : 'text-fg'}`;
+  el.program.className = minimal ? '' : 'text-accent';
   Object.assign(command.style, {
     top: px(box.top),
     height: px(box.height),
-    left: px(frame.rule),
+    left: px(minimal ? frame.text : frame.rule),
     right: px(large ? LABEL : 36),
     lineHeight: px(frame.rowHeight),
     fontFamily: frame.fontFamily,
-    fontSize: px(large ? BIG : frame.fontSize),
-    fontWeight: '700',
+    fontSize: px(large ? size : frame.fontSize),
+    fontWeight: minimal ? '600' : '700',
   });
   label.textContent = h.label;
-  label.className = `absolute right-9 font-ui text-[12.5px] tabular-nums ${h.state === 'failed' ? 'font-semibold text-danger' : h.state === 'running' ? 'text-accent' : 'text-fg-muted'}`;
+  label.className = minimal
+    ? `absolute font-mono text-[12px] whitespace-pre tabular-nums ${MINIMAL_INK[h.state]}`
+    : `absolute right-9 font-ui text-[12.5px] tabular-nums ${h.state === 'failed' ? 'font-semibold text-danger' : h.state === 'running' ? 'text-accent' : 'text-fg-muted'}`;
   // A long first line keeps the row to itself; the time then sits above it.
-  const beside = fitsLarge(text.split('\n', 1)[0] ?? '', frame.width);
+  const beside = fitsLarge(text.split('\n', 1)[0] ?? '', frame.width, size);
+  label.style.right = minimal ? px(frame.rule) : '';
   Object.assign(label.style, line, beside ? {} : { top: px(box.top - frame.rowHeight) });
 }

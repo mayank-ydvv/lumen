@@ -375,6 +375,9 @@ function marked(pane: Pane, parts: (string | Mark)[]): void {
   send(pane, text, events);
 }
 
+/** How often the load was asked for; tests read it. */
+let loads = 0;
+
 /** A long-running command: a dev server logging for ~10 s, for the sticky header. */
 function streamDev(pane: Pane): void {
   marked(pane, ['\r\n', { kind: 'commandStart', command: 'pnpm dev', truncated: false }]);
@@ -433,10 +436,10 @@ function flood(pane: Pane): void {
   next();
 }
 
-/** As the hooks print it: two empty lines make room for a heading in the notebook look. */
+/** As the hooks print it: two empty lines make room for a heading unless the look is Classic. */
 const gap = (pane: Pane): string => {
-  const look = (store.get('settings') as Partial<Settings> | null)?.look ?? 'notebook';
-  return look === 'notebook' && pane.prompt === undefined ? '\r\n\r\n' : '';
+  const look = (store.get('settings') as Partial<Settings> | null)?.look ?? 'minimal';
+  return look !== 'classic' && pane.prompt === undefined ? '\r\n\r\n' : '';
 };
 
 const promptMarks = (pane: Pane): (string | Mark)[] => [
@@ -1031,6 +1034,24 @@ export function installMockCore(): void {
         }
         case 'history_search':
           return searchMockHistory(a.request as Parameters<typeof searchMockHistory>[0]);
+        case 'computer_facts':
+          return {
+            user: 'me',
+            host: 'studio',
+            system: 'macOS 27.0',
+            model: 'MacBook Air',
+            processor: 'Apple M3',
+            memory: 16 * 1024 ** 3,
+            upFor: 11160,
+          };
+        case 'computer_load':
+          (window as unknown as { lumenMockLoads: number }).lumenMockLoads = ++loads;
+          return {
+            processor: 34,
+            memoryUsed: 9.8 * 1024 ** 3,
+            memory: 16 * 1024 ** 3,
+            diskFree: 49e9,
+          };
         case 'recent_folders':
           return ['weather-app', 'portfolio-site', 'algorithms-hw'].map((name, i) => ({
             path: `/Users/ada/projects/${name}`,

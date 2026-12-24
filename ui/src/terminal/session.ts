@@ -260,7 +260,9 @@ export class TerminalSession {
     const padding =
       page === null || buffer.active.type === 'alternate'
         ? ''
-        : `8px 16px 36px ${String(page.text)}px`;
+        : page.dock === undefined
+          ? `8px 16px 36px ${String(page.text)}px`
+          : `6px 24px ${String(page.dock + 6)}px ${String(page.text)}px`;
     if (!element || element.style.padding === padding) return;
     element.style.padding = padding;
     this.onContainerResize();
@@ -488,7 +490,7 @@ export class TerminalSession {
   /** Writes saved output back, then a divider; the new shell's prompt follows below it. */
   private showRestored(saved: PaneRestore, how: 'restored' | 'disconnected'): void {
     const { term } = this;
-    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const top = term.registerMarker(0);
     term.write(`${saved.scrollback}\x1b[0m\r\n`, () => {
       // Gone when a narrower window made more lines than the terminal keeps.

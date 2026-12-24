@@ -10,11 +10,14 @@ import type { IDisposable, Terminal } from '@xterm/xterm';
 import type { ShellEvent } from '../ipc/pty';
 import { BlockModel, type Block, type BlockState, type LineMarker } from './blockModel';
 import {
+  GAP_ROWS,
   headingLabel,
   Headings,
   type Heading,
   type PageGeometry,
   commandBox,
+  MINIMAL_LIFT,
+  minimalLabel,
 } from '../page/headings';
 import { blockSpan, promptRows, spanAt, visibleSpans, type Span } from './blockLayout';
 import { linesText, shareMarkdown, typedCommand } from './blockText';
@@ -31,6 +34,10 @@ const BAR: Record<BlockState, string> = {
 };
 /** The line beside the output on the page. */
 const RULE: Record<BlockState, string> = { ...BAR, ok: 'bg-line' };
+
+/** `16:38`, as the person's system writes it. */
+export const clockText = (at: number): string =>
+  new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
 /** From the top of the input line's frame to its text. */
 const FRAME_TEXT = 11;
@@ -71,6 +78,8 @@ export interface Mark {
   /** Its line, in pixels from the top of the pane; at the top once that scrolled out. */
   top: number;
   command: string | null;
+  /** The empty line after its output, where a note of one line fits; `null` without one. */
+  after: number | null;
 }
 
 /** What the context bar shows. */
@@ -369,12 +378,23 @@ export class BlockView {
     const y0 = rect.top - box.top;
     this.drawHeadings(spans, cursorLine, y0, rect);
     this.setMarks(
-      spans.flatMap(({ id, head }) => {
+      spans.flatMap(({ id, head, bottom }, i) => {
         const block = this.block(id);
         if (!this.page || !head || !block) return [];
-        const line = (head.top - buf.viewportY) * rowHeight + commandBox(head.rows, rowHeight).top;
+        const line =
+          (head.top - buf.viewportY) * rowHeight +
+          commandBox(head.rows, rowHeight, this.page.dock === undefined ? undefined : MINIMAL_LIFT)
+            .top;
         const command = block.truncated ? null : block.command;
-        return [{ id, top: Math.round(y0 + Math.max(0, line)), command }];
+        const next =
+          i + 1 < spans.length
+            ? spans[i + 1]?.head
+            : this.model.prompt && !this.model.running
+              ? promptRows(this.model.prompt, cursorLine + 1)
+              : null;
+        const gap = next?.top === bottom + 1 && next.rows > GAP_ROWS && bottom + 1 >= buf.viewportY;
+        const after = gap ? Math.round(y0 + (bottom + 1 - buf.viewportY) * rowHeight) : null;
+        return [{ id, top: Math.round(y0 + Math.max(0, line)), command, after }];
       }),
     );
 
@@ -446,7 +466,10 @@ export class BlockView {
           top: (span.head.top - viewportY) * rowHeight,
           rows: span.head.rows,
           command: block.command === null ? null : block.command + (block.truncated ? '…' : ''),
-          label: headingLabel(span.state, block.exit, ms),
+          label:
+            page.dock === undefined
+              ? headingLabel(span.state, block.exit, ms)
+              : minimalLabel(span.state, block.exit, ms, clockText(block.startedAt)),
         },
       ];
     });
@@ -500,7 +523,8 @@ export class BlockView {
       bar.style.left = page ? `${String(page.rule)}px` : '';
       bar.style.top = `${String(y0 + top * rowHeight + 2)}px`;
       bar.style.height = `${String(Math.max(2, (bottom - top + 1) * rowHeight - 4))}px`;
-      bar.hidden = page !== null && bottom < top; // a command without output
+      // A command without output has none, and the minimal look none at all.
+      bar.hidden = page !== null && (bottom < top || page.dock !== undefined);
       const line = span.commandLine - viewportY;
       if (!page && span.state === 'failed' && span.id !== hovered && line >= 0 && line < rows) {
         const badge = (this.badges[badgeCount++] ??= this.element(

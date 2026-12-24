@@ -94,6 +94,14 @@ async function wakePanel(page: Page): Promise<void> {
   if (!at) throw new Error('no panel');
   await page.mouse.click(at.x + 200, at.y + 200);
   await expect(page.locator('aside iframe')).toBeFocused();
+  // The browser sends the pointer into the page only some frames later; a click before that is
+  // lost. No person clicks again that fast, but a test does.
+  const inside = page.frameLocator('aside iframe').locator('html');
+  await expect(async () => {
+    await page.mouse.move(at.x + 200, at.y + 201);
+    await page.mouse.move(at.x + 200, at.y + 200);
+    expect(await inside.evaluate((html) => html.matches(':hover'))).toBe(true);
+  }).toPass({ timeout: 5000, intervals: [20, 50, 100] });
 }
 
 const hostile = ({ origin }: Served) => ({

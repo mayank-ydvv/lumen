@@ -64,6 +64,10 @@ pub struct Settings {
     /// The main screen; `None` only in settings saved before there was a choice.
     #[serde(default)]
     pub look: Option<Look>,
+    /// Show how busy the computer is at the bottom of the window (minimal look); `None` only in
+    /// settings saved before there was that look.
+    #[serde(default)]
+    pub computer_line: Option<bool>,
     /// Theme id, e.g. `lumen-dark`.
     pub theme: String,
     /// Terminal font family name; empty = the bundled font (`JetBrains Mono`).
@@ -133,6 +137,8 @@ pub struct Settings {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum Look {
+    /// Commands and their output, one accent, the input line at the bottom.
+    Minimal,
     /// Numbered commands with headings, a framed input line and notes in the margin.
     Notebook,
     /// A plain terminal.
@@ -203,15 +209,16 @@ pub enum QuakeHotkey {
 }
 
 /// The standard theme.
-const NOTEBOOK: &str = "notebook";
-/// The standard theme before there was a notebook look.
-const OLD_THEME: &str = "lumen-dark";
+const MINIMAL: &str = "minimal";
+/// The standard themes before there was a minimal look.
+const OLD_THEMES: [&str; 2] = ["notebook", "lumen-dark"];
 
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            look: Some(Look::Notebook),
-            theme: NOTEBOOK.to_owned(),
+            look: Some(Look::Minimal),
+            computer_line: Some(true),
+            theme: MINIMAL.to_owned(),
             font_family: String::new(),
             font_size: 13.5,
             line_height: 1.2,
@@ -346,14 +353,18 @@ impl Settings {
     #[must_use]
     pub fn clamped(mut self) -> Self {
         let d = Self::default();
-        // Saved before the notebook look: it is the standard now, but a theme the person chose
-        // stays.
-        if self.look.is_none() {
-            self.look = d.look;
-            if self.theme == OLD_THEME {
-                self.theme.clone_from(&d.theme);
+        // Saved before the minimal look: it is the standard now, in place of the notebook. Who
+        // chose Classic keeps it, and so does a theme the person chose.
+        if self.computer_line.is_none() {
+            self.computer_line = d.computer_line;
+            if self.look != Some(Look::Classic) {
+                self.look = d.look;
+                if OLD_THEMES.contains(&self.theme.as_str()) {
+                    self.theme.clone_from(&d.theme);
+                }
             }
         }
+        self.look = self.look.or(d.look);
         let fit = |v: f32, lo: f32, hi: f32, fallback: f32| {
             if v.is_nan() {
                 fallback
@@ -548,19 +559,26 @@ mod tests {
     }
 
     #[test]
-    fn older_settings_get_the_notebook_look_but_keep_what_was_chosen() {
-        let read = |json: &str| serde_json::from_str::<Settings>(json).unwrap().clamped();
-        let standard = read(r#"{"theme":"lumen-dark"}"#);
-        assert_eq!(standard.look, Some(Look::Notebook));
-        assert_eq!(standard.theme, "notebook");
-
-        let chosen = read(r#"{"theme":"nord"}"#);
-        assert_eq!(chosen.look, Some(Look::Notebook));
-        assert_eq!(chosen.theme, "nord");
-
-        let classic = read(r#"{"look":"classic","theme":"lumen-dark"}"#);
-        assert_eq!(classic.look, Some(Look::Classic));
-        assert_eq!(classic.theme, "lumen-dark");
+    fn older_settings_get_the_minimal_look_but_keep_what_was_chosen() {
+        let read = |json: &str| {
+            let read = serde_json::from_str::<Settings>(json).unwrap().clamped();
+            assert_eq!(read.computer_line, Some(true));
+            (read.look.unwrap(), read.theme)
+        };
+        let is = |look, theme: &str| (look, theme.to_owned());
+        let minimal = is(Look::Minimal, "minimal");
+        assert_eq!(read(r#"{"theme":"lumen-dark"}"#), minimal);
+        assert_eq!(read(r#"{"look":"notebook","theme":"notebook"}"#), minimal);
+        assert_eq!(read(r#"{"theme":"nord"}"#), is(Look::Minimal, "nord"));
+        assert_eq!(
+            read(r#"{"look":"classic","theme":"lumen-dark"}"#),
+            is(Look::Classic, "lumen-dark")
+        );
+        // Chosen since then.
+        assert_eq!(
+            read(r#"{"look":"notebook","computerLine":true,"theme":"notebook"}"#),
+            is(Look::Notebook, "notebook")
+        );
     }
 
     #[test]

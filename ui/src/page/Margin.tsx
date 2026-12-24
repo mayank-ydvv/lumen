@@ -1,22 +1,16 @@
 import { CornerDownLeft, Sparkles } from 'lucide-react';
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { BlockView } from '../blocks/blockView';
 import { useFailures } from '../blocks/failures';
 import type { ErrorHelp } from '../ipc/errorHelp';
 import { askWhyItFailed } from '../learn/ask';
-import { explained, useCursorPart, useExplain } from '../learn/explain';
+import { useCursorPart, useExplain } from '../learn/explain';
 import { Prose } from '../learn/Prose';
 import { useSettings } from '../store/settings';
 import { NextLesson } from './StartPage';
 import { useStart } from './useStart';
-import { LINE, noteLines, placeNotes, type NoteLine } from './notes';
+import { LINE, placeNotes, sentence, type NoteLine } from './notes';
+import { useNotes } from './useNotes';
 
 /** Width of the margin, in pixels. */
 export const MARGIN = 264;
@@ -165,7 +159,7 @@ function Lines({ lines, at }: { lines: NoteLine[]; at?: number | undefined }) {
       >
         {l.name}
       </span>{' '}
-      <Prose text={/[.!?:]$/.test(l.about) ? l.about : `${l.about}.`} />{' '}
+      <Prose text={sentence(l.about)} />{' '}
     </span>
   ));
 }
@@ -177,7 +171,7 @@ function Failure(props: { help: ErrorHelp; view: BlockView; onAsk?: (() => void)
     <div role="status" aria-label="Why the command failed" className="pb-0.5">
       <p className="break-words">
         <span className="rounded-[3px] bg-mark box-decoration-clone px-0.5 font-medium text-fg">
-          {/[.!?]$/.test(help.title) ? help.title : `${help.title}.`}
+          {sentence(help.title)}
         </span>{' '}
         {help.help}
       </p>
@@ -213,23 +207,4 @@ function Failure(props: { help: ErrorHelp; view: BlockView; onAsk?: (() => void)
       )}
     </div>
   );
-}
-
-/** Notes on commands, by command; missing until the core answered. */
-function useNotes(pane: number, wanted: string[]): Partial<Record<string, NoteLine[]>> {
-  const [found, setFound] = useState<Partial<Record<string, NoteLine[]>>>({});
-  const key = JSON.stringify(wanted);
-  useEffect(() => {
-    let gone = false;
-    const commands = [...new Set(JSON.parse(key) as string[])];
-    void Promise.all(
-      commands.map(async (c) => [c, noteLines((await explained(pane, c))?.parts ?? [])] as const),
-    ).then((all) => {
-      if (!gone) setFound(Object.fromEntries(all));
-    });
-    return () => {
-      gone = true;
-    };
-  }, [pane, key]);
-  return found;
 }

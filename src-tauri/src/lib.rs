@@ -107,6 +107,7 @@ pub fn run() -> anyhow::Result<()> {
         .manage(ipc::lifecycle::QuitState::default())
         .manage(ipc::ssh::SshState::default())
         .manage(ipc::context::ContextState::default())
+        .manage(ipc::computer::ComputerState::default())
         .manage(ipc::diagnose::ProgramState::default())
         .manage(ipc::complete::SpecState::default())
         .manage(ipc::learn::PageState::default())
