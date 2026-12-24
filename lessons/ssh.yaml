@@ -1,0 +1,80 @@
+id: ssh
+title: Other computers
+about: How SSH lets you work on a computer far away. Here you make a key, and connect to nobody.
+minutes: 6
+shells: [posix]
+windows: false
+steps:
+  - title: Your keyboard, another computer
+    text: >-
+      Web pages run on computers without a screen, in halls full of them. SSH opens a terminal there, and everything you type
+      travels locked, so nobody on the way can read it.
+    words: [SSH]
+  - title: Read the line
+    text: "`ssh anna@files.example.com` has three parts: the program, a name, and a computer."
+    ask: What does `anna` stand for?
+    options:
+      - label: The name of the computer
+        say: "The computer comes after the @: `files.example.com`. Before it is who you are there."
+      - label: The name I have on that computer
+        say: Yes. It can be another one than on your own computer.
+        right: true
+      - label: The password
+        say: "Never write a password into a command. Others could read it in the history. SSH asks for it if it needs one."
+  - title: Better than a password
+    text: >-
+      You can prove who you are with a pair of keys. The private one stays with you like the key of your house. The public
+      one is like a lock: you may give it to every computer that should let you in.
+    words: [private key, public key]
+  - title: Make a pair
+    text: >-
+      `ssh-keygen` makes both. `-f` says where, so this one lands in your practice folder and not among your real keys.
+      `-N ""` leaves out the password for it, which is all right only for practice.
+    task: "Type `ssh-keygen -t ed25519 -f practice-key -N \"\" -C practice`"
+    hint: "`-t` is the kind of key, `-C` a note on it. After `-N` come two double quotes with nothing between them."
+    solution: ssh-keygen -t ed25519 -f practice-key -N "" -C practice
+    check: { files: [practice-key, practice-key.pub] }
+  - title: Look at the public one
+    text: "It is the file that ends in `.pub`, for public."
+    task: "Print `practice-key.pub`."
+    hint: "`cat practice-key.pub`"
+    solution: cat practice-key.pub
+    check: { output: ['ssh-ed25519 \S+ practice'] }
+    after: One line. This is what you hand over, for example to GitHub.
+  - title: Who may read the private one?
+    text: SSH refuses a private key that others can read. So `ssh-keygen` locks it away from the start.
+    task: "Show the permissions of `practice-key`."
+    hint: "`ls -l practice-key`"
+    solution: ls -l practice-key
+    check: { output: ['-rw-------'] }
+    after: "Only you may read and change it. Everybody else has a dash everywhere."
+  - title: Which one do you send?
+    text: "A colleague wants to let you in and asks for your key."
+    ask: What do you send?
+    options:
+      - label: "`practice-key`"
+        say: That is the private one. Whoever has it can go everywhere as you. Never send it, not even to someone who helps you.
+      - label: "`practice-key.pub`"
+        say: Yes. With it, others can let you in, but nobody can pretend to be you.
+        right: true
+      - label: Both
+        say: The private one must never leave your computer. The one that ends in `.pub` is enough.
+  - title: The first time
+    text: >-
+      When you connect for the first time, SSH shows the other computer's fingerprint, a short code, and asks whether you
+      trust it. Compare it with what the owner told you. Lumen asks the same.
+  - title: One day it warns you
+    text: "SSH says that the fingerprint of a computer you know has changed."
+    ask: What do you do?
+    options:
+      - label: Say yes, I know it
+        say: Another computer may be pretending to be yours. It would get to see everything you type.
+      - label: Stop, and ask the owner
+        say: Yes. Often it was only set up again. But until you know that, don't connect.
+        right: true
+      - label: Make a new key pair
+        say: Your keys are fine. It is the other side that looks different.
+  - title: Copy, and come back
+    text: >-
+      `scp letter.txt anna@files.example.com:` copies a file there, with a colon at the end. `exit` ends a connection and
+      brings you back. In Lumen you can save computers in Settings, under SSH, and open them like a tab.

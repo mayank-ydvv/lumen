@@ -8275,6 +8275,77 @@
         "backups"
       ],
       "means": "A second copy of your files in another place."
+    },
+    {
+      "word": "wildcard",
+      "also": [
+        "wildcards"
+      ],
+      "means": "A sign such as `*` that stands for any letters, so that one word can name many files."
+    },
+    {
+      "word": "variable",
+      "also": [
+        "variables"
+      ],
+      "means": "A name that holds something for you. `$name` puts in what it holds."
+    },
+    {
+      "word": "alias",
+      "also": [
+        "aliases"
+      ],
+      "means": "A short name of your own for a longer command."
+    },
+    {
+      "word": "archive",
+      "also": [
+        "archives"
+      ],
+      "means": "One file into which many others are packed."
+    },
+    {
+      "word": "script",
+      "also": [
+        "scripts"
+      ],
+      "means": "A file with commands in it that the shell runs one after the other."
+    },
+    {
+      "word": "package manager",
+      "also": [
+        "package managers"
+      ],
+      "means": "A program that installs, updates and removes other programs, such as Homebrew or apt."
+    },
+    {
+      "word": "SSH",
+      "also": [],
+      "means": "A way to open a terminal on another computer. What is sent is locked, so nobody on the way can read it."
+    },
+    {
+      "word": "private key",
+      "also": [],
+      "means": "The half of a key pair that proves who you are. It never leaves your computer."
+    },
+    {
+      "word": "public key",
+      "also": [],
+      "means": "The half of a key pair that others may have. It lets you in where they put it."
+    },
+    {
+      "word": "repository",
+      "also": [
+        "repositories"
+      ],
+      "means": "A folder whose versions Git remembers."
+    },
+    {
+      "word": "commit",
+      "also": [
+        "commits"
+      ],
+      "means": "A version of your files that Git has saved, with a message."
     }
   ]
 }

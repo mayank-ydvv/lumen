@@ -45,7 +45,14 @@ Type a command on the framed line and press Enter:
 
 ## Learn by doing
 Open *Lessons* from the palette. Each lesson has its own practice folder, so nothing can happen to your files. Lumen checks
-each step by looking at what your command did, not at what you typed, so any right answer counts.
+each step by looking at what your command did, so any right answer counts.
+
+- **How your computer works** (12 lessons): processor and memory, starting up, programs, disks, files, rights, a program that
+  hangs, networks, staying safe. The commands change nothing outside the practice folder.
+- **The terminal** (17 lessons): moving around, files, searching, text, permissions, scripts, installing, Git, SSH, and what to do
+  when you are stuck.
+
+You can start anywhere. Lumen suggests the next lesson.
 
 ## More help or less
 *Settings → Learn* has three levels. **Beginner** shows help everywhere, **Intermediate** when you point at something or a

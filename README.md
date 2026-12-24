@@ -8,7 +8,7 @@ and Linux.
 - **Your real shell** in tabs and split panes, with everything back after a restart, and SSH hosts next to it.
 - **Help where you type:** suggestions, what each part of a command means, why something failed, and a warning before
   something dangerous. All offline.
-- **Lessons** in a practice folder, where nothing can break, among them a course on Claude Code for complete beginners.
+- **37 lessons** in a practice folder, where nothing can break: how a computer works, the terminal, and Claude Code from zero.
 - **Your tools beside it:** Git, project scripts, Docker, and the Claude Code you installed, with reviewable changes and undo.
 - **Private:** no account, no statistics. AI is off until you turn it on, and never runs anything by itself.
 

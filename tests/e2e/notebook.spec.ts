@@ -47,14 +47,17 @@ test('the shell’s own prompt is above the line, clear of the output', async ({
     await expect(heading(page, 'pnpm test').last()).toContainText(String(i + 1));
     await expect(box(page)).toBeFocused();
   }
-  const [own, all, pane] = await Promise.all([
-    prompt.boundingBox(),
-    page.getByTestId('input-box').boundingBox(),
-    page.getByTestId('terminal').boundingBox(),
-  ]);
-  expect(own && all && pane && own.y >= all.y && all.y + all.height <= pane.y + pane.height).toBe(
-    true,
-  );
+  // The page may still be moving to its end.
+  await expect(async () => {
+    const [own, all, pane] = await Promise.all([
+      prompt.boundingBox(),
+      page.getByTestId('input-box').boundingBox(),
+      page.getByTestId('terminal').boundingBox(),
+    ]);
+    expect(own && all && pane && own.y >= all.y && all.y + all.height <= pane.y + pane.height).toBe(
+      true,
+    );
+  }).toPass({ timeout: 3000 });
   // A click on it leaves the keyboard on the line.
   await prompt.click();
   await expect(box(page)).toBeFocused();

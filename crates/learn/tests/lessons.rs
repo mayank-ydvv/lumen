@@ -13,6 +13,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::sync::Mutex;
 use std::time::Duration;
 
 /// Name, kind, the flags that take a script, and what to add to a command so that the folder
@@ -160,6 +161,7 @@ fn go_through(lesson: &Lesson, (shell, kind, flags, ending): ShellRow, root: &Pa
     for (step, exercise) in exercises {
         let at = format!("{} in {shell}: {}", lesson.id, step.title);
         let idle = Outcome {
+            command: "",
             exit: Some(0),
             output: "",
             cwd: Some(&cwd),
@@ -188,6 +190,7 @@ fn go_through(lesson: &Lesson, (shell, kind, flags, ending): ShellRow, root: &Pa
         };
         cwd = now;
         let outcome = Outcome {
+            command: &exercise.solution,
             exit,
             output: &output,
             cwd: Some(&cwd),
@@ -215,21 +218,21 @@ fn go_through_all(lesson: &Lesson) -> bool {
     tried
 }
 
-/// The lessons at the same time, because some have to wait. One lesson never runs twice at
+/// Four lessons at the same time, because some have to wait. One lesson never runs twice at
 /// once: it would find its own programs of the other run.
 #[test]
 fn the_solutions_solve_every_lesson() {
     let example = example();
-    std::thread::scope(|scope| {
-        let runs: Vec<_> = lessons()
-            .iter()
-            .chain([&example])
-            .map(|lesson| (lesson, scope.spawn(|| go_through_all(lesson))))
-            .collect();
-        for (lesson, run) in runs {
-            let tried = run.join().expect("its message is above");
+    let waiting = Mutex::new(lessons().iter().chain([&example]));
+    let work = || {
+        while let Some(lesson) = { waiting.lock().unwrap().next() } {
             let needed = cfg!(unix) && lesson.uses_terminal();
-            assert!(tried || !needed, "{} was tried in no shell", lesson.id);
+            assert!(go_through_all(lesson) || !needed, "{}: no shell", lesson.id);
+        }
+    };
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(work);
         }
     });
 }
@@ -322,7 +325,7 @@ fn a_real_lesson_goes_on_where_a_new_pane_can() {
 #[test]
 fn lessons_are_complete_and_safe() {
     let all = lessons();
-    assert_eq!(all.len(), 25, "a lesson file is broken");
+    assert_eq!(all.len(), 37, "a lesson file is broken");
     let ids: HashSet<_> = all.iter().map(|l| &l.id).collect();
     assert_eq!(ids.len(), all.len());
     for lesson in all {
@@ -455,6 +458,7 @@ fn says_what_is_missing() {
     let step = exercise(&lesson("files").unwrap().steps[0]).unwrap();
     let nowhere = Path::new("/nonexistent");
     let outcome = |exit| Outcome {
+        command: "",
         exit: Some(exit),
         output: "",
         cwd: None,
@@ -526,4 +530,24 @@ fn a_run_names_its_lesson() {
     ] {
         assert_eq!(lesson_of(bad), None, "{bad}");
     }
+}
+
+/// A variable shows nowhere outside the shell, so what was typed has to count.
+#[test]
+fn some_steps_look_at_what_was_typed() {
+    let steps = &lesson("variables").unwrap().steps;
+    let check = &exercise(&steps[0]).unwrap().check;
+    let try_it = |command, exit| {
+        let outcome = Outcome {
+            command,
+            exit: Some(exit),
+            output: "",
+            cwd: None,
+        };
+        check.test(Path::new("/nowhere"), &outcome)
+    };
+    assert_eq!(try_it("city=Paris", 0), Ok(()));
+    assert_eq!(try_it("city=\"Paris\"", 0), Ok(()));
+    assert_eq!(try_it("city = Paris", 127), Err(Miss::Failed));
+    assert_eq!(try_it("echo Paris", 0), Err(Miss::Other));
 }

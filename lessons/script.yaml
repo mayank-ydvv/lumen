@@ -1,0 +1,70 @@
+id: script
+title: Your first script
+about: Put commands into a file, and run them all with one word.
+minutes: 7
+shells: [posix]
+windows: false
+setup:
+  - file: greet.sh
+    text: |
+      #!/bin/sh
+      # Greets whoever you name.
+      echo "Hello $1, it is $(date +%H:%M)."
+steps:
+  - title: A list of things to do
+    text: >-
+      A script is a file with commands in it, one on each line. The shell works through it from top to bottom, as if you
+      typed them. You write it once and use it as often as you like.
+    words: [script]
+  - title: Write one
+    text: "Each `echo` with `>` or `>>` puts one line into the file. The outer quotes keep the inner command as it is."
+    task: "Type `echo 'echo \"Good morning!\"' > today.sh`"
+    hint: "Single quotes outside, double quotes inside, then `> today.sh`."
+    solution: echo 'echo "Good morning!"' > today.sh
+    check: { text: { file: today.sh, has: 'echo.*Good morning' } }
+  - title: Add a second line
+    text: "`date` prints the date and the time. Two arrows add to the end of a file."
+    task: "Add the line `date` to `today.sh`."
+    hint: "`echo date >> today.sh`"
+    solution: echo date >> today.sh
+    check: { text: { file: today.sh, has: '(?s)Good morning.*\ndate' } }
+    after: "For longer scripts you would use an editor. `nano today.sh` opens one here in the terminal."
+  - title: Run it
+    text: "`sh` runs the commands in a file."
+    task: Run your script.
+    hint: "`sh today.sh`"
+    solution: sh today.sh
+    check: { output: ['(?s)Good morning!.*\d\d:\d\d'] }
+    after: Two commands, one after the other. This is your first program.
+  - title: Read a finished one
+    text: "`greet.sh` is a script that somebody else wrote. Always read those before you run them."
+    task: "Print `greet.sh`."
+    hint: "`cat greet.sh`"
+    solution: cat greet.sh
+    check: { output: ['\$1'] }
+    after: >-
+      `#!` in the first line names the shell that should run it. Other lines with `#` are notes for people. `$1` is the first
+      word after the name of the script, and `$(date …)` puts in what `date` prints.
+  - title: Allow it to run
+    text: "With the right to run, a script can be started by its name, without `sh`."
+    task: "Make `greet.sh` runnable."
+    hint: "`chmod +x greet.sh`"
+    solution: chmod +x greet.sh
+    check: { mode: { file: greet.sh, all: "100" } }
+  - title: Give it a word
+    text: "What you type after the name reaches the script as `$1`, the next word as `$2`, and so on."
+    task: "Let `greet.sh` greet Ada."
+    hint: "`./greet.sh Ada`. The `./` means: the one in this folder."
+    solution: ./greet.sh Ada
+    check: { output: ['Hello Ada, it is \d\d:\d\d'] }
+  - title: Two words
+    text: "You type `./greet.sh Ada Lovelace`."
+    ask: Whom does it greet?
+    options:
+      - label: Ada Lovelace
+        say: "The space parts them: `$1` is only Ada. In quotes, `\"Ada Lovelace\"`, both would be one."
+      - label: Ada
+        say: "Yes. Lovelace is `$2`, and the script doesn't use that. With quotes around both they would be one."
+        right: true
+      - label: Nobody, it stops with an error
+        say: "A script simply ignores words that it doesn't use. It greets `$1`, which is Ada."

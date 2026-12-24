@@ -1,0 +1,79 @@
+id: logic
+title: Scripts that decide and repeat
+about: Do the same for many files, and something else when one is missing.
+minutes: 7
+shells: [posix]
+windows: false
+setup:
+  - { file: soup.txt, text: "Water, salt, carrots.\n" }
+  - { file: cake.txt, text: "Flour, sugar, eggs.\n" }
+  - { file: bread.txt, text: "Flour, water, salt.\n" }
+  - file: check.sh
+    text: |
+      #!/bin/sh
+      # Says whether a file is there.
+      if [ -f "$1" ]; then
+        echo "$1 is there."
+      else
+        echo "$1 is missing."
+        exit 1
+      fi
+steps:
+  - title: Three times the same
+    text: >-
+      `for` repeats commands. It takes one word after the other from the list after `in`, and puts it into the variable. What
+      stands between `do` and `done` is what it repeats.
+    task: "Type `for name in Ada Ben Cleo; do echo \"Hello $name\"; done`"
+    hint: "Mind the two semicolons: one before `do`, one before `done`."
+    solution: for name in Ada Ben Cleo; do echo "Hello $name"; done
+    check: { output: [Hello Ada, Hello Ben, Hello Cleo] }
+    after: A variable is a name that stands for something. Here `name` stood for Ada first, then for Ben, then for Cleo.
+  - title: Try it dry first
+    text: "The list can also be `*.txt`. When many files change at once, let `echo` show the commands first, before they run."
+    task: "Type `for file in *.txt; do echo cp \"$file\" \"copy-of-$file\"; done`"
+    hint: "Only `echo` is in front of `cp`. So `cp` doesn't run, it is printed."
+    solution: for file in *.txt; do echo cp "$file" "copy-of-$file"; done
+    check: { output: ['cp soup\.txt copy-of-soup\.txt', 'cp cake\.txt'], missing: [copy-of-soup.txt] }
+  - title: Now for real
+    text: Everything looks right. Take the `echo` out.
+    task: "Copy all three files in the same way."
+    hint: "Press the up arrow and delete the word `echo` with the space after it."
+    solution: for file in *.txt; do cp "$file" "copy-of-$file"; done
+    check: { files: [copy-of-soup.txt, copy-of-cake.txt, copy-of-bread.txt] }
+    after: "The quotes around `$file` matter. Without them, a name with a space in it would fall into two pieces."
+  - title: A script that decides
+    text: "`if` runs what comes after `then` only if something is true. Otherwise what comes after `else` runs. `fi` ends it."
+    task: "Read `check.sh`."
+    hint: "`cat check.sh`"
+    solution: cat check.sh
+    check: { output: ['(?s)if .*then.*else.*fi'] }
+    after: "`[ -f \"$1\" ]` asks: is there a file with this name? The spaces inside the brackets are needed."
+  - title: When it is there
+    text: "Try both ways. First with a file that is there."
+    task: "Type `sh check.sh soup.txt`"
+    hint: "`sh`, then the script, then the name of the file."
+    solution: sh check.sh soup.txt
+    check: { output: ['soup\.txt is there'] }
+  - title: When it isn't
+    text: "Now with one that isn't there. The script then ends with `exit 1`, which means that something went wrong."
+    task: "Type `sh check.sh pizza.txt`"
+    hint: "The same line with another name."
+    solution: sh check.sh pizza.txt
+    check: { fails: true, output: ['pizza\.txt is missing'] }
+  - title: Then and otherwise, in one line
+    text: "`&&` runs the next command only if the one before went well, `||` only if it failed."
+    task: "Type `sh check.sh pizza.txt || echo \"Then we order one.\"`"
+    hint: "`||` is the pipe sign twice."
+    solution: sh check.sh pizza.txt || echo "Then we order one."
+    check: { output: [is missing, '(?m)^Then we order one'] }
+  - title: Which is safer?
+    text: "You want to go into the folder `old` and delete everything there."
+    ask: Which line?
+    options:
+      - label: "`cd old; rm *`"
+        say: "If there is no `old`, `cd` fails, and `;` goes on anyway. Then `rm *` deletes the files where you are."
+      - label: "`cd old && rm *`"
+        say: "Yes. `rm` runs only if `cd` really got there."
+        right: true
+      - label: "`cd old || rm *`"
+        say: "That is the worst one: it deletes exactly when `cd` failed, so in the wrong folder."

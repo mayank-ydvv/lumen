@@ -1,0 +1,73 @@
+id: shortcuts
+title: Type less
+about: Let the terminal finish names for you, and name many files at once.
+minutes: 6
+shells: [posix]
+windows: false
+setup:
+  - { file: invitation-for-the-summer-party.txt, text: "The party starts at six.\n" }
+  - { file: trip-1.jpg, text: "A photo.\n" }
+  - { file: trip-2.jpg, text: "A photo.\n" }
+  - { file: trip-10.jpg, text: "A photo.\n" }
+  - { file: list.tmp, text: "Nobody needs this.\n" }
+  - { file: copy.tmp, text: "Nobody needs this either.\n" }
+  - { folder: trip }
+steps:
+  - title: Let Tab finish it
+    text: "Type the first letters of a name and press the Tab key. The rest appears by itself, without typing mistakes."
+    task: "Type `cat inv`, press Tab, then Enter."
+    hint: "Tab is left of the Q, often with two arrows on it. If a list opens, press Tab once more to take the first entry."
+    solution: cat invitation-for-the-summer-party.txt
+    check: { output: [party starts at six] }
+    after: "People who use a terminal every day press Tab all the time. It also shows whether a name is right."
+  - title: Get a line back
+    text: "The up arrow brings back the last line, and one more press the line before it. You can change it before you press Enter."
+    task: "Press the up arrow, then Enter."
+    hint: "If you went too far, the down arrow goes the other way."
+    solution: cat invitation-for-the-summer-party.txt
+    check: { output: [party starts at six] }
+    after: "To search everything you ever typed, press ⇧⌘H on a Mac, or Ctrl+Shift+H."
+  - title: A star for anything
+    text: >-
+      `*` stands for any letters, also none. So `*.jpg` means “every name that ends in .jpg”. A sign like this is called a
+      wildcard.
+    words: [wildcard]
+    task: List only the photos.
+    hint: "`ls *.jpg`"
+    solution: ls *.jpg
+    check: { output: ['trip-1\.jpg', 'trip-10\.jpg'], without: [invitation] }
+  - title: Exactly one letter
+    text: "`?` stands for exactly one letter or digit."
+    task: "List `trip-1.jpg` and `trip-2.jpg`, but not `trip-10.jpg`."
+    hint: "`ls trip-?.jpg`"
+    solution: ls trip-?.jpg
+    check: { output: ['trip-1\.jpg', 'trip-2\.jpg'], without: ['trip-10'] }
+  - title: Move them all
+    text: "Wildcards work with every command. The shell puts the names in before the command starts."
+    task: "Move all photos into the `trip` folder with one command."
+    hint: "`mv *.jpg trip`"
+    solution: mv *.jpg trip
+    check: { files: [trip/trip-1.jpg, trip/trip-2.jpg, trip/trip-10.jpg], missing: [trip-1.jpg, trip-10.jpg] }
+  - title: Look before you delete
+    text: "`rm` with a wildcard can hit more than you think. So use `ls` with the same words first."
+    task: "List the files that end in `.tmp`."
+    hint: "`ls *.tmp`"
+    solution: ls *.tmp
+    check: { output: ['list\.tmp', 'copy\.tmp'], without: [invitation] }
+  - title: Now delete them
+    text: "Press the up arrow and change only `ls` into `rm`. Then it hits exactly what you just saw."
+    task: "Delete the files that end in `.tmp`."
+    hint: "`rm *.tmp`"
+    solution: rm *.tmp
+    check: { missing: [list.tmp, copy.tmp], files: [invitation-for-the-summer-party.txt] }
+  - title: One space too many
+    text: "Look closely at this line: `rm * .tmp`"
+    ask: What would it do?
+    options:
+      - label: Delete the files that end in `.tmp`
+        say: "That was the plan. But there is a space after the star, so the star stands alone and means every file."
+      - label: Delete everything in this folder
+        say: "Yes. With the space these are two things: every file, and one called `.tmp`. Always read a line with `rm` twice."
+        right: true
+      - label: Nothing, it is a mistake
+        say: "The computer sees nothing wrong with it, and does what it says: delete every file here."

@@ -36,7 +36,7 @@ steps:
     hint: "`./hello.sh`"
     solution: ./hello.sh
     check: { output: ["It runs!"] }
-    after: Only do this with programs you trust. A script can do anything you can.
+    after: Only do this with programs you trust. A program can do anything you can.
   - title: Keep it private
     text: >-
       `u` is you, `g` your group and `o` others. `go-rwx` takes everything away from the group and others.

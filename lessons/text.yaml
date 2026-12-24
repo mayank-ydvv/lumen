@@ -1,0 +1,75 @@
+id: text
+title: Working with text
+about: Cut, sort, count, replace and compare, with one line each.
+minutes: 8
+shells: [posix]
+windows: false
+setup:
+  - file: people.csv
+    text: |
+      Ada,Paris,36
+      Ben,Rome,52
+      Cleo,Paris,29
+      Dan,Oslo,61
+      Eva,Rome,44
+      Finn,Paris,18
+  - { file: old.txt, text: "Bring bread.\nBring water.\nMeet at six.\n" }
+  - { file: new.txt, text: "Bring bread.\nBring water.\nMeet at seven.\n" }
+steps:
+  - title: The first lines
+    text: "`head` shows the beginning of a file, `tail` its end. `-n` says how many lines."
+    task: "Show the first two lines of `people.csv`."
+    hint: "`head -n 2 people.csv`"
+    solution: head -n 2 people.csv
+    check: { output: [Ada, Ben], without: [Cleo] }
+    after: "Each line is a person: name, city, age, with commas between them. Tables can be saved in this form."
+  - title: One column
+    text: "`cut` takes columns out. `-d ,` says that commas part them, `-f 2` that you want the second one."
+    task: Show only the cities.
+    hint: "`cut -d , -f 2 people.csv`"
+    solution: cut -d , -f 2 people.csv
+    check: { output: [Paris, Rome, Oslo], without: [Ada, '\d'] }
+  - title: How often?
+    text: "`uniq -c` counts lines that are the same and stand together. So they have to be sorted first."
+    task: Count how many people live in each city.
+    hint: "Press the up arrow, then add `| sort | uniq -c`."
+    solution: cut -d , -f 2 people.csv | sort | uniq -c
+    check: { output: ['3 Paris', '2 Rome', '1 Oslo'] }
+    after: Three small commands, and you have made a statistic.
+  - title: The biggest first
+    text: "`sort -n` sorts by number instead of by letter, and `-r` turns the order round."
+    task: Show the same list with the biggest number at the top.
+    hint: "Add `| sort -rn` to the line before."
+    solution: cut -d , -f 2 people.csv | sort | uniq -c | sort -rn
+    check: { output: ['(?s)3 Paris.*2 Rome.*1 Oslo'] }
+  - title: Replace a word
+    text: >-
+      `sed` changes text on its way through. `s/old/new/` puts “new” in the place of “old”. The file itself stays as it is.
+    task: "Print `people.csv` with `Rome` replaced by `Milan`."
+    hint: "`sed 's/Rome/Milan/' people.csv`"
+    solution: sed 's/Rome/Milan/' people.csv
+    check: { output: ['Ben,Milan', 'Eva,Milan'], without: [Rome] }
+  - title: Keep the result
+    text: >-
+      Send the result into a new file. Never into the same one: `>` empties a file before the command gets to read it.
+    task: "Save the changed list as `moved.csv`."
+    hint: "The line before, and then `> moved.csv`."
+    solution: sed 's/Rome/Milan/' people.csv > moved.csv
+    check: { text: { file: moved.csv, has: '(?s)Ben,Milan.*Eva,Milan' }, files: [people.csv] }
+  - title: Choose lines by a number
+    text: "`awk` can calculate with columns. `-F ,` says that commas part them, and `$3` is the third one."
+    task: "Show the people who are older than 40."
+    hint: "`awk -F , '$3 > 40' people.csv`"
+    solution: awk -F , '$3 > 40' people.csv
+    check: { output: [Ben, Dan, Eva], without: [Ada, Cleo, Finn] }
+  - title: What has changed?
+    text: "`diff` compares two files. `<` stands before a line of the first file, `>` before one of the second."
+    task: "Compare `old.txt` with `new.txt`."
+    hint: "`diff old.txt new.txt`"
+    solution: diff old.txt new.txt
+    check: { fails: true, output: ['< Meet at six', '> Meet at seven'] }
+    after: "Lumen marks this as failed, because `diff` ends with 1 when it finds a difference. Here that is no mistake."
+  - title: Write in the terminal
+    text: >-
+      To change a file by hand, `nano` is the easiest: `nano old.txt` opens it, you type, Ctrl+O and Enter save it, Ctrl+X
+      leaves. Try it after this lesson. The folder stays until you close the tab.

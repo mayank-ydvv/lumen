@@ -1,0 +1,58 @@
+id: packing
+title: Packing and unpacking
+about: Turn a folder into one small file, look inside, and get it back.
+minutes: 5
+shells: [posix]
+windows: false
+setup:
+  - { file: trip/plan.txt, text: "Monday: the sea.\nTuesday: the mountains.\n" }
+  - { file: trip/photos/beach.txt, text: "Imagine a beach here.\n" }
+  - { file: trip/photos/summit.txt, text: "Imagine a mountain here.\n" }
+  - { folder: unpacked }
+steps:
+  - title: One file instead of many
+    text: >-
+      To send a folder or put it aside, you pack it into one file, an archive. Mostly it is squeezed too, so that it takes
+      less room.
+    words: [archive]
+  - title: Pack it
+    text: "`tar` packs. `-c` stands for create, `z` for squeezing, and `f` says that the name of the archive follows."
+    task: "Pack the folder `trip` into `trip.tar.gz`."
+    hint: "`tar -czf trip.tar.gz trip`. First the new file, then what goes in."
+    solution: tar -czf trip.tar.gz trip
+    check: { files: [trip.tar.gz], folders: [trip] }
+    after: The folder itself stays where it was.
+  - title: Look inside
+    text: "`-t` lists what is in an archive, without unpacking it. Do this first with files from other people."
+    task: "List what is in `trip.tar.gz`."
+    hint: "`tar -tzf trip.tar.gz`"
+    solution: tar -tzf trip.tar.gz
+    check: { output: ['trip/plan\.txt', 'trip/photos/beach\.txt'] }
+  - title: Unpack it
+    text: "`-x` stands for extract. `-C`, a capital C, says into which folder."
+    task: "Unpack `trip.tar.gz` into the folder `unpacked`."
+    hint: "`tar -xzf trip.tar.gz -C unpacked`"
+    solution: tar -xzf trip.tar.gz -C unpacked
+    check: { files: [unpacked/trip/plan.txt, unpacked/trip/photos/summit.txt] }
+  - title: Is it the same?
+    text: "`diff -r` compares two folders with everything in them. When it finds no difference it prints nothing, so let `echo` say it."
+    task: "Type `diff -r trip unpacked/trip && echo same`"
+    hint: "`&&` runs the second command only if the first one went well."
+    solution: diff -r trip unpacked/trip && echo same
+    check: { output: ['(?m)^same'] }
+    after: "Look like this before you delete the folder that you packed."
+  - title: The other kind
+    text: >-
+      On Windows and in emails you mostly meet files that end in `.zip`. `zip -r trip.zip trip` makes one, `unzip -l trip.zip`
+      looks inside, and `unzip trip.zip` unpacks it.
+  - title: Before you unpack
+    text: Somebody sends you an archive that you didn't expect.
+    ask: What is wise?
+    options:
+      - label: Unpack it and see
+        say: It could write hundreds of files over yours. Look first, and unpack it into an empty folder.
+      - label: List it first, then unpack it into an empty folder
+        say: Yes. And don't start programs from it unless you know who sent it.
+        right: true
+      - label: Rename it to `.txt`
+        say: The name doesn't change what is inside. You still wouldn't know what it is.

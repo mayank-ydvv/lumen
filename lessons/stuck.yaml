@@ -1,0 +1,80 @@
+id: stuck
+title: When you are stuck
+about: The five moments in which nearly everybody gets stuck, and the way out.
+minutes: 6
+shells: [posix]
+windows: false
+setup:
+  - { file: letters/2024/aunt.txt, text: "Dear aunt, thank you for the socks.\n" }
+steps:
+  - title: Nothing happens any more
+    text: >-
+      No new prompt, no answer: a command is still running, or waits for you to type something. `sleep 1000` does nothing for
+      a thousand seconds, so it is good for practice.
+    task: "Type `sleep 1000`, press Enter, then stop it with Ctrl+C."
+    hint: "Hold Ctrl and press C. On a Mac it is Ctrl too, not ⌘."
+    solution: sleep 1000
+    check: { fails: true, typed: sleep }
+    after: Ctrl+C is the way out in most cases. If it doesn't help, try `q`, and then Esc.
+  - title: The whole window looks different
+    text: "Some programs take over the whole window: a manual page, a long list, an editor."
+    ask: You are in `vim`, an editor, by accident. What gets you out?
+    options:
+      - label: "Close the window, there is no other way"
+        say: "It feels like that, and many have done it. But Esc, then `:q!` and Enter leaves without saving."
+      - label: "Esc, then `:q!` and Enter"
+        say: "Yes. It leaves without saving. A manual page or a long list only needs `q`, and `nano` needs Ctrl+X."
+        right: true
+      - label: Type `exit`
+        say: "`vim` would write that word into the file, or beep. Press Esc first, then `:q!` and Enter."
+  - title: The file isn't there
+    text: You are sure that it exists, but the computer says no. Mostly you are in another folder than you think.
+    task: "Try it: `cat aunt.txt`. It is supposed to fail."
+    hint: "`cat aunt.txt`"
+    solution: cat aunt.txt
+    check: { fails: true, output: [No such file] }
+  - title: Look where you are, and where it is
+    text: "`pwd` says where you are. `find` says where the file is."
+    task: "Type `pwd; find . -name aunt.txt`"
+    hint: "`;` puts two commands on one line."
+    solution: pwd; find . -name aunt.txt
+    check: { output: [practice, 'letters/2024/aunt\.txt'] }
+  - title: Use the whole way
+    text: Now you know what to write in front of the name.
+    task: "Print `aunt.txt` from where you are."
+    hint: "`cat letters/2024/aunt.txt`. Tab helps with typing."
+    solution: cat letters/2024/aunt.txt
+    check: { output: [Dear aunt] }
+  - title: Command not found
+    text: "Three things can be behind it: a typing mistake, the program isn't installed, or the shell doesn't know its folder."
+    task: "Type `gti` instead of `git`, and look what Lumen says."
+    hint: "Just `gti`, then Enter."
+    solution: gti
+    check: { fails: true, output: ['(?i)not found'] }
+    after: The first one is by far the most common. Lumen offers the right word, and puts it into the line for you.
+  - title: Permission denied
+    text: "You want to change a file, and the answer is “Permission denied”."
+    ask: What do you do first?
+    options:
+      - label: "Put `sudo` in front"
+        say: That often works, and that is the danger. First find out why the file is protected. Maybe it isn't meant to be changed.
+      - label: "Look at it with `ls -l`: whose file is it?"
+        say: Yes. If it belongs to the system, you are perhaps in the wrong place. If it is yours, `chmod` helps.
+        right: true
+      - label: "`chmod 777`"
+        say: Then everybody may change it. That solves one problem and makes a bigger one.
+  - title: Gone is gone
+    text: "You have deleted the wrong file with `rm`."
+    ask: Where could it still be?
+    options:
+      - label: In the trash
+        say: "`rm` doesn't use the trash. That is only for files you delete with the mouse."
+      - label: In a second copy, or in Git
+        say: Yes. That is why both are worth it before anything happens. Without them there is mostly no way back.
+        right: true
+      - label: "Nowhere, but `undo` brings it back"
+        say: There is no such command. Only a second copy or Git can bring it back.
+  - title: You can do this now
+    text: >-
+      You can find your way, work with files and text, write scripts and get yourself out of trouble. That is more than most
+      people who use a computer every day. The best next step is a small thing of your own that you do by hand too often.

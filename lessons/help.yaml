@@ -1,0 +1,69 @@
+id: help
+title: Getting help and reading errors
+about: What the messages mean, and where to look when you don't know.
+minutes: 6
+shells: [posix]
+windows: false
+setup:
+  - { file: shopping.txt, text: "Bread, butter, apples.\n" }
+  - { folder: photos }
+steps:
+  - title: Read an error
+    text: "Mistakes are normal, and the message mostly says what to do. Make one on purpose: there is no file called `shoping.txt`."
+    task: "Type `cat shoping.txt`, with one p."
+    hint: "`cat`, one space, then `shoping.txt`."
+    solution: cat shoping.txt
+    check: { fails: true, output: [No such file] }
+    after: >-
+      Read it in three parts: who speaks (`cat`), what it is about (`shoping.txt`), and what is wrong (“No such file or
+      directory”). Nearly every message is built like this.
+  - title: Fix it
+    text: “No such file” almost always means a typing mistake or the wrong folder.
+    task: Print the shopping list with its right name.
+    hint: "Press the up arrow, and put in the second p."
+    solution: cat shopping.txt
+    check: { output: [Bread] }
+  - title: Another common one
+    text: "Directory is another word for folder."
+    task: "Type `cat photos`. That is a folder."
+    hint: "`cat photos`"
+    solution: cat photos
+    check: { fails: true, output: ['(?i)is a directory'] }
+    after: "`cat` prints files. For a folder you need `ls`."
+  - title: Good or bad?
+    text: >-
+      Every command ends with a number: 0 means that all went well, anything else that something went wrong. `$?` holds the
+      number of the last one, and `;` puts two commands on one line.
+    task: "Type `ls nosuch; echo $?`"
+    hint: "A dollar sign and a question mark, without a space between them."
+    solution: ls nosuch; echo $?
+    check: { output: ['No such file', '(?m)^[1-9]\d*\s*$'] }
+    after: Lumen shows this number beside a command that failed.
+  - title: The manual
+    text: >-
+      `man` opens the manual page of a command. It is long, so this shows only its beginning: `head` prints the first ten
+      lines of what it is given.
+    task: "Type `man ls | head`"
+    hint: "The line between them is the pipe sign. On many keyboards it is Shift and the key above Enter."
+    solution: man ls | head
+    check: { output: ['(?i)\bls\b.*list'] }
+    after: "Try `man ls` alone after this lesson. The space key turns the page, `/` searches, and `q` gets you out."
+  - title: Shorter help
+    text: >-
+      Many programs explain themselves when you add `--help` or `-h`. And in Lumen you can point at any part of a command to
+      see what it means.
+    task: "Type `git --help`"
+    hint: "Two minus signs, no space after them."
+    solution: git --help
+    check: { output: ['(?i)usage: git'] }
+  - title: It still doesn't work
+    text: You don't understand a message, and want to look for it in your browser.
+    ask: What do you search for?
+    options:
+      - label: “My computer is broken”
+        say: Millions of people write that. Nobody can tell what happened to you.
+      - label: The exact words of the message, without my own names
+        say: Yes. Others had the same message. Leave out your name, folders and passwords, they don't help and are nobody's business.
+        right: true
+      - label: Everything on the screen
+        say: Too much is as bad as too little, and there may be private things in it. The line with the error is enough.

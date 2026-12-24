@@ -1,0 +1,84 @@
+id: together
+title: Git with others
+about: Two people, one project. You play both, on your own computer.
+minutes: 9
+shells: [posix]
+windows: false
+steps:
+  - title: A meeting place
+    text: >-
+      To work together, everyone has a copy of the repository, a folder that Git watches. There is one more in a place that all
+      can reach, such as GitHub. Here a folder plays that part.
+    task: "Make the shared one: `git init --bare shared.git`"
+    hint: "`--bare` means: only the versions, without files to work on."
+    solution: git init --bare shared.git
+    check: { files: [shared.git/HEAD] }
+  - title: Anna's copy
+    text: "`git clone` makes a copy, and remembers where it came from."
+    task: "Copy `shared.git` into a folder `anna`."
+    hint: "`git clone shared.git anna`"
+    solution: git clone shared.git anna
+    check: { folders: [anna/.git] }
+    after: Git says that it is empty. That is right, nobody has put anything there yet.
+  - title: Go in
+    text: Now you are Anna.
+    task: "Go into the folder `anna`."
+    hint: "`cd anna`"
+    solution: cd anna
+    check: { folder: anna }
+  - title: Anna writes
+    text: She begins a recipe.
+    task: "Type `echo \"Soup: water, salt\" > soup.txt`"
+    hint: "One arrow, because the file is new."
+    solution: 'echo "Soup: water, salt" > soup.txt'
+    check: { text: { file: anna/soup.txt, has: Soup } }
+  - title: Anna saves a version
+    text: "A saved version is called a commit. `&&` runs the second command only if the first one went well."
+    task: "Type `git add soup.txt && git commit -m \"Add soup\"`"
+    hint: "First choose the file, then save it with a message."
+    solution: git add soup.txt && git commit -m "Add soup"
+    check: { text: { file: anna/.git/logs/HEAD, has: 'commit \(initial\)' } }
+    after: So far only Anna has it.
+  - title: Push
+    text: "`git push` sends your commits to the shared place."
+    task: Send it.
+    hint: "`git push`"
+    solution: git push
+    check: { files: [shared.git/refs/heads/main] }
+  - title: Ben joins
+    text: "Now you are Ben. `..` is the folder around this one, so his copy lands beside Anna's."
+    task: "Type `cd .. && git clone shared.git ben && cd ben`"
+    hint: "Go up, copy, go in: three commands with `&&` between them."
+    solution: cd .. && git clone shared.git ben && cd ben
+    check: { folder: ben, files: [ben/soup.txt] }
+    after: Anna's soup is there.
+  - title: Ben adds something
+    text: "`-a` takes along every file that Git already knows, so `git add` isn't needed."
+    task: "Type `echo \"and pepper\" >> soup.txt && git commit -am \"Add pepper\"`"
+    hint: "Two arrows, because he adds to the file."
+    solution: echo "and pepper" >> soup.txt && git commit -am "Add pepper"
+    check: { text: { file: ben/.git/logs/HEAD, has: Add pepper } }
+  - title: Ben pushes
+    text: The same as Anna did.
+    task: Send Ben's commit.
+    hint: "`git push`"
+    solution: git push
+    check: { text: { file: ben/.git/logs/refs/remotes/origin/main, has: update by push } }
+  - title: Anna gets it
+    text: "`git pull` fetches what is new, and puts it into your files."
+    task: "Type `cd ../anna && git pull`"
+    hint: "Back to Anna first, then pull."
+    solution: cd ../anna && git pull
+    check: { folder: anna, text: { file: anna/soup.txt, has: pepper } }
+    after: Both have the same again. This is how thousands of people work on one project.
+  - title: At the same time
+    text: Anna wants to push, but Git refuses. It says that the shared place has commits she doesn't have.
+    ask: What should she do?
+    options:
+      - label: "`git push --force`"
+        say: That would throw away what the others have sent. Only for places that nobody else uses.
+      - label: "`git pull`, then push again"
+        say: Yes. Git puts both together. If two people changed the same line, it asks which one to keep. Lumen's Git panel helps with that.
+        right: true
+      - label: Copy the shared one again
+        say: Then her own commits would only be in the old copy. Pulling brings both together.

@@ -1,0 +1,68 @@
+id: find
+title: Finding files and text
+about: Search by name, by kind, and by what is written inside.
+minutes: 6
+shells: [posix]
+windows: false
+setup:
+  - { file: kitchen/recipes/soup.txt, text: "Water, salt, carrots.\nCook for an hour.\n" }
+  - { file: kitchen/recipes/cake.txt, text: "Flour, sugar, eggs.\nBake for an hour.\n" }
+  - { file: kitchen/shopping.txt, text: "Carrots\nflour\ncoffee\n" }
+  - { file: letters/aunt.txt, text: "Dear aunt, the cake was wonderful.\n" }
+  - { file: photos/cake.jpg, text: "A photo.\n" }
+steps:
+  - title: Where is it?
+    text: "`find` goes through a folder and everything in it. The dot means “start here”, and `-name` says what to look for."
+    task: "Find the file `soup.txt`."
+    hint: "`find . -name soup.txt`"
+    solution: find . -name soup.txt
+    check: { output: ['kitchen/recipes/soup\.txt'], without: [aunt] }
+    after: It prints the way there, from the folder you are in.
+  - title: Only a part of the name
+    text: "Wildcards work too. Put them in quotes, so that they reach `find` instead of being filled in by the shell."
+    task: "Find everything whose name begins with `cake`."
+    hint: "`find . -name \"cake*\"`"
+    solution: find . -name "cake*"
+    check: { output: ['cake\.txt', 'cake\.jpg'], without: [soup] }
+  - title: Only folders
+    text: "`-type d` finds only folders, `-type f` only files. The d is for “directory”."
+    task: List all folders below this one.
+    hint: "`find . -type d`"
+    solution: find . -type d
+    check: { output: [recipes, letters, photos], without: ['\.txt'] }
+  - title: What is written inside
+    text: "`grep` finds lines. With `-r` it goes through all files in a folder, and says in which file each line is."
+    task: "Search all files here for the word `cake`."
+    hint: "`grep -r cake .`"
+    solution: grep -r cake .
+    check: { output: ['letters/aunt\.txt.*wonderful'] }
+    after: It found the word in a letter. The files that only have it in their name are not in the list.
+  - title: Big or small letters
+    text: "To `grep`, `Flour` and `flour` are different. `-i` makes it ignore that."
+    task: "Search for `flour` in all files, however it is written."
+    hint: "`grep -ri flour .`"
+    solution: grep -ri flour .
+    check: { output: ['cake\.txt.*Flour', 'shopping\.txt.*flour'] }
+  - title: Only the names
+    text: "`-l` prints only the names of the files, each once."
+    task: "In which files does `hour` appear? Show only their names."
+    hint: "`grep -rl hour .`"
+    solution: grep -rl hour .
+    check: { output: ['soup\.txt', 'cake\.txt'], without: [Cook, Bake] }
+  - title: How many?
+    text: "A pipe hands the list to the next command. `wc -l` counts lines."
+    task: "Count the files that end in `.txt`, with one line."
+    hint: "`find . -name \"*.txt\" | wc -l`"
+    solution: find . -name "*.txt" | wc -l
+    check: { output: ['\A\s*4\s*\z'] }
+  - title: Which one?
+    text: You remember a sentence from a letter, but not the name of the file.
+    ask: What do you use?
+    options:
+      - label: "`find -name`"
+        say: That looks only at names, and the name is what you don't know.
+      - label: "`grep -r`"
+        say: Yes. It looks inside the files.
+        right: true
+      - label: "`ls`"
+        say: That shows the names in one folder. You would have to open them all.

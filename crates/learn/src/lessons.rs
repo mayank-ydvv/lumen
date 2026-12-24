@@ -444,6 +444,8 @@ pub struct Check {
     fails: bool,
     /// Patterns its output must hold.
     output: Vec<Pattern>,
+    /// What was typed. Only for what lasts in the shell and shows nowhere else.
+    typed: Option<Pattern>,
     /// Patterns its output must not hold.
     without: Vec<Pattern>,
     /// The shell is in this folder now.
@@ -506,6 +508,8 @@ impl TryFrom<String> for Bits {
 /// A command that just ended.
 #[derive(Debug, Clone, Copy)]
 pub struct Outcome<'a> {
+    /// The command line.
+    pub command: &'a str,
     /// Its exit code.
     pub exit: Option<i32>,
     /// What it printed, as plain text.
@@ -521,6 +525,8 @@ pub enum Miss {
     Failed,
     /// The command should have failed.
     Succeeded,
+    /// It was another command.
+    Other,
     /// It printed something else.
     Output,
     /// This file or folder isn't there.
@@ -544,6 +550,7 @@ impl Miss {
                 "That command reported an error. Read its message, then try again.".into()
             }
             Self::Succeeded => "That worked, but this step is about a command that fails.".into(),
+            Self::Other => "That was another command than this step is about.".into(),
             Self::Output => "That printed something else than this step is looking for.".into(),
             Self::NotThere(name) => format!("There is no `{name}` yet."),
             Self::StillThere(name) => format!("`{name}` is still there."),
@@ -579,6 +586,13 @@ impl Check {
             (false, _) => return Err(Miss::Failed),
             (true, Some(0) | None) => return Err(Miss::Succeeded),
             (true, Some(_)) => {}
+        }
+        if self
+            .typed
+            .as_ref()
+            .is_some_and(|p| !p.0.is_match(outcome.command))
+        {
+            return Err(Miss::Other);
         }
         if self.output.iter().any(|p| !p.0.is_match(outcome.output))
             || self.without.iter().any(|p| p.0.is_match(outcome.output))
@@ -654,7 +668,7 @@ fn permissions(_: &fs::Metadata) -> Option<u32> {
     None
 }
 
-const SOURCES: [&str; 25] = [
+const SOURCES: [&str; 37] = [
     include_str!("../../../lessons/computer.yaml"),
     include_str!("../../../lessons/terminal.yaml"),
     include_str!("../../../lessons/claude.yaml"),
@@ -677,9 +691,21 @@ const SOURCES: [&str; 25] = [
     include_str!("../../../lessons/safe.yaml"),
     include_str!("../../../lessons/navigation.yaml"),
     include_str!("../../../lessons/files.yaml"),
+    include_str!("../../../lessons/shortcuts.yaml"),
+    include_str!("../../../lessons/help.yaml"),
     include_str!("../../../lessons/pipes.yaml"),
+    include_str!("../../../lessons/find.yaml"),
+    include_str!("../../../lessons/text.yaml"),
     include_str!("../../../lessons/permissions.yaml"),
+    include_str!("../../../lessons/variables.yaml"),
+    include_str!("../../../lessons/packing.yaml"),
+    include_str!("../../../lessons/script.yaml"),
+    include_str!("../../../lessons/logic.yaml"),
+    include_str!("../../../lessons/install.yaml"),
+    include_str!("../../../lessons/ssh.yaml"),
     include_str!("../../../lessons/git.yaml"),
+    include_str!("../../../lessons/together.yaml"),
+    include_str!("../../../lessons/stuck.yaml"),
 ];
 
 /// A broken lesson is left out here, and fails the tests.

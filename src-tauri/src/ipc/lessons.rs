@@ -906,6 +906,7 @@ fn check_commands(
                 .environment(pane)
                 .and_then(|e| e.cwd);
             let outcome = Outcome {
+                command: &command.command,
                 exit: command.exit_code,
                 output: &output,
                 cwd: cwd.as_deref().map(Path::new),
@@ -958,6 +959,7 @@ mod tests {
             },
         );
         let outcome = Outcome {
+            command: "",
             exit: Some(0),
             output: "",
             cwd: None,
@@ -1059,6 +1061,7 @@ mod tests {
         assert!(step == 1 && miss.unwrap().contains("screen"));
         assert_eq!(next(Some(1)), Some((2, None)));
         let outcome = Outcome {
+            command: "",
             exit: Some(0),
             output: "",
             cwd: None,

@@ -32,6 +32,7 @@ steps:
 | `id` | Small letters, digits and hyphens. Progress is stored under it, so don't change it later |
 | `title`, `about`, `minutes` | Shown in the list |
 | `shells` | Where the commands work: `posix` (bash and zsh), `fish`, `powershell` |
+| `course` | `claude` or `computer`. Leave it out for *The terminal*, the course for commands |
 | `windows` | `false` if it can't work on Windows (default `true`) |
 | `setup` | What is in the practice folder at the start: `{ folder: name }` or `{ file: name, text: … }` |
 | `steps` | In order. `after` may be left out, everything else is needed |
@@ -49,8 +50,11 @@ that any right answer counts.
 | `folder` | The shell is in this folder now (`.` is the practice folder) |
 | `mode: { file: a.sh, all: "100", none: "022" }` | These permission bits are all set, and these all off |
 | `fails: true` | The command must fail instead |
+| `links: [name]` | They are symbolic links |
+| `typed: pattern` | This was typed. Only for what lasts in the shell and shows nowhere else, such as a variable |
+| `soon: true` | Not a check: Lumen looks again for half a second, because a program in the background needs a moment |
 
-`output`, `without` and `has` are regular expressions. In YAML, put them in quotes.
+`output`, `without`, `has` and `typed` are regular expressions. In YAML, put them in quotes.
 
 ## Other kinds of steps
 Lumen's own course for beginners also has steps to read, questions, practice in the Agent panel with prepared answers, and
@@ -60,10 +64,14 @@ describes them. Plugins can't use them yet.
 ## Good lessons
 - One new thing per step, and one short sentence for it. Words in backticks are shown as code.
 - Say why, not only how. Tell people when silence is normal.
+- No word before it is explained. `lessons/words.yaml` holds the words a beginner may not know. The step that explains one
+  names it in `words: [word]`, once per course, and a test finds words that come too early. Learners can click them.
+- Explain wrong answers instead of only marking them.
 - Everything happens inside the practice folder. Never ask for `sudo`, the internet, or someone's own files.
 
 ## Trying it and handing it in
-Put the file into `lessons/` and add it to `FILES` in `crates/learn/src/lessons.rs`. `cargo test -p lumen-learn` runs every
-`solution` in a real shell and checks each step. Then see it with `pnpm tauri dev`.
+Put the file into `lessons/` and add it to `SOURCES` in `crates/learn/src/lessons.rs`. `cargo test -p lumen-learn` runs every
+`solution` in real shells and checks each step. One shell goes through the whole lesson, so variables and programs in the
+background last. If `task` says Ctrl+C, the test presses it. Then see it with `pnpm tauri dev`.
 
 A lesson can also come in a [plugin](writing-plugins.md). There, practice files can't have names that start with a dot.

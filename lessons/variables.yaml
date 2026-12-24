@@ -1,0 +1,94 @@
+id: variables
+title: Variables, PATH and aliases
+about: Give names to things, and find out where commands come from.
+minutes: 8
+shells: [posix]
+windows: false
+setup:
+  - { file: tools/greet, text: "#!/bin/sh\necho \"Good to see you!\"\n" }
+steps:
+  - title: A name for something
+    text: >-
+      The shell can remember things under a name. That is called a variable. You write the name, `=`, and what it holds,
+      without any spaces around the `=`.
+    words: [variable]
+    task: "Type `city=Paris`"
+    hint: "No spaces: `city=Paris`."
+    solution: city=Paris
+    check: { typed: '^\s*city=["'']?Paris' }
+    after: Nothing is printed. It is remembered until you close this tab.
+  - title: Use it
+    text: "`$` in front of the name puts in what it holds."
+    task: "Print “I live in Paris”, using your variable."
+    hint: "`echo \"I live in $city\"`"
+    solution: echo "I live in $city"
+    check: { output: [I live in Paris], typed: '\$\{?city' }
+  - title: Two kinds of quotes
+    text: "In double quotes the shell still fills in variables. In single quotes it leaves everything as you typed it."
+    task: "Type the same line with single quotes: `echo 'I live in $city'`"
+    hint: "The single quote is often on the key with the # or left of Enter."
+    solution: echo 'I live in $city'
+    check: { output: ['I live in \$city'] }
+  - title: Some are already there
+    text: "The system sets variables too, in capital letters. Programs read them. `HOME` holds your home folder: the one with all your own files."
+    task: "Print what `HOME` holds."
+    hint: "`echo $HOME`"
+    solution: echo $HOME
+    check: { output: ['^/\S'] }
+  - title: Where do commands live?
+    text: >-
+      A command such as `ls` is a program in some folder. `PATH` lists the folders in which the shell looks, with colons
+      between them, from left to right.
+    task: "Print what `PATH` holds."
+    hint: "`echo $PATH`, in capital letters."
+    solution: echo $PATH
+    check: { output: ['/bin'] }
+  - title: A command that isn't found
+    text: "There is a small program called `greet` in the folder `tools`. The shell doesn't know that folder."
+    task: "Type `greet`. It is supposed to fail."
+    hint: "Just the word `greet`."
+    solution: greet
+    check: { fails: true, output: ['(?i)not found'] }
+    after: "“Command not found” means: it is in none of the folders in `PATH`. Either it isn't installed, or its folder is missing there."
+  - title: Allow it to run
+    text: "A file only runs if its permissions say so."
+    task: "Make `tools/greet` runnable."
+    hint: "`chmod +x tools/greet`"
+    solution: chmod +x tools/greet
+    check: { mode: { file: tools/greet, all: "100" } }
+  - title: Add its folder
+    text: "Put the folder in front of what `PATH` already holds. `$PWD` is the folder you are in."
+    task: "Type `PATH=\"$PWD/tools:$PATH\"`"
+    hint: "Don't leave out `:$PATH` at the end. Without it no other command would be found in this tab."
+    solution: PATH="$PWD/tools:$PATH"
+    check: { typed: 'PATH=.*tools.*\$\{?PATH' }
+  - title: Try again
+    text: Now the shell looks there too.
+    task: "Type `greet` once more."
+    hint: "Just the word `greet`."
+    solution: greet
+    check: { output: [Good to see you] }
+  - title: A short name for a long line
+    text: "An alias is a name of your own for a command that you type often."
+    words: [alias]
+    task: "Type `alias ll='ls -l'`"
+    hint: "No spaces around the `=`, and the command in quotes."
+    solution: alias ll='ls -l'
+    check: { typed: '^\s*alias\s+ll=' }
+  - title: Use your alias
+    text: From now on you need only two letters.
+    task: "Type `ll`"
+    hint: "Two small letters L."
+    solution: ll
+    check: { output: ['drwx.*tools'] }
+  - title: Keep it
+    text: You close the tab and open a new one.
+    ask: Does it know `ll` there?
+    options:
+      - label: Yes, forever
+        say: It lived only in this shell, like your variable. The new tab starts fresh.
+      - label: No, unless I write it into the settings of my shell
+        say: "Yes. The shell reads a file when it starts: `~/.zshrc` for zsh, which is usual on a Mac, `~/.bashrc` for bash. What you write there is there every time."
+        right: true
+      - label: Only after a restart
+        say: A restart doesn't help. It has to be written down in a file that the shell reads when it starts.

@@ -10,6 +10,7 @@ steps:
     text: >-
       Git remembers versions of a folder. A folder it watches is called a repository. This lesson uses its own
       Git settings, so your name, email and settings stay as they are.
+    words: [repository]
     task: Turn this folder into a repository.
     hint: "`git init`"
     solution: git init
@@ -30,6 +31,7 @@ steps:
     check: { files: [.git/index] }
   - title: Save a version
     text: "A saved version is a commit. `-m` gives it a message, so you know later what changed."
+    words: [commit]
     task: Commit it with a message of your own.
     hint: "`git commit -m \"Start the story\"`. The message needs quotes, because it has spaces."
     solution: git commit -m "Start the story"

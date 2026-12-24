@@ -1,0 +1,81 @@
+id: install
+title: Installing programs
+about: Get new commands from one safe place. Here you practice, nothing is installed.
+minutes: 6
+shells: [posix]
+windows: false
+setup:
+  - file: shelf/hello
+    text: |
+      #!/bin/sh
+      echo "Hello! I was just installed."
+  - file: shelf/weather
+    text: |
+      #!/bin/sh
+      echo "It is always sunny in the practice folder."
+  - file: pack.sh
+    text: |
+      #!/bin/sh
+      # A package manager for practice. It only copies files inside this folder.
+      name=$(basename "${2:-none}")
+      case "$1" in
+        search) ls shelf | grep -- "$name" || { echo "Nothing found for $name."; exit 1; } ;;
+        install)
+          [ -f "shelf/$name" ] || { echo "There is no $name."; exit 1; }
+          mkdir -p installed && cp "shelf/$name" installed && chmod +x "installed/$name"
+          echo "Installed $name." ;;
+        list) ls installed ;;
+        remove) rm "installed/$name" && echo "Removed $name." ;;
+        *) echo "Use: search, install, list or remove."; exit 1 ;;
+      esac
+steps:
+  - title: One place for all
+    text: >-
+      On a phone, programs come from a store. For the terminal it is a package manager: it finds a program, fetches what it
+      needs, and keeps it up to date. On a Mac that is Homebrew (`brew`), on Ubuntu `apt`, on Fedora `dnf`, on Windows
+      `winget`.
+    words: [package manager]
+  - title: Is it there already?
+    text: "Look before you install. `command -v` says where a program is, and says nothing if there is none."
+    task: "Look whether `git` is there."
+    hint: "`command -v git`"
+    solution: command -v git
+    check: { output: ['git'] }
+  - title: Search
+    text: >-
+      `pack.sh` is a tiny package manager for this lesson. It works like the real ones, but fetches nothing and stays in this
+      folder.
+    task: "Type `sh pack.sh search weather`"
+    hint: "With Homebrew it would be `brew search weather`."
+    solution: sh pack.sh search weather
+    check: { output: ['(?m)^weather'] }
+  - title: Install
+    text: "The real ones show what they will fetch and how big it is. Read that before you say yes."
+    task: "Install `weather`."
+    hint: "`sh pack.sh install weather`"
+    solution: sh pack.sh install weather
+    check: { files: [installed/weather] }
+    after: "For real this is `brew install …` on a Mac, and `sudo apt install …` on Ubuntu. That is one of the few places where `sudo` belongs."
+  - title: Try it
+    text: What you install is a program like any other.
+    task: "Type `./installed/weather`"
+    hint: "A real package manager puts it into a folder where the shell looks by itself. Then `weather` alone is enough."
+    solution: ./installed/weather
+    check: { output: [always sunny] }
+  - title: Tidy up
+    text: "What you don't use any more can go. The package manager knows everything that belongs to it."
+    task: "Remove `weather` again."
+    hint: "`sh pack.sh remove weather`"
+    solution: sh pack.sh remove weather
+    check: { missing: [installed/weather], files: [shelf/weather] }
+  - title: Copied from a web page
+    text: "Many pages say: `curl https://… | sh`. That fetches a script and runs it at once, before you have seen a word of it."
+    ask: When is that all right?
+    options:
+      - label: Always, everybody does it
+        say: "A script is a file full of commands, and it may do anything you may do. It matters a lot who wrote it."
+      - label: When it is the program's own page, and I looked at the address closely
+        say: "Yes. Lumen warns you before such a line. If the package manager has the program too, take it from there."
+        right: true
+      - label: When the page looks nice
+        say: "Anybody can make a nice page. What counts is whose page it is, and that is in the address."
