@@ -310,12 +310,18 @@ impl LessonState {
     /// Checks a finished command against the current step of its run. `None` for a run that
     /// is over or from before a restart.
     fn check(&self, run: &str, outcome: &Outcome<'_>) -> Option<Checked<Miss>> {
-        let mut live = self.live();
-        let run = live.runs.get_mut(run)?;
-        let Todo::Command(exercise) = &run.lesson.steps.get(run.step)?.todo else {
-            return None; // trying things out between two exercises
+        // A check may wait for a program in the background, so nothing is held during it.
+        let (check, folder, step) = {
+            let live = self.live();
+            let run = live.runs.get(run)?;
+            let Todo::Command(exercise) = &run.lesson.steps.get(run.step)?.todo else {
+                return None; // trying things out between two exercises
+            };
+            (exercise.check.clone(), run.practice.path(), run.step)
         };
-        let miss = exercise.check.test(&run.practice.path(), outcome).err();
+        let miss = check.test(&folder, outcome).err();
+        let mut live = self.live();
+        let run = live.runs.get_mut(run).filter(|r| r.step == step)?;
         Some(run.checked(miss))
     }
 

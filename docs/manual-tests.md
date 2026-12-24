@@ -326,3 +326,18 @@ it there yet; "mock ✅" is `pnpm e2e`.
 | 9 | Lesson 8 with Claude Code there and signed in | Those steps are skipped | app ✅ with stand-ins | | |
 | 10 | Lesson 8 on a real account to the end | Your own page in the browser | | | |
 | 11 | Lessons 1 to 8 by eye, Notebook and Notebook Night, window 1100×700 | Everything can be read and reached | pictures of the mock ✅ | | |
+
+## 37 lessons in three courses
+"App ✅" was played by a script inside the real app on macOS 27 (2026-12-24) with a throwaway home: every command typed into the
+real input line, every wrong answer tried once.
+
+| # | Step | Expected | macOS | Linux | Windows |
+|---|---|---|---|---|---|
+| 1 | Open Lessons | Three courses; only the one to go on with is open; "Next for you" | mock ✅ | | |
+| 2 | *How your computer works*, all 12 | Each can be finished; the commands say something true about this computer | app ✅ | | |
+| 3 | The 12 new lessons of *The terminal* | Each can be finished | app ✅ | | |
+| 4 | Finish a lesson | A button leads to the next one of the same course | mock ✅ | | |
+| 5 | "When a program hangs": the program that is ended | The practice one ends; nothing else of yours does | first half: app ✅ | | |
+| 6 | "Other computers": look into `~/.ssh` afterwards | Nothing new there; the key is in the practice folder | by design | | |
+| 7 | All lessons by eye, both Notebook themes | Everything can be read and reached | pictures of some ✅ | | |
+| 8 | A person who is new to computers takes some | They get along without help | | | |

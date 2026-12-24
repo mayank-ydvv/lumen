@@ -46,7 +46,8 @@ steps:
     task: "Type `man ls | head`"
     hint: "The line between them is the pipe sign. On many keyboards it is Shift and the key above Enter."
     solution: man ls | head
-    check: { output: ['(?i)\bls\b.*list'] }
+    # Bold letters come twice in a terminal (`l`, backspace, `l`), so not the name itself.
+    check: { output: ['(?i)list directory contents'] }
     after: "Try `man ls` alone after this lesson. The space key turns the page, `/` searches, and `q` gets you out."
   - title: Shorter help
     text: >-
