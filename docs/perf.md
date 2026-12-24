@@ -268,3 +268,14 @@ Not measured: frames in WebKit (it draws none while the Mac's screen is locked) 
 | App, compressed (`tar -cz`) | 13.8 MB | 14.2 MB | 20 MB ✅ |
 
 - The scrolling figures of the older build are from the day before, not taken in turns, so the small difference says little.
+
+## 2026-12-24: any AI key and 24 more lessons (same Mac, release builds taking turns)
+
+| What | Before | Now | Budget |
+|---|---|---|---|
+| Launch → first prompt, median, 2 rounds each | 378, 381 ms | 380, 379 ms | 300 ms ❌ |
+| Idle memory, 2 rounds each | 228, 231 MB | 234, 233 MB | 80 MB ❌ |
+| Work per frame while scrolling, 100 MB / 60 commands with notes, p95 | not measured again | 7.8 / 8.2 ms | 16 ms ✅ |
+| App, compressed | 14.6 MB | 14.7 MB | 20 MB ✅ |
+
+Memory is higher than on earlier days in both builds, so compare only within this table.
