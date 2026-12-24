@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { RadioGroup } from 'radix-ui';
 import { useEffect, useRef, type ReactNode } from 'react';
+import logo from '../design/logo.svg';
 import type { Skill } from '../ipc/learn';
 import { formatChord, type ActionId } from '../keys/keymap';
 import { OS } from '../platform';
@@ -82,8 +83,9 @@ export function Tour() {
       }}
       className="fixed right-5 bottom-12 z-20 w-[340px] rounded-panel border border-line-strong bg-raised p-4 text-ui shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-accent animate-[pop-in_200ms_var(--ease-snappy)]"
     >
-      <div className="flex items-start justify-between pb-3">
-        <div aria-live="polite">
+      <div className="flex items-start gap-3 pb-3">
+        {tour.step === 0 && <img src={logo} alt="" className="size-9" />}
+        <div aria-live="polite" className="flex-1">
           <h2 className="text-[13.5px] font-semibold text-fg">{step.title}</h2>
           <p className="text-fg-muted">{step.about}</p>
         </div>

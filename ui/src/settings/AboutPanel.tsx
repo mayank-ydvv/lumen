@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import logo from '../design/logo.svg';
 import { errorMessage } from '../ipc';
 import { about, errorNotesOpen, updateCheck, type About, type NewVersion } from '../ipc/about';
 import { updateAndRestart } from '../session/saver';
@@ -89,6 +90,7 @@ export function AboutPanel() {
   return (
     <>
       <Section title="Lumen">
+        <img src={logo} alt="" className="mb-3 size-14" />
         <Row label="Version">
           <span className="select-text">{info?.version}</span>
         </Row>

@@ -15,6 +15,10 @@ test('the About page says the version, the licences and where error notes are', 
   await palette(page, 'settings', 'Settings');
   await page.getByRole('tab', { name: 'About' }).click();
   await expect(page.getByText('0.1.0-mock')).toBeVisible();
+  const logo = page.getByRole('tabpanel').locator('img');
+  await expect
+    .poll(() => logo.evaluate((i: HTMLImageElement) => i.naturalWidth))
+    .toBeGreaterThan(0);
   await expect(page.getByText('2 of up to 10 notes')).toBeVisible();
   await page.getByRole('button', { name: 'Show their licences' }).click();
   await expect(page.getByLabel('Licences')).toHaveValue(/MIT License/);

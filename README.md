@@ -1,3 +1,5 @@
+<img src="ui/src/design/logo.svg" alt="" width="96">
+
 # Lumen
 
 A terminal that explains itself. Easy on the first day, fast on the thousandth. Free and open source, for macOS, Windows

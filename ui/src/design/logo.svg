@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Lumen</title>
+  <rect width="512" height="512" rx="113" fill="#2b4bd8"/>
+  <path d="M256 52.9L292.6 95.8L344.1 73L358.5 127.5L414.8 129.4L404.1 184.7L454 210.8L420.3 256L454 301.2L404.1 327.3L414.8 382.6L358.5 384.5L344.1 439L292.6 416.2L256 459.1L219.4 416.2L167.9 439L153.5 384.5L97.2 382.6L107.9 327.3L58 301.2L91.7 256L58 210.8L107.9 184.7L97.2 129.4L153.5 127.5L167.9 73L219.4 95.8Z" fill="#ffd23f" stroke="#ffd23f" stroke-width="20.8" stroke-linejoin="round"/>
+  <g fill="none" stroke="#18233a" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M156.9 184.4L218.4 231.3L156.9 277.9" stroke-width="35.3"/>
+    <path d="M210.5 329.6C243.7 360.5 285 360.2 321.2 324.3" stroke-width="31.7"/>
+  </g>
+  <rect x="319" y="183" width="45.8" height="95.5" rx="13.2" fill="#18233a"/>
+</svg>
