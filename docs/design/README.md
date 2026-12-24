@@ -143,14 +143,14 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `lessons-1-computer.jpg` | Lessons in three courses that fold, and the first lessons of “How your computer works” with their drawings |
 | `lessons-2-computer.jpg` | More of that course: file endings, the way to a server, and a message that pretends to come from a bank |
 
-## Eclipse (proposal, 2026-12-24)
-From your pictures: the monitor frame and the system facts of the terminal screenshots, with the logo's sun eclipsed.
-Black, bone grey and one blood red, which marks only what is lit, active or went wrong. A first version in the logo's
-own colours was too colourful for you (Git history, `docs/design/sun`). `eclipse/make.mjs` draws them; names and
-numbers are made up, and none of it is in the app yet.
+## Minimal (proposal, 2026-12-24)
+What you want: minimal, with few colours. One background, three greys, and the logo's yellow only for the prompt, the
+cursor and what you can click; a soft red only for a command that failed. From your pictures it keeps the logo in
+letters with the facts about the computer. Two earlier versions, a colourful one and a black and red one, were not it
+(Git history, `docs/design/sun` and `docs/design/eclipse`). `minimal/make.mjs` draws them; names and numbers are made
+up, and none of it is in the app yet.
 
 | File | Shows |
 |---|---|
-| `eclipse/start.png` | A fresh tab: the face in letters, facts about the computer, recent folders, the next lesson |
-| `eclipse/work.png` | Numbered commands, notes at the side, the arrow-shaped prompt, live gauges, the folder's files |
-| `eclipse/work-small.png` | The same in a small window: only the terminal |
+| `minimal/start.png` | A fresh tab: the logo, facts about the computer, recent folders, the next lesson |
+| `minimal/work.png` | Commands with their output, a grey note below, one line about the computer at the bottom |
