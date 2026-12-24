@@ -1,6 +1,6 @@
 name: Release
 
-# Started only by pushing a version tag (v1.2.3). Builds the installers for all systems and leaves
+# Started only by pushing a version tag (v1.2.3). Builds the installers and leaves
 # them in a *draft* release: nobody sees it, and no app updates to it, until a person publishes it.
 # How to release, and which secrets are needed: docs/releasing.md
 on:
@@ -27,9 +27,8 @@ jobs:
           - name: macOS
             os: macos-latest
             args: --target universal-apple-darwin
-          - name: Windows
-            os: windows-latest
-            args: ''
+          # Windows comes back when Lumen reaches its first prompt there: see the Performance
+          # workflow, "Startup, memory and size (windows-latest)".
           # The oldest supported Ubuntu, so that the result runs on older systems too.
           - name: Linux
             os: ubuntu-22.04

@@ -42,7 +42,8 @@ async function launch(count) {
     if (drawn) return { app, took: Number(drawn[1]) - started };
   }
   app.kill();
-  throw new Error('no prompt within a minute');
+  const reached = existsSync(trace) ? readFileSync(trace, 'utf8') : 'nothing';
+  throw new Error(`no prompt within a minute; reached:\n${reached}`);
 }
 
 async function end(app) {
@@ -53,7 +54,7 @@ async function end(app) {
 }
 
 const webkit = () =>
-  run('ps', '-Axo', 'pid=,comm=')
+  run('ps', '-A', '-o', 'pid=,comm=')
     .split('\n')
     .filter((line) => line.includes('com.apple.WebKit.'))
     .map((line) => Number.parseInt(line, 10));
@@ -76,7 +77,7 @@ function memory(pid, before) {
     const sizes = lines.map((l) => l.trim().split(/\s+/).map(Number)).filter((p) => mine.has(p[0]));
     return sizes.reduce((sum, p) => sum + p[2], 0) / 2 ** 20;
   }
-  const mine = family(pid, run('ps', '-Axo', 'pid=,ppid=').trim().split('\n'));
+  const mine = family(pid, run('ps', '-A', '-o', 'pid=,ppid=').trim().split('\n'));
   if (system === 'linux') {
     const kb = mine.map((p) => {
       try {

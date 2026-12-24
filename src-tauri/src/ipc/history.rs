@@ -224,11 +224,10 @@ pub async fn recent_folders(
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 
-    #[cfg(unix)]
     #[test]
     fn offers_only_folders_worth_going_to() {
         let offered = |folder: &str| {
