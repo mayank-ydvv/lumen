@@ -142,3 +142,13 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `ai-key-3-saved.jpg` | The key works; who answers, and with which model |
 | `lessons-1-computer.jpg` | Lessons in three courses that fold, and the first lessons of “How your computer works” with their drawings |
 | `lessons-2-computer.jpg` | More of that course: file endings, the way to a server, and a message that pretends to come from a bank |
+
+## Sun (proposal, 2026-12-24)
+From your pictures: the monitor frame and the system facts of the terminal screenshots, in the colours and dots of the
+new logo. `sun/make.mjs` draws them; names and numbers are made up, and none of it is in the app yet.
+
+| File | Shows |
+|---|---|
+| `sun/start.png` | A fresh tab: the logo in letters, facts about the computer, recent folders, the next lesson |
+| `sun/work.png` | Numbered commands, notes at the side, the arrow-shaped prompt, live gauges, the folder's files |
+| `sun/work-small.png` | The same in a small window: only the terminal |
