@@ -19,6 +19,7 @@ fuzz_target!(|input: (&[u8], u16, bool)| {
     first.env.extend(second.env);
     assert_eq!(first.env, whole.env);
     if !bytes.windows(2).any(|w| w == b"\x1b]") {
-        assert_eq!(whole.data, bytes);
+        // An ESC at the very end waits for the byte that says what it starts.
+        assert_eq!(whole.data, bytes.strip_suffix(b"\x1b").unwrap_or(bytes));
     }
 });

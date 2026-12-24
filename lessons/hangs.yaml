@@ -41,10 +41,10 @@ steps:
     check: { files: [lost.txt], soon: true }
     after: Ctrl+C can't reach it, because the terminal doesn't wait for it.
   - title: Find it
-    text: "`pgrep -fl` searches through all processes for a word."
-    task: "Type `pgrep -fl lost` and press Enter."
-    hint: "`pgrep`, a space, `-fl` with a small L, a space, then `lost`."
-    solution: pgrep -fl lost
+    text: "`pgrep -fal` searches through all processes for a word."
+    task: "Type `pgrep -fal lost` and press Enter."
+    hint: "`pgrep`, a space, `-fal` with a small L, a space, then `lost`."
+    solution: pgrep -fal lost
     check: { output: ['\d+ .*lost'] }
     after: The number in front is its PID.
   - title: Ask it to end

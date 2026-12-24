@@ -6,11 +6,12 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { median, report } from './gate.mjs';
 
-const [program, launches = '7'] = process.argv.slice(2);
+const [given = '', launches = '7'] = process.argv.slice(2);
+const program = given && resolve(given); // the app starts in another folder
 const system = process.platform;
 if (!program || !existsSync(program)) throw new Error('usage: app.mjs <lumen program> [launches]');
 if (system === 'win32' && !process.env.CI) throw new Error('on Windows this runs only in CI');

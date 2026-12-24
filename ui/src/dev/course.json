@@ -6448,16 +6448,16 @@
         },
         {
           "title": "Find it",
-          "text": "`pgrep` searches through all processes. With `-fl` it shows the number and the line that started it.",
+          "text": "`pgrep` searches through all processes. With `-fal` it shows the number and the line that started it.",
           "picture": null,
           "words": [],
           "link": null,
           "panel": false,
           "todo": {
             "type": "command",
-            "task": "Type `pgrep -fl clock` and press Enter.",
-            "hint": "`pgrep`, then `-fl` with a small L, then `clock`.",
-            "solution": "pgrep -fl clock"
+            "task": "Type `pgrep -fal clock` and press Enter.",
+            "hint": "`pgrep`, then `-fal` with a small L, then `clock`.",
+            "solution": "pgrep -fal clock"
           },
           "after": "There it is, though no window shows it. On a Mac, the app Activity Monitor shows the same list with a mouse. On Linux it is called System Monitor, on Windows Task Manager."
         },
@@ -7427,16 +7427,16 @@
         },
         {
           "title": "Find it",
-          "text": "`pgrep -fl` searches through all processes for a word.",
+          "text": "`pgrep -fal` searches through all processes for a word.",
           "picture": null,
           "words": [],
           "link": null,
           "panel": false,
           "todo": {
             "type": "command",
-            "task": "Type `pgrep -fl lost` and press Enter.",
-            "hint": "`pgrep`, a space, `-fl` with a small L, a space, then `lost`.",
-            "solution": "pgrep -fl lost"
+            "task": "Type `pgrep -fal lost` and press Enter.",
+            "hint": "`pgrep`, a space, `-fal` with a small L, a space, then `lost`.",
+            "solution": "pgrep -fal lost"
           },
           "after": "The number in front is its PID."
         },

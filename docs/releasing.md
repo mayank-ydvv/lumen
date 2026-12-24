@@ -26,7 +26,7 @@ Updates are read from the repository's latest published release, so **the reposi
 ## Once: certificates
 | System | Without it | What to get |
 |---|---|---|
-| macOS | macOS refuses to open the downloaded app | Apple Developer Program (paid per year), a *Developer ID Application* certificate. Secrets: `APPLE_CERTIFICATE` (the `.p12` in base64), `APPLE_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_PASSWORD` (an app-specific one), `APPLE_TEAM_ID` |
+| macOS | macOS blocks the downloaded app until the user allows it in *System Settings → Privacy & Security* | Apple Developer Program (paid per year), a *Developer ID Application* certificate. Secrets: `APPLE_CERTIFICATE` (the `.p12` in base64), `APPLE_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_PASSWORD` (an app-specific one), `APPLE_TEAM_ID` |
 | Windows | SmartScreen warns about an unknown publisher | A code-signing certificate or service. Not built into the workflow yet, because each kind needs its own steps |
 | Linux | nothing | |
 

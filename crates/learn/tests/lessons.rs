@@ -10,6 +10,7 @@ use lumen_learn::{
 use regex::Regex;
 use std::collections::HashSet;
 use std::io::{BufRead, BufReader, Write};
+#[cfg(unix)]
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
@@ -17,7 +18,8 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 /// Name, kind, the flags that take a script, and what to add to a command so that the folder
-/// it ends in is saved and its exit code kept (not needed for a lasting shell).
+/// it ends in is saved and its exit code kept (not needed for a lasting shell). PowerShell gets
+/// no `exit 0`, because that throws away a table it is still laying out.
 type ShellRow = (&'static str, Shell, &'static [&'static str], &'static str);
 const SHELLS: [ShellRow; 5] = [
     ("bash", Shell::Posix, &["--norc", "-c"], ""),
@@ -33,7 +35,7 @@ const SHELLS: [ShellRow; 5] = [
         "pwsh",
         Shell::Powershell,
         &["-NoProfile", "-Command"],
-        "\n$ok = $?; [IO.File]::WriteAllText($env:LUMEN_CWD, (Get-Location).Path); if ($ok) { exit 0 } else { exit 1 }",
+        "\n$ok = $?; [IO.File]::WriteAllText($env:LUMEN_CWD, (Get-Location).Path); if (-not $ok) { exit 1 }",
     ),
 ];
 
@@ -78,7 +80,10 @@ struct Lasting {
 
 impl Lasting {
     fn start(shell: &str, flags: &[&str], practice: &Practice) -> Self {
-        let mut shell = Command::new(shell)
+        let mut shell = Command::new(shell);
+        #[cfg(unix)]
+        shell.process_group(0);
+        let mut shell = shell
             .args(flags.iter().filter(|f| **f != "-c"))
             .current_dir(practice.path())
             .envs(practice.env())
@@ -86,7 +91,6 @@ impl Lasting {
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
-            .process_group(0)
             .spawn()
             .unwrap();
         let mut lasting = Self {
@@ -221,7 +225,9 @@ fn go_through(lesson: &Lesson, (shell, kind, flags, ending): ShellRow, root: &Pa
 fn go_through_all(lesson: &Lesson) -> bool {
     let mut tried = false;
     for row in SHELLS.into_iter().filter(|s| installed(s.0)) {
-        if !lesson.shells.contains(&row.1) || (cfg!(windows) && !lesson.windows) {
+        // On Windows a lesson runs in PowerShell; a bash there comes with Git and has other paths.
+        let elsewhere = cfg!(windows) && (row.1 == Shell::Posix || !lesson.windows);
+        if !lesson.shells.contains(&row.1) || elsewhere {
             continue;
         }
         let name = format!("lumen-{}-{}-{}", lesson.id, row.0, std::process::id());
@@ -243,7 +249,7 @@ fn the_solutions_solve_every_lesson() {
     // teach the key would wait for ever.
     let ignored = Command::new("sh").args(["-c", "kill -INT $$"]).status();
     assert!(
-        !ignored.unwrap().success(),
+        cfg!(windows) || !ignored.unwrap().success(),
         "Ctrl+C is ignored here. Start the tests in the foreground, or after `set -m`."
     );
     let example = example();
@@ -314,6 +320,8 @@ fn the_lines_for_real_do_what_their_steps_look_for() {
             "claude; pwd".to_owned(),
         ]
         .join("\n");
+        // fish builds its PATH in its own settings, which are safe to load from this home folder.
+        let flags = flags.iter().filter(|f| **f != "--no-config");
         let run = Command::new(shell)
             .args(flags)
             .arg(script)

@@ -84,7 +84,10 @@ jobs:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           if [ -z "$CERTIFICATE" ]; then
-            echo "::warning::No Apple certificate: macOS will refuse to open this build after a download."
+            echo "::warning::No Apple certificate: people have to allow this build in System Settings."
+            # Signed by nobody, but whole. Without this macOS calls the download "damaged", and
+            # then offers no way to allow it.
+            echo "APPLE_SIGNING_IDENTITY=-" >> "$GITHUB_ENV"
             exit 0
           fi
           {

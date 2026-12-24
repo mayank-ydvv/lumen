@@ -54,10 +54,10 @@ steps:
     check: { files: [first.txt], soon: true }
     after: You can go on typing while it runs. The number that appeared is its PID.
   - title: Find it
-    text: "`pgrep` searches through all processes. With `-fl` it shows the number and the line that started it."
-    task: "Type `pgrep -fl clock` and press Enter."
-    hint: "`pgrep`, then `-fl` with a small L, then `clock`."
-    solution: pgrep -fl clock
+    text: "`pgrep` searches through all processes. With `-fal` it shows the number and the line that started it."
+    task: "Type `pgrep -fal clock` and press Enter."
+    hint: "`pgrep`, then `-fal` with a small L, then `clock`."
+    solution: pgrep -fal clock
     check: { output: ['\d+ .*clock'] }
     after: >-
       There it is, though no window shows it. On a Mac, the app Activity Monitor shows the same list with a mouse. On Linux
