@@ -5,6 +5,7 @@
   "scripts": {
     "e2e": "playwright test",
     "perf": "playwright test -c perf.config.ts",
+    "pictures": "playwright test -c pictures.config.ts",
     "lint": "tsc --noEmit && prettier --check ."
   },
   "devDependencies": {

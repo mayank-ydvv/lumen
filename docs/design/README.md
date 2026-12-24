@@ -158,3 +158,5 @@ themes *Sun* and *Eclipse*. `minimal/make.mjs` draws the proposal; names and num
 | `minimal/app-editor.png` | The theme editor, with a warning about text that is hard to read |
 | `minimal/app-own.png` | A theme of one's own, made from *Sun*; the logo takes its accent |
 | `minimal/app-sun.png`, `minimal/app-eclipse.png` | The themes *Sun* and *Eclipse*, with their own logos |
+
+The pictures of the main README are in [`docs/images`](../images); `pnpm pictures` retakes them.

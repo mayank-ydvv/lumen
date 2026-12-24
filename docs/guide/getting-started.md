@@ -4,7 +4,7 @@ Lumen is a terminal: a window where you type commands and a program called the *
 from other terminals works the same way. Lumen adds help around it.
 
 ## Install
-There are no ready-made downloads yet. Until then, build it from source: see the [README](../../README.md#prerequisites).
+There are no ready-made downloads yet. Until then, build it from source: see the [README](../../README.md#install).
 
 ## The first minutes
 On the first start a short tour asks four things: how much help you want, a look, which shell to use, and whether AI help

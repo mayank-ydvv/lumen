@@ -19,7 +19,7 @@ export const look = (name: string, theme: string, more: object = {}) => ({
 /** The UI with the mock core: no Rust and no real shell. */
 export default defineConfig({
   testDir: '.',
-  testIgnore: 'perf/**', // measured alone, see perf.config.ts
+  testIgnore: ['perf/**', 'pictures/**'], // these have a config of their own
   outputDir: './results',
   forbidOnly: ci,
   retries: ci ? 1 : 0,

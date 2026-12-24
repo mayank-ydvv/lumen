@@ -803,6 +803,10 @@ async function connectMock(pane: Pane, id: number, h: MockHost): Promise<void> {
 const ABOUT: Record<string, string> = {
   git: 'Distributed version control system. Some subcommands such as `commit`, `add` and `push` have their own usage documentation.',
   commit: 'Commit files to the repository.',
+  status:
+    'Show the changes to files in a Git repository. List changed, added, and deleted files compared to the currently checked-out commit.',
+  log: 'Show a history of commits.',
+  rm: 'Remove files or directories.',
   '-a': 'Stage all modified and deleted paths.',
   '-m': 'Use the given message as the commit message.',
   ls: 'List directory contents.',
@@ -1021,7 +1025,10 @@ export function installMockCore(): void {
           panes.set(id, pane);
           setTimeout(() => {
             marked(pane, [
-              '\x1b[2mLumen mock core — no real shell\x1b[0m\r\n\r\n',
+              // Left out in the README's pictures, which say themselves that the data is made up.
+              store.get('banner') === false
+                ? ''
+                : '\x1b[2mLumen mock core — no real shell\x1b[0m\r\n\r\n',
               ...promptMarks(pane),
             ]);
           }, 30);

@@ -128,12 +128,12 @@ test.describe('beginner', () => {
   test('the margin says what each command does, also the one being typed', async ({ page }) => {
     await start(page);
     await run(page, 'git status');
-    await expect(margin(page)).toContainText('git Distributed version control system.');
+    await expect(margin(page)).toContainText('status Show the changes to files');
     await page.keyboard.type('git commit -m');
     await expect(margin(page).getByTestId('typing-note')).toContainText('commit Commit files');
 
     // Beside its command, clear of the page.
-    const note = await margin(page).getByText('Distributed').boundingBox();
+    const note = await margin(page).getByText('Show the changes').boundingBox();
     const command = await heading(page, 'git status').boundingBox();
     expect(note && command && note.x >= command.x + command.width).toBe(true);
     expect(note && command && note.y < command.y + command.height && note.y > command.y).toBe(true);

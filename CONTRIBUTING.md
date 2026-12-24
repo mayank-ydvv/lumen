@@ -22,7 +22,7 @@ things are the way they are. The ones that decide most questions:
 - A feature that breaks a speed budget is redesigned or left out.
 
 ## Setting up
-[README: Prerequisites](README.md#prerequisites), then `pnpm install` and `pnpm tauri dev`. For work on the look alone, the UI
+[README: Install](README.md#install), step 1, then `pnpm install` and `pnpm tauri dev`. For work on the look alone, the UI
 runs in a browser without Rust: `VITE_LUMEN_MOCK_CORE=1 pnpm --filter @lumen/ui exec vite --port 1421`.
 
 ## Before a pull request
