@@ -9,6 +9,7 @@
       "terminal": false,
       "startsOver": false,
       "panel": false,
+      "optional": false,
       "steps": [
         {
           "title": "Everything is kept in files",
@@ -214,6 +215,7 @@
       "terminal": true,
       "startsOver": true,
       "panel": false,
+      "optional": false,
       "steps": [
         {
           "title": "Typing instead of clicking",
@@ -381,6 +383,7 @@
       "terminal": false,
       "startsOver": false,
       "panel": false,
+      "optional": false,
       "steps": [
         {
           "title": "A helper you write to",
@@ -570,6 +573,7 @@
       "terminal": false,
       "startsOver": false,
       "panel": true,
+      "optional": false,
       "steps": [
         {
           "title": "This is the Agent panel",
@@ -1344,6 +1348,7 @@
       "terminal": false,
       "startsOver": false,
       "panel": true,
+      "optional": false,
       "steps": [
         {
           "title": "A page to work on",
@@ -2609,6 +2614,7 @@
       "terminal": false,
       "startsOver": false,
       "panel": true,
+      "optional": false,
       "steps": [
         {
           "title": "Mistakes are part of it",
@@ -4292,6 +4298,7 @@
       "terminal": false,
       "startsOver": false,
       "panel": true,
+      "optional": false,
       "steps": [
         {
           "title": "First the plan",
@@ -5616,6 +5623,7 @@
       "terminal": true,
       "startsOver": false,
       "panel": false,
+      "optional": true,
       "steps": [
         {
           "title": "Only if you want to",
@@ -5881,6 +5889,929 @@
         null,
         null
       ]
+    },
+    {
+      "id": "inside",
+      "title": "What is inside",
+      "about": "The three parts that matter, and what your own computer has.",
+      "minutes": 5,
+      "course": "computer",
+      "terminal": true,
+      "startsOver": true,
+      "panel": false,
+      "optional": false,
+      "steps": [
+        {
+          "title": "Three parts do almost everything",
+          "text": "Open any computer, a phone too, and you find the same three parts: one that works, one that holds what is needed right now, and one that keeps things for later. The next steps take them one by one.",
+          "picture": "inside",
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "The one that works",
+          "text": "The processor carries out what programs tell it to do. Each step is tiny, such as adding two numbers, but it does billions of them every second. Everything you see on the screen comes from that.",
+          "picture": null,
+          "words": [
+            "processor"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "The one for right now",
+          "text": "The memory is like a desk. What you work on lies there, so the processor reaches it at once. When the power goes off, the desk is wiped clean.",
+          "picture": null,
+          "words": [
+            "memory"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "The one for later",
+          "text": "The disk is like a cupboard. It is slower than the desk, but it has much more room, and everything is still there after you switch the computer off. Your files are on the disk.",
+          "picture": null,
+          "words": [
+            "disk"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Where did it go?",
+          "text": "This happens to everybody once.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "You write a letter and don't save it. The power goes off. Why is the letter gone?",
+            "options": [
+              "The disk forgets everything without power",
+              "It was only in memory",
+              "The processor used it up"
+            ]
+          },
+          "after": "Yes. Saving means putting a copy on the disk. Many programs now do that for you every few seconds."
+        },
+        {
+          "title": "How much room is that?",
+          "text": "Room in memory and on the disk is counted in gigabytes, or GB. One gigabyte holds about 300 photos, or an hour of film.",
+          "picture": null,
+          "words": [
+            "gigabyte"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Look into your own computer",
+          "text": "Lumen put a small program called `inside.sh` into your practice folder. It asks your computer about its three parts. `sh` runs it.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `sh inside.sh` and press Enter.",
+            "hint": "`sh`, one space, then `inside.sh` with a dot in the middle.",
+            "solution": "sh inside.sh"
+          },
+          "after": "These are your real numbers. You will meet them again whenever you buy a computer: the processor's name, then memory, then disk."
+        },
+        {
+          "title": "Which number is which?",
+          "text": "A shop writes “16 GB, 512 GB”.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "What does it mean?",
+            "options": [
+              "16 GB of memory and a disk of 512 GB",
+              "A disk of 16 GB and 512 GB of memory",
+              "It costs 16 or 512"
+            ]
+          },
+          "after": "Yes. The cupboard is always much bigger than the desk."
+        }
+      ],
+      "wrong": [
+        [],
+        [],
+        [],
+        [],
+        [
+          "It is the other way round. The disk keeps everything. The letter never got there, because nobody saved it.",
+          null,
+          "The processor only works with things, it doesn't keep or use them up. The letter was lying in memory."
+        ],
+        [],
+        [],
+        [
+          null,
+          "The other way round. A disk of 16 GB would hardly have room for the operating system.",
+          "GB is about room, not about money. The smaller number is the memory, the bigger one the disk."
+        ]
+      ],
+      "events": [],
+      "goals": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "otherwise": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "system",
+      "title": "What an operating system does",
+      "about": "The program between you, your other programs and the parts inside.",
+      "minutes": 4,
+      "course": "computer",
+      "terminal": true,
+      "startsOver": true,
+      "panel": false,
+      "optional": false,
+      "steps": [
+        {
+          "title": "Somebody has to be in charge",
+          "text": "Twenty programs want the processor, the memory and the disk at the same moment. The operating system decides who gets what, and makes sure they don't get in each other's way. It is like the manager of a big kitchen.",
+          "picture": "system",
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Programs have to ask",
+          "text": "A program can't touch the disk itself. It asks the operating system: “please give me this file”. The system looks whether that is allowed, and then hands it over.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Ask for a file yourself",
+          "text": "`cat` is a small program that shows what is in a file. It has to ask too.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `cat note.txt` and press Enter.",
+            "hint": "`cat`, one space, then `note.txt`.",
+            "solution": "cat note.txt"
+          },
+          "after": "`cat` asked, the system fetched the text from the disk, and `cat` showed it. All that took less than a blink."
+        },
+        {
+          "title": "And when the answer is no?",
+          "text": "There is a file on your computer that says who may do what. The system guards it.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `cat /etc/sudoers` and press Enter. It is supposed to be refused.",
+            "hint": "`cat`, one space, then `/etc/sudoers` with both slashes.",
+            "solution": "cat /etc/sudoers"
+          },
+          "after": "“Permission denied” is the system saying no. Nothing is broken: this is how it protects itself, and you, from programs that shouldn't look there."
+        },
+        {
+          "title": "One name for every keyboard",
+          "text": "There are thousands of keyboards, screens and printers. All these parts you can touch are called hardware. The system knows how to talk to each kind, so your programs don't have to.",
+          "picture": null,
+          "words": [
+            "hardware"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Which one do you have?",
+          "text": "Every system can say its own name.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `uname` and press Enter.",
+            "hint": "`uname` is short for “Unix name”. Unix is the old system that macOS and Linux learned from.",
+            "solution": "uname"
+          },
+          "after": "`Darwin` is the inner name of macOS. `Linux` is Linux. Because both learned from Unix, the same commands work on both."
+        },
+        {
+          "title": "What does it do?",
+          "text": "Think of the kitchen again.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "Which of these is a job of the operating system?",
+            "options": [
+              "Correct the spelling in your letter",
+              "Share the memory between your programs",
+              "Choose which film you like"
+            ]
+          },
+          "after": "Yes. It gives each program its own place, and keeps the others out of it."
+        }
+      ],
+      "wrong": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          "That is a job for the program you write with. The system only gives it a place to work.",
+          null,
+          "That is up to you. The system makes sure the film gets from the disk to the screen."
+        ]
+      ],
+      "events": [],
+      "goals": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "otherwise": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "start",
+      "title": "From power button to desktop",
+      "about": "What happens in those few seconds, and why a restart helps so often.",
+      "minutes": 4,
+      "course": "computer",
+      "terminal": true,
+      "startsOver": true,
+      "panel": false,
+      "optional": false,
+      "steps": [
+        {
+          "title": "Empty memory, and now?",
+          "text": "You press the power button. The memory is empty, so there is nothing for the processor to do yet. Somebody has to bring in the first program.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Four steps",
+          "text": "A tiny program built into the computer wakes up first and checks the parts. It then looks for the operating system on the disk and copies it into memory. The system starts its helpers, and at last shows you a screen.",
+          "picture": "starting",
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Put it in order",
+          "text": "Think of what needs what.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "Which comes first?",
+            "options": [
+              "The operating system",
+              "Your browser",
+              "The tiny program built into the computer"
+            ]
+          },
+          "after": "Yes. It is there even without a disk, and its only job is to bring in the rest."
+        },
+        {
+          "title": "Who are you?",
+          "text": "Then the computer asks for your name and password. This is called logging in. Now it knows whose files to show and whose settings to use.",
+          "picture": null,
+          "words": [
+            "log in"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "How long has yours been running?",
+          "text": "The system remembers when it started.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `uptime` and press Enter.",
+            "hint": "It is one word: “up” and “time”.",
+            "solution": "uptime"
+          },
+          "after": "After the word “up” you see for how long. Closing the lid only sends a computer to sleep, so it can well be many days."
+        },
+        {
+          "title": "Why “switch it off and on again” works",
+          "text": "Programs make small mistakes that add up over days, and some never give back the memory they took. A restart wipes the memory and starts everything fresh. The files on your disk stay.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Before you restart",
+          "text": "You know now what survives and what doesn't.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "What should you do before a restart?",
+            "options": [
+              "Copy all photos somewhere, or they are lost",
+              "Save what you are working on",
+              "Take out the plug"
+            ]
+          },
+          "after": "Yes. What was only in memory is gone afterwards."
+        }
+      ],
+      "wrong": [
+        [],
+        [],
+        [
+          "It is still lying on the disk. Something has to fetch it from there first.",
+          "That comes last. A program like that needs the operating system to be running.",
+          null
+        ],
+        [],
+        [],
+        [],
+        [
+          "Photos are files on the disk. They survive a restart.",
+          null,
+          "Please don't. The system wants to finish writing to the disk first. Use the menu for restarting."
+        ]
+      ],
+      "events": [],
+      "goals": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "otherwise": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "processes",
+      "title": "Programs and processes",
+      "about": "What is running right now, even when you see nothing of it.",
+      "minutes": 5,
+      "course": "computer",
+      "terminal": true,
+      "startsOver": true,
+      "panel": false,
+      "optional": false,
+      "steps": [
+        {
+          "title": "A recipe is not a cake",
+          "text": "A program lies on the disk like a recipe in a book. When you start it, the system copies it into memory and the processor begins to work through it. A program that is running is called a process.",
+          "picture": "process",
+          "words": [
+            "process"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Same program, twice",
+          "text": "One recipe is enough for two cakes on the same day.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "You open two windows of a terminal. How many times is the terminal on your disk?",
+            "options": [
+              "Once",
+              "Twice",
+              "Not at all while it runs"
+            ]
+          },
+          "after": "Yes. It is there once, and can run as often as you like."
+        },
+        {
+          "title": "See them all",
+          "text": "`ps` lists processes. `-A` stands for “all”, also those of the system.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `ps -A` and press Enter.",
+            "hint": "`ps`, one space, a minus sign, then a capital A.",
+            "solution": "ps -A"
+          },
+          "after": "Hundreds, and you opened only a few of them. The rest are helpers: one looks after the sound, one draws the windows, one keeps the time."
+        },
+        {
+          "title": "Each has a number",
+          "text": "Names can be there twice, so the system gives each process a number, the PID. It is the first thing on each line of that long list.",
+          "picture": null,
+          "words": [
+            "PID"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Start one yourself",
+          "text": "`clock.sh` does nothing but wait for five minutes. The `&` at the end means: start it, but don't wait for it.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `sh clock.sh &` and press Enter.",
+            "hint": "The `&` comes last, after a space.",
+            "solution": "sh clock.sh &"
+          },
+          "after": "You can go on typing while it runs. The number that appeared is its PID."
+        },
+        {
+          "title": "Find it",
+          "text": "`pgrep` searches through all processes. With `-fl` it shows the number and the line that started it.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `pgrep -fl clock` and press Enter.",
+            "hint": "`pgrep`, then `-fl` with a small L, then `clock`.",
+            "solution": "pgrep -fl clock"
+          },
+          "after": "There it is, though no window shows it. On a Mac, the app Activity Monitor shows the same list with a mouse. On Linux it is called System Monitor, on Windows Task Manager."
+        },
+        {
+          "title": "One more of the same",
+          "text": "Now bake a second cake from the same recipe.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Start `clock.sh` once more, the same way as before.",
+            "hint": "`sh clock.sh &`. Or press the up arrow until the line is back.",
+            "solution": "sh clock.sh &"
+          },
+          "after": "Two processes of one program now, each with a PID of its own. Search for `clock` again if you want to see both."
+        },
+        {
+          "title": "Last question",
+          "text": "Both end by themselves in a few minutes, and at once if you close this tab.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "What is a process?",
+            "options": [
+              "A file with an ending",
+              "A program that is running",
+              "Another word for the processor"
+            ]
+          },
+          "after": "Yes. The program is the recipe, the process is the baking."
+        }
+      ],
+      "wrong": [
+        [],
+        [
+          null,
+          "What is there twice is what runs. The program on the disk is there only once.",
+          "It stays on the disk. What runs is a copy in memory."
+        ],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          "That is only a file. A process is something that happens.",
+          null,
+          "They sound alike. The processor is the part that works, a process is one of the jobs it works on."
+        ]
+      ],
+      "events": [],
+      "goals": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "otherwise": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "many",
+      "title": "Many things at once",
+      "about": "Why music plays while you write, and what makes a computer slow.",
+      "minutes": 4,
+      "course": "computer",
+      "terminal": true,
+      "startsOver": true,
+      "panel": false,
+      "optional": false,
+      "steps": [
+        {
+          "title": "A cook with four pots",
+          "text": "A cook can have four dishes on the stove. A stir here, a taste there, and all four get done. A processor does the same with processes, only it changes from one to the next hundreds of times each second.",
+          "picture": "turns-of-processor",
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Watch two jobs share",
+          "text": "`turns.sh` starts two jobs at the same moment. Look at the order of the lines.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `sh turns.sh` and press Enter.",
+            "hint": "`sh`, one space, then `turns.sh`.",
+            "solution": "sh turns.sh"
+          },
+          "after": "The lines are mixed. Neither job waited for the other to finish. The operating system let them both go on."
+        },
+        {
+          "title": "Several cooks",
+          "text": "A modern processor is really several in one. Each of them is called a core, and each can work on something of its own. So some things do happen at exactly the same moment.",
+          "picture": null,
+          "words": [
+            "core"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "How many do you have?",
+          "text": "`cores.sh` asks your computer.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `sh cores.sh` and press Enter.",
+            "hint": "`sh`, one space, then `cores.sh`.",
+            "solution": "sh cores.sh"
+          },
+          "after": "That is how many cooks are in your kitchen. Hundreds of processes share them, and most only wait for something to do."
+        },
+        {
+          "title": "What “slow” means",
+          "text": "Mostly the cores are bored. If a few processes want everything, the others have to wait longer for their turn: the mouse stutters, letters appear late, and the fan gets loud.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "What would you do?",
+          "text": "You export a long film, and the computer gets slow and loud.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "What is going on?",
+            "options": [
+              "It is about to break",
+              "One program keeps all cores busy",
+              "The disk is full"
+            ]
+          },
+          "after": "Yes. It will be quiet again when the film is done. Until then the rest gets a smaller share."
+        }
+      ],
+      "wrong": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          "No. It gets warm because it works hard, and the fan cools it. It slows itself down before it gets too hot.",
+          null,
+          "A full disk brings an error message rather than a loud fan. Here it is the cores that are busy."
+        ]
+      ],
+      "events": [],
+      "goals": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "otherwise": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "memory",
+      "title": "Memory",
+      "about": "Who sits at the desk, and what happens when it is full.",
+      "minutes": 4,
+      "course": "computer",
+      "terminal": true,
+      "startsOver": true,
+      "panel": false,
+      "optional": false,
+      "steps": [
+        {
+          "title": "A place for everyone",
+          "text": "Each process gets its own piece of the desk. It can't look at the piece of another one. That is why one program that goes wrong doesn't take the others with it.",
+          "picture": "memory",
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Smaller than a gigabyte",
+          "text": "One process rarely needs a whole gigabyte. For less there are megabytes, or MB. A thousand of them make one gigabyte.",
+          "picture": null,
+          "words": [
+            "megabyte"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Who takes the most?",
+          "text": "`memory.sh` lists the five biggest eaters on your computer right now.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `sh memory.sh` and press Enter.",
+            "hint": "`sh`, one space, then `memory.sh`.",
+            "solution": "sh memory.sh"
+          },
+          "after": "Often it is a browser, sometimes several times. It uses one process for each web page or so, which costs memory but keeps a broken page from closing the rest."
+        },
+        {
+          "title": "When the desk is full",
+          "text": "The system then puts things nobody used for a while onto the disk, and fetches them back when they are needed. This is called swapping. Nothing is lost, but the disk is much slower than memory.",
+          "picture": null,
+          "words": [
+            "swapping"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "What do you notice?",
+          "text": "You have sixty web pages open, and you go back to one from this morning.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "Why does it take a second before it reacts?",
+            "options": [
+              "It was swapped out, and is being fetched from the disk",
+              "Web pages get tired",
+              "The processor is too old"
+            ]
+          },
+          "after": "Yes. After that it is quick again, until the next time the desk is full."
+        },
+        {
+          "title": "Is full memory bad?",
+          "text": "No. The system likes to fill free memory with things you may need again soon, and clears them away at once when somebody needs the room. Only when everything gets slow is it time to act.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "What helps?",
+          "text": "Everything has become slow, and you have twenty programs open.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "What helps most?",
+            "options": [
+              "Delete photos",
+              "Turn the screen down",
+              "Quit programs you don't need"
+            ]
+          },
+          "after": "Yes. When a process ends, the system gets all its memory back at once."
+        }
+      ],
+      "wrong": [
+        [],
+        [],
+        [],
+        [],
+        [
+          null,
+          "Not quite. The page was put aside onto the disk to make room, and has to come back first.",
+          "Even a new one has to wait here. The slow part is the way from the disk back into memory."
+        ],
+        [],
+        [
+          "Photos are on the disk. Deleting them gives room there, but not in memory.",
+          "That saves power, but it gives no memory back.",
+          null
+        ]
+      ],
+      "events": [],
+      "goals": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "otherwise": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
     }
   ],
   "words": [
@@ -5973,6 +6904,89 @@
         "undo points"
       ],
       "means": "The files as they were before a change. Lumen saves one each time, and you can go back to it."
+    },
+    {
+      "word": "processor",
+      "also": [
+        "processors",
+        "CPU"
+      ],
+      "means": "The part that works. It carries out what programs tell it, billions of tiny steps each second."
+    },
+    {
+      "word": "memory",
+      "also": [
+        "RAM"
+      ],
+      "means": "Where the computer keeps what it is working on right now, like a desk. It is empty after the power was off."
+    },
+    {
+      "word": "disk",
+      "also": [
+        "disks",
+        "SSD"
+      ],
+      "means": "Where the computer keeps files for good, like a cupboard. They stay when the power is off."
+    },
+    {
+      "word": "gigabyte",
+      "also": [
+        "gigabytes",
+        "GB"
+      ],
+      "means": "A measure of room in memory or on a disk. One holds about 300 photos."
+    },
+    {
+      "word": "hardware",
+      "also": [],
+      "means": "The parts of a computer that you can touch, such as the keyboard, the screen or the disk."
+    },
+    {
+      "word": "log in",
+      "also": [
+        "logs in",
+        "logged in",
+        "logging in",
+        "login"
+      ],
+      "means": "Telling a computer who you are, mostly with a name and a password."
+    },
+    {
+      "word": "process",
+      "also": [
+        "processes"
+      ],
+      "means": "A program that is running right now."
+    },
+    {
+      "word": "PID",
+      "also": [
+        "PIDs"
+      ],
+      "means": "The number the operating system gives a process, so that it can be told apart from the others."
+    },
+    {
+      "word": "core",
+      "also": [
+        "cores"
+      ],
+      "means": "One of the workers inside a processor. Each can do something of its own at the same moment."
+    },
+    {
+      "word": "megabyte",
+      "also": [
+        "megabytes",
+        "MB"
+      ],
+      "means": "A thousandth of a gigabyte. A photo takes about three."
+    },
+    {
+      "word": "swapping",
+      "also": [
+        "swapped",
+        "swap"
+      ],
+      "means": "When memory is full, putting what nobody uses right now onto the disk for a while."
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { folderName, gitText, nextInCourse, nextLesson, usedText } from './start';
+import { folderName, gitText, lessonAfter, nextInCourse, nextLesson, usedText } from './start';
 
 const changes = (files: number) => ({ files, ahead: 0, behind: 0 });
 
@@ -32,6 +32,7 @@ describe('start page', () => {
         plugin: null,
         course: null as string | null,
         terminal: true,
+        optional: false,
       },
       ...{ done, problem },
     });
@@ -46,8 +47,24 @@ describe('start page', () => {
     expect(nextLesson([course, lesson('a', 3)], false)?.id).toBe('zero');
 
     const second = { ...lesson('one', 0), course: 'claude' };
-    expect(nextInCourse([course, second, lesson('a', 1)])?.id).toBe('zero');
-    expect(nextInCourse([{ ...course, done: 3 }, second])?.id).toBe('one');
-    expect(nextInCourse([{ ...course, done: 3 }, lesson('a', 0)])).toBeUndefined();
+    const inCourse = (...l: ReturnType<typeof lesson>[]) => nextInCourse(l, 'claude')?.id;
+    expect(inCourse(course, second, lesson('a', 1))).toBe('zero');
+    expect(inCourse({ ...course, done: 3 }, second)).toBe('one');
+    expect(inCourse({ ...course, done: 3 }, lesson('a', 0))).toBeUndefined();
+
+    // Whoever began with another course stays in it.
+    expect(next(course, lesson('a', 3), lesson('b', 0))).toBe('b');
+
+    // One that needs an account is suggested last, unless it was begun.
+    const real = { ...lesson('real', 0), course: 'claude', optional: true };
+    expect(nextLesson([real, lesson('a', 0)], true)?.id).toBe('a');
+    expect(nextLesson([real, lesson('a', 3)], true)?.id).toBe('real');
+    expect(nextLesson([{ ...real, done: 1 }, lesson('a', 0)], true)?.id).toBe('real');
+
+    const after = (id: string, ...l: ReturnType<typeof lesson>[]) => lessonAfter(l, id)?.id;
+    expect(after('zero', course, second, lesson('a', 0))).toBe('one');
+    expect(after('one', course, second, lesson('a', 0))).toBe('zero');
+    expect(after('one', { ...course, done: 3 }, second, lesson('a', 0))).toBe('a');
+    expect(after('a', { ...course, done: 3 }, lesson('a', 0))).toBeUndefined();
   });
 });

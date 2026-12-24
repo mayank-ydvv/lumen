@@ -1,0 +1,65 @@
+id: many
+course: computer
+title: Many things at once
+about: Why music plays while you write, and what makes a computer slow.
+minutes: 4
+shells: [posix]
+windows: false
+setup:
+  - file: cores.sh
+    text: |
+      # Asks how many cores there are.
+      echo "Your processor has $(getconf _NPROCESSORS_ONLN) cores."
+  - file: turns.sh
+    text: |
+      # Two jobs that begin at the same moment.
+      job() {
+        for step in 1 2 3; do
+          echo "$1, step $step of 3"
+          sleep 0.3
+        done
+      }
+      job "Make tea" &
+      job "Write a letter" &
+      wait
+steps:
+  - title: A cook with four pots
+    text: >-
+      A cook can have four dishes on the stove. A stir here, a taste there, and all four get done. A processor does the
+      same with processes, only it changes from one to the next hundreds of times each second.
+    picture: turns-of-processor
+  - title: Watch two jobs share
+    text: "`turns.sh` starts two jobs at the same moment. Look at the order of the lines."
+    task: "Type `sh turns.sh` and press Enter."
+    hint: "`sh`, one space, then `turns.sh`."
+    solution: sh turns.sh
+    check: { output: ['(?s)tea, step 1.*tea, step 3', '(?s)letter, step 1.*letter, step 3'] }
+    after: >-
+      The lines are mixed. Neither job waited for the other to finish. The operating system let them both go on.
+  - title: Several cooks
+    text: >-
+      A modern processor is really several in one. Each of them is called a core, and each can work on something of its
+      own. So some things do happen at exactly the same moment.
+    words: [core]
+  - title: How many do you have?
+    text: "`cores.sh` asks your computer."
+    task: "Type `sh cores.sh` and press Enter."
+    hint: "`sh`, one space, then `cores.sh`."
+    solution: sh cores.sh
+    check: { output: ['has \d+ cores'] }
+    after: That is how many cooks are in your kitchen. Hundreds of processes share them, and most only wait for something to do.
+  - title: What “slow” means
+    text: >-
+      Mostly the cores are bored. If a few processes want everything, the others have to wait longer for their turn: the
+      mouse stutters, letters appear late, and the fan gets loud.
+  - title: What would you do?
+    text: You export a long film, and the computer gets slow and loud.
+    ask: What is going on?
+    options:
+      - label: It is about to break
+        say: No. It gets warm because it works hard, and the fan cools it. It slows itself down before it gets too hot.
+      - label: One program keeps all cores busy
+        say: Yes. It will be quiet again when the film is done. Until then the rest gets a smaller share.
+        right: true
+      - label: The disk is full
+        say: A full disk brings an error message rather than a loud fan. Here it is the cores that are busy.

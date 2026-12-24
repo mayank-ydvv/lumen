@@ -13,6 +13,26 @@ const lesson = (id: string) => {
   return found;
 };
 
+/** Plays a lesson with commands from its first step to its end, in the tab that it opened. */
+async function play(page: Page, id: string): Promise<void> {
+  const input = page.getByRole('textbox', { name: 'Command input' }).last();
+  for (const [i, step] of lesson(id).steps.entries()) {
+    const region = drawer(page).getByRole('region', { name: `Step ${String(i + 1)}` });
+    await expect(region.getByRole('heading')).toHaveText(step.title);
+    if (step.todo.type === 'read') await region.getByRole('button', { name: 'Next' }).click();
+    if (step.todo.type === 'choose') {
+      const good = (lesson(id).wrong[i] ?? []).indexOf(null);
+      await region.getByRole('listitem').getByRole('button').nth(good).click();
+    }
+    if (!('solution' in step.todo)) continue;
+    // After reading, the keyboard is back in the terminal.
+    await expect(input).toBeFocused();
+    await expect(input).toHaveText(/^(Type a command)?$/);
+    await page.keyboard.type(`${String(step.todo.solution)}\n`);
+  }
+  await expect(drawer(page)).toContainText('You finished this lesson');
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await expect(page.getByTestId('input-box').locator('.cm-content')).toBeFocused();
@@ -85,23 +105,31 @@ test('the first commands: reading, then typing', async ({ page }) => {
     .getByRole('button', { name: /Your first commands/ })
     .click();
   await expect(page.getByRole('tab')).toHaveCount(2);
-  const input = page.getByRole('textbox', { name: 'Command input' });
-  await expect(input).toBeFocused();
-  for (const [i, step] of lesson('terminal').steps.entries()) {
-    const region = drawer(page).getByRole('region', { name: `Step ${String(i + 1)}` });
-    await expect(region).toBeVisible();
-    if (step.todo.type === 'read') await region.getByRole('button', { name: 'Next' }).click();
-    if (step.todo.type === 'choose') {
-      const good = (lesson('terminal').wrong[i] ?? []).indexOf(null);
-      await region.getByRole('listitem').getByRole('button').nth(good).click();
-    }
-    if (!('solution' in step.todo)) continue;
-    // After reading, the keyboard is back in the terminal.
-    await expect(input).toBeFocused();
-    await expect(input).toHaveText(/^(Type a command)?$/);
-    await page.keyboard.type(`${String(step.todo.solution)}\n`);
-  }
-  await expect(drawer(page)).toContainText('You finished this lesson');
+  await expect(page.getByRole('textbox', { name: 'Command input' })).toBeFocused();
+  await play(page, 'terminal');
+});
+
+test('the course on the computer is folded, and leads from lesson to lesson', async ({ page }) => {
+  const course = drawer(page).getByRole('button', { name: /^How your computer works/ });
+  await expect(course).toHaveAttribute('aria-expanded', 'false');
+  await expect(drawer(page).getByRole('button', { name: /Next for you/ })).toHaveText(
+    /Files, folders/,
+  );
+  await course.click();
+  await drawer(page)
+    .getByRole('button', { name: /What is inside/ })
+    .click();
+  await play(page, 'inside');
+  await drawer(page).getByRole('button', { name: 'More lessons' }).click();
+  // Now this is the course that is open.
+  await expect(course).toHaveAttribute('aria-expanded', 'true');
+  await expect(course).toContainText('1 of');
+  await drawer(page)
+    .getByRole('button', { name: /What an operating system does/ })
+    .click();
+  await play(page, 'system');
+  await drawer(page).getByRole('button', { name: 'Next: From power button' }).click();
+  await expect(drawer(page).getByRole('region', { name: 'Step 1' })).toContainText('Empty memory');
 });
 
 for (const theme of ['notebook', 'notebook-night']) {

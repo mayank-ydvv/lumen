@@ -1,0 +1,58 @@
+id: system
+course: computer
+title: What an operating system does
+about: The program between you, your other programs and the parts inside.
+minutes: 4
+shells: [posix]
+windows: false
+setup:
+  - { file: note.txt, text: "This text came from your disk.\n" }
+steps:
+  - title: Somebody has to be in charge
+    text: >-
+      Twenty programs want the processor, the memory and the disk at the same moment. The operating system decides who
+      gets what, and makes sure they don't get in each other's way. It is like the manager of a big kitchen.
+    picture: system
+  - title: Programs have to ask
+    text: >-
+      A program can't touch the disk itself. It asks the operating system: “please give me this file”. The system looks
+      whether that is allowed, and then hands it over.
+  - title: Ask for a file yourself
+    text: "`cat` is a small program that shows what is in a file. It has to ask too."
+    task: "Type `cat note.txt` and press Enter."
+    hint: "`cat`, one space, then `note.txt`."
+    solution: cat note.txt
+    check: { output: [came from your disk] }
+    after: "`cat` asked, the system fetched the text from the disk, and `cat` showed it. All that took less than a blink."
+  - title: And when the answer is no?
+    text: "There is a file on your computer that says who may do what. The system guards it."
+    task: "Type `cat /etc/sudoers` and press Enter. It is supposed to be refused."
+    hint: "`cat`, one space, then `/etc/sudoers` with both slashes."
+    solution: cat /etc/sudoers
+    check: { fails: true, output: ['(?i)denied|not permitted'] }
+    after: >-
+      “Permission denied” is the system saying no. Nothing is broken: this is how it protects itself, and you, from
+      programs that shouldn't look there.
+  - title: One name for every keyboard
+    text: >-
+      There are thousands of keyboards, screens and printers. All these parts you can touch are called hardware. The
+      system knows how to talk to each kind, so your programs don't have to.
+    words: [hardware]
+  - title: Which one do you have?
+    text: "Every system can say its own name."
+    task: "Type `uname` and press Enter."
+    hint: "`uname` is short for “Unix name”. Unix is the old system that macOS and Linux learned from."
+    solution: uname
+    check: { output: ['Darwin|Linux|BSD'] }
+    after: "`Darwin` is the inner name of macOS. `Linux` is Linux. Because both learned from Unix, the same commands work on both."
+  - title: What does it do?
+    text: Think of the kitchen again.
+    ask: Which of these is a job of the operating system?
+    options:
+      - label: Correct the spelling in your letter
+        say: That is a job for the program you write with. The system only gives it a place to work.
+      - label: Share the memory between your programs
+        say: Yes. It gives each program its own place, and keeps the others out of it.
+        right: true
+      - label: Choose which film you like
+        say: That is up to you. The system makes sure the film gets from the disk to the screen.

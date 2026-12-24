@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useSettings } from '../store/settings';
 import type { LessonLink, LessonStep, LessonTodo, LessonWord } from '../ipc/lessons';
 import { openUrl } from '../ipc/pty';
+import { lessonAfter } from '../page/start';
 import { useTabs } from '../store/tabs';
 import { Button, Problem } from '../workflows/ui';
 import { NOT_INSERTED } from './explain';
@@ -58,15 +59,27 @@ export function LessonView({ current }: { current: Current }) {
               ? 'The practice tab stays open if you want to try more. Its folder is deleted some time after you close it.'
               : 'Take the next one whenever you like.'}
           </p>
-          <Button primary onClick={useLessons.getState().leave}>
-            More lessons
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <NextLesson after={current.run.lesson} />
+            <Button onClick={useLessons.getState().leave}>More lessons</Button>
+          </div>
         </div>
       )}
       {step && current.run.terminal && !open && (
         <Problem>The practice tab was closed. Start the lesson over to go on.</Problem>
       )}
     </>
+  );
+}
+
+/** Straight on to the next lesson that isn't finished. */
+function NextLesson({ after }: { after: string }) {
+  const next = useLessons((s) => lessonAfter(s.list?.lessons ?? [], after));
+  if (!next) return null;
+  return (
+    <Button primary onClick={() => void useLessons.getState().take(next.id)}>
+      Next: {next.title}
+    </Button>
   );
 }
 

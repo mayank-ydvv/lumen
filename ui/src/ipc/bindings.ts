@@ -2597,6 +2597,8 @@ export type LessonInfo_Deserialize = {
 	course?: string | null,
 	/**  It has commands, so it begins at its first step each time. */
 	terminal: boolean,
+	/**  It needs more than Lumen, such as an account, so it isn't suggested before the others. */
+	optional: boolean,
 	/**  How many steps it has. */
 	steps: number,
 	/**  The most steps ever done in one go. */
@@ -2621,6 +2623,8 @@ export type LessonInfo_Serialize = {
 	course: string | null,
 	/**  It has commands, so it begins at its first step each time. */
 	terminal: boolean,
+	/**  It needs more than Lumen, such as an account, so it isn't suggested before the others. */
+	optional: boolean,
 	/**  How many steps it has. */
 	steps: number,
 	/**  The most steps ever done in one go. */

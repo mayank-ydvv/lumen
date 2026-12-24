@@ -10,6 +10,7 @@ use std::fs;
 use std::io::Read;
 use std::path::Path;
 use std::sync::LazyLock;
+use std::time::Duration;
 
 /// Most of a file that is read for a check.
 const MAX_READ: u64 = 64 * 1024;
@@ -452,7 +453,13 @@ pub struct Check {
     missing: Vec<String>,
     text: Option<TextCheck>,
     mode: Option<ModeCheck>,
+    /// A program in the background does it, so it may take a moment.
+    soon: bool,
 }
+
+/// How often and how far apart a check with `soon` looks: half a second at most.
+const LOOKS: u32 = 10;
+const BETWEEN: Duration = Duration::from_millis(50);
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -546,12 +553,25 @@ impl Miss {
 }
 
 impl Check {
-    /// Whether a step is done. Looks only inside `practice` and never follows links out of
-    /// it. O(output + size of the checked file, at most 64 KB).
+    /// Whether a step is done, now or for one with `soon` within half a second.
     ///
     /// # Errors
     /// The first thing that isn't right.
     pub fn test(&self, practice: &Path, outcome: &Outcome<'_>) -> Result<(), Miss> {
+        let mut found = self.look(practice, outcome);
+        for _ in 1..LOOKS {
+            if !self.soon || found.is_ok() {
+                break;
+            }
+            std::thread::sleep(BETWEEN);
+            found = self.look(practice, outcome);
+        }
+        found
+    }
+
+    /// Looks once. Looks only inside `practice` and never follows links out of
+    /// it. O(output + size of the checked file, at most 64 KB).
+    fn look(&self, practice: &Path, outcome: &Outcome<'_>) -> Result<(), Miss> {
         match (self.fails, outcome.exit) {
             (false, Some(0)) => {}
             (false, _) => return Err(Miss::Failed),
@@ -627,7 +647,7 @@ fn permissions(_: &fs::Metadata) -> Option<u32> {
     None
 }
 
-const SOURCES: [&str; 13] = [
+const SOURCES: [&str; 19] = [
     include_str!("../../../lessons/computer.yaml"),
     include_str!("../../../lessons/terminal.yaml"),
     include_str!("../../../lessons/claude.yaml"),
@@ -636,6 +656,12 @@ const SOURCES: [&str; 13] = [
     include_str!("../../../lessons/trouble.yaml"),
     include_str!("../../../lessons/charge.yaml"),
     include_str!("../../../lessons/real.yaml"),
+    include_str!("../../../lessons/inside.yaml"),
+    include_str!("../../../lessons/system.yaml"),
+    include_str!("../../../lessons/start.yaml"),
+    include_str!("../../../lessons/processes.yaml"),
+    include_str!("../../../lessons/many.yaml"),
+    include_str!("../../../lessons/memory.yaml"),
     include_str!("../../../lessons/navigation.yaml"),
     include_str!("../../../lessons/files.yaml"),
     include_str!("../../../lessons/pipes.yaml"),

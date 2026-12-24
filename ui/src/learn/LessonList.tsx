@@ -1,15 +1,26 @@
-import { Check, Flame } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { Check, ChevronRight, Flame } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import type { LessonInfo } from '../ipc/lessons';
+import { nextLesson } from '../page/start';
+import { useSettings } from '../store/settings';
 import { useLessons } from './lessons';
 
 const COURSES = [
   {
     id: 'claude',
     title: 'Claude Code from zero',
-    about: 'Make a web page with an AI. You need no knowledge at all.',
+    about: 'You have never used a terminal or an AI: from what a file is to your own web page.',
   },
-  { id: null, title: 'The terminal', about: 'Commands for every day.' },
+  {
+    id: 'computer',
+    title: 'How your computer works',
+    about: 'You want to know what goes on inside. Take the first two lessons above before it.',
+  },
+  {
+    id: null,
+    title: 'The terminal',
+    about: 'You want to work with commands: from finding your way to scripts of your own.',
+  },
 ] as const;
 
 /** The courses, and how far one is. */
@@ -17,11 +28,17 @@ export function LessonList() {
   const list = useLessons((s) => s.list);
   const first = useRef<HTMLDivElement>(null);
   const loaded = list !== null;
+  const beginner = useSettings((s) => s.settings.skill === 'beginner');
+  const going = useLessons((s) => s.current?.run.lesson);
+  // Folded or unfolded by hand; else only the course to go on with is open.
+  const [byHand, setByHand] = useState<Record<string, boolean>>({});
   // Opened by hand, so the keyboard starts here; starting a lesson moves it to the terminal.
   useEffect(() => {
-    if (loaded) first.current?.querySelector('button')?.focus();
+    const find = (what: string) => first.current?.querySelector<HTMLElement>(what);
+    if (loaded) (find('[data-next]') ?? find('button'))?.focus();
   }, [loaded]);
   if (!list) return null;
+  const next = list.lessons.find((l) => l.id === going) ?? nextLesson(list.lessons, beginner);
   return (
     <>
       <div className="mb-3 flex items-center gap-4 text-fg-muted">
@@ -37,20 +54,42 @@ export function LessonList() {
       <div ref={first}>
         {COURSES.map(({ id, title, about }) => {
           const lessons = list.lessons.filter((l) => l.course === id);
+          if (lessons.length === 0) return null;
+          const open = byHand[title] ?? (next?.course ?? null) === id;
+          const done = lessons.filter((l) => l.done === l.steps).length;
           return (
-            lessons.length > 0 && (
-              <section key={title} aria-label={title} className="mb-4">
-                <h3 className="text-[13px] font-semibold">{title}</h3>
-                <p className="mb-1 text-[12px] text-fg-muted">{about}</p>
+            <section key={title} aria-label={title} className="border-t border-line py-2">
+              <h3>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => {
+                    setByHand({ ...byHand, [title]: !open });
+                  }}
+                  className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-2 rounded-control px-2 py-1.5 text-left outline-none hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <ChevronRight
+                    size={14}
+                    aria-hidden
+                    className={`shrink-0 text-fg-muted transition-transform ${open ? 'rotate-90' : ''}`}
+                  />
+                  <span className="flex-1 text-[13px] font-semibold">{title}</span>
+                  <span className="text-[11px] text-fg-muted tabular-nums">
+                    {`${String(done)} of ${String(lessons.length)} done`}
+                  </span>
+                </button>
+              </h3>
+              <p className="mb-1 pl-[22px] text-[12px] text-fg-muted">{about}</p>
+              {open && (
                 <ol className="-mx-2">
                   {lessons.map((lesson, i) => (
                     <li key={lesson.id}>
-                      <Entry lesson={lesson} number={i + 1} />
+                      <Entry lesson={lesson} number={i + 1} next={lesson.id === next?.id} />
                     </li>
                   ))}
                 </ol>
-              </section>
-            )
+              )}
+            </section>
           );
         })}
       </div>
@@ -62,15 +101,17 @@ export function LessonList() {
   );
 }
 
-function Entry({ lesson, number }: { lesson: LessonInfo; number: number }) {
+function Entry(props: { lesson: LessonInfo; number: number; next: boolean }) {
+  const { lesson, number, next } = props;
   const going = useLessons((s) => s.current?.run.lesson === lesson.id);
   const finished = lesson.done === lesson.steps;
   return (
     <button
       type="button"
       disabled={lesson.problem !== null}
+      data-next={next || undefined}
       onClick={() => void useLessons.getState().take(lesson.id)}
-      className="flex w-full items-start gap-3 rounded-control px-2 py-2 text-left outline-none enabled:hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent"
+      className="flex w-full items-start gap-3 rounded-control px-2 py-2 text-left outline-none enabled:hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent data-next:bg-accent-soft"
     >
       <span
         aria-hidden
@@ -87,6 +128,9 @@ function Entry({ lesson, number }: { lesson: LessonInfo; number: number }) {
           <span className="block text-[11px] text-fg-faint">From the plugin {lesson.plugin}</span>
         )}
         <span className="mt-0.5 block text-[11px] text-fg-faint tabular-nums">
+          {next && !going && !finished && (
+            <span className="font-semibold text-accent">Next for you · </span>
+          )}
           {going
             ? 'Going on now'
             : finished

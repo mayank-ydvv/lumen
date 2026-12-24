@@ -140,3 +140,4 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `ai-key-1-recognised.jpg` | One box for any AI key: Lumen says whose it is, and what that company does with your text, before anything is sent |
 | `ai-key-2-unclear.jpg` | A key that doesn't show whose it is: Lumen asks, instead of trying it at several companies |
 | `ai-key-3-saved.jpg` | The key works; who answers, and with which model |
+| `lessons-1-computer.jpg` | Lessons in three courses that fold, and the first lessons of “How your computer works” with their drawings |

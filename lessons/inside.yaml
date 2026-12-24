@@ -1,0 +1,80 @@
+id: inside
+course: computer
+title: What is inside
+about: The three parts that matter, and what your own computer has.
+minutes: 5
+shells: [posix]
+windows: false
+setup:
+  - file: inside.sh
+    text: |
+      # Asks the computer what it is made of. It only reads, and changes nothing.
+      if [ "$(uname)" = Darwin ]; then
+        name=$(sysctl -n machdep.cpu.brand_string)
+        memory=$(sysctl -n hw.memsize)
+      else
+        name=$(grep -m 1 'model name' /proc/cpuinfo | cut -d: -f2 | sed 's/^ *//')
+        memory=$(awk '/^MemTotal/ { print $2 * 1024 }' /proc/meminfo)
+      fi
+      echo "Processor: ${name:-$(uname -m)}"
+      echo "$memory" | awk '{ printf "Memory:    %.0f GB\n", $1 / 1073741824 }'
+      df -kP . | awk 'NR == 2 { printf "Disk:      %.0f GB, and %.0f GB of it are free\n", $2 * 1.024e-6, $4 * 1.024e-6 }'
+steps:
+  - title: Three parts do almost everything
+    text: >-
+      Open any computer, a phone too, and you find the same three parts: one that works, one that holds what is needed
+      right now, and one that keeps things for later. The next steps take them one by one.
+    picture: inside
+  - title: The one that works
+    text: >-
+      The processor carries out what programs tell it to do. Each step is tiny, such as adding two numbers, but it does
+      billions of them every second. Everything you see on the screen comes from that.
+    words: [processor]
+  - title: The one for right now
+    text: >-
+      The memory is like a desk. What you work on lies there, so the processor reaches it at once. When the power goes
+      off, the desk is wiped clean.
+    words: [memory]
+  - title: The one for later
+    text: >-
+      The disk is like a cupboard. It is slower than the desk, but it has much more room, and everything is still there
+      after you switch the computer off. Your files are on the disk.
+    words: [disk]
+  - title: Where did it go?
+    text: This happens to everybody once.
+    ask: You write a letter and don't save it. The power goes off. Why is the letter gone?
+    options:
+      - label: The disk forgets everything without power
+        say: It is the other way round. The disk keeps everything. The letter never got there, because nobody saved it.
+      - label: It was only in memory
+        say: Yes. Saving means putting a copy on the disk. Many programs now do that for you every few seconds.
+        right: true
+      - label: The processor used it up
+        say: The processor only works with things, it doesn't keep or use them up. The letter was lying in memory.
+  - title: How much room is that?
+    text: >-
+      Room in memory and on the disk is counted in gigabytes, or GB. One gigabyte holds about 300 photos, or an hour of
+      film.
+    words: [gigabyte]
+  - title: Look into your own computer
+    text: >-
+      Lumen put a small program called `inside.sh` into your practice folder. It asks your computer about its three
+      parts. `sh` runs it.
+    task: "Type `sh inside.sh` and press Enter."
+    hint: "`sh`, one space, then `inside.sh` with a dot in the middle."
+    solution: sh inside.sh
+    check: { output: ['Processor: \S', 'Memory: +\d+ GB', 'Disk: +\d+ GB'] }
+    after: >-
+      These are your real numbers. You will meet them again whenever you buy a computer: the processor's name, then
+      memory, then disk.
+  - title: Which number is which?
+    text: A shop writes “16 GB, 512 GB”.
+    ask: What does it mean?
+    options:
+      - label: 16 GB of memory and a disk of 512 GB
+        say: Yes. The cupboard is always much bigger than the desk.
+        right: true
+      - label: A disk of 16 GB and 512 GB of memory
+        say: The other way round. A disk of 16 GB would hardly have room for the operating system.
+      - label: It costs 16 or 512
+        say: GB is about room, not about money. The smaller number is the memory, the bigger one the disk.

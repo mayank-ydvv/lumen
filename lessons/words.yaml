@@ -1,5 +1,5 @@
 # The word list. In lessons, these words can be clicked. The course must explain a word (`words` of a step)
-# before it uses it; a test checks that. In the order the course explains them.
+# before it uses it; a test checks that. In the order the courses explain them.
 - word: file
   also: [files]
   means: One thing kept on a computer under a name, such as a photo, a letter or a song.
@@ -37,3 +37,35 @@
 - word: undo point
   also: [undo points]
   means: The files as they were before a change. Lumen saves one each time, and you can go back to it.
+- word: processor
+  also: [processors, CPU]
+  means: The part that works. It carries out what programs tell it, billions of tiny steps each second.
+- word: memory
+  also: [RAM]
+  means: Where the computer keeps what it is working on right now, like a desk. It is empty after the power was off.
+- word: disk
+  also: [disks, SSD]
+  means: Where the computer keeps files for good, like a cupboard. They stay when the power is off.
+- word: gigabyte
+  also: [gigabytes, GB]
+  means: A measure of room in memory or on a disk. One holds about 300 photos.
+- word: hardware
+  means: The parts of a computer that you can touch, such as the keyboard, the screen or the disk.
+- word: log in
+  also: [logs in, logged in, logging in, login]
+  means: Telling a computer who you are, mostly with a name and a password.
+- word: process
+  also: [processes]
+  means: A program that is running right now.
+- word: PID
+  also: [PIDs]
+  means: The number the operating system gives a process, so that it can be told apart from the others.
+- word: core
+  also: [cores]
+  means: One of the workers inside a processor. Each can do something of its own at the same moment.
+- word: megabyte
+  also: [megabytes, MB]
+  means: A thousandth of a gigabyte. A photo takes about three.
+- word: swapping
+  also: [swapped, swap]
+  means: When memory is full, putting what nobody uses right now onto the disk for a while.

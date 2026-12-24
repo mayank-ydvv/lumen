@@ -1,0 +1,57 @@
+id: start
+course: computer
+title: From power button to desktop
+about: What happens in those few seconds, and why a restart helps so often.
+minutes: 4
+shells: [posix]
+windows: false
+steps:
+  - title: Empty memory, and now?
+    text: >-
+      You press the power button. The memory is empty, so there is nothing for the processor to do yet. Somebody has to
+      bring in the first program.
+  - title: Four steps
+    text: >-
+      A tiny program built into the computer wakes up first and checks the parts. It then looks for the operating system
+      on the disk and copies it into memory. The system starts its helpers, and at last shows you a screen.
+    picture: starting
+  - title: Put it in order
+    text: Think of what needs what.
+    ask: Which comes first?
+    options:
+      - label: The operating system
+        say: It is still lying on the disk. Something has to fetch it from there first.
+      - label: Your browser
+        say: That comes last. A program like that needs the operating system to be running.
+      - label: The tiny program built into the computer
+        say: Yes. It is there even without a disk, and its only job is to bring in the rest.
+        right: true
+  - title: Who are you?
+    text: >-
+      Then the computer asks for your name and password. This is called logging in. Now it knows whose files to show and
+      whose settings to use.
+    words: [log in]
+  - title: How long has yours been running?
+    text: "The system remembers when it started."
+    task: "Type `uptime` and press Enter."
+    hint: "It is one word: “up” and “time”."
+    solution: uptime
+    check: { output: ['\bup\b'] }
+    after: >-
+      After the word “up” you see for how long. Closing the lid only sends a computer to sleep, so it can well be many
+      days.
+  - title: Why “switch it off and on again” works
+    text: >-
+      Programs make small mistakes that add up over days, and some never give back the memory they took. A restart wipes the
+      memory and starts everything fresh. The files on your disk stay.
+  - title: Before you restart
+    text: You know now what survives and what doesn't.
+    ask: What should you do before a restart?
+    options:
+      - label: Copy all photos somewhere, or they are lost
+        say: Photos are files on the disk. They survive a restart.
+      - label: Save what you are working on
+        say: Yes. What was only in memory is gone afterwards.
+        right: true
+      - label: Take out the plug
+        say: Please don't. The system wants to finish writing to the disk first. Use the menu for restarting.

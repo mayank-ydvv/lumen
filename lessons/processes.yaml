@@ -1,0 +1,82 @@
+id: processes
+course: computer
+title: Programs and processes
+about: What is running right now, even when you see nothing of it.
+minutes: 5
+shells: [posix]
+windows: false
+setup:
+  - file: clock.sh
+    text: |
+      # Waits for five minutes, and ends by itself.
+      note=first.txt
+      if [ -e "$note" ]; then note=second.txt; fi
+      echo "started" > "$note"
+      sleep 300
+      rm -f "$note"
+steps:
+  - title: A recipe is not a cake
+    text: >-
+      A program lies on the disk like a recipe in a book. When you start it, the system copies it into memory and the
+      processor begins to work through it. A program that is running is called a process.
+    picture: process
+    words: [process]
+  - title: Same program, twice
+    text: One recipe is enough for two cakes on the same day.
+    ask: You open two windows of a terminal. How many times is the terminal on your disk?
+    options:
+      - label: Once
+        say: Yes. It is there once, and can run as often as you like.
+        right: true
+      - label: Twice
+        say: What is there twice is what runs. The program on the disk is there only once.
+      - label: Not at all while it runs
+        say: It stays on the disk. What runs is a copy in memory.
+  - title: See them all
+    text: "`ps` lists processes. `-A` stands for “all”, also those of the system."
+    task: "Type `ps -A` and press Enter."
+    hint: "`ps`, one space, a minus sign, then a capital A."
+    solution: ps -A
+    check: { output: ['PID'] }
+    after: >-
+      Hundreds, and you opened only a few of them. The rest are helpers: one looks after the sound, one draws the windows,
+      one keeps the time.
+  - title: Each has a number
+    text: >-
+      Names can be there twice, so the system gives each process a number, the PID. It is the first thing on each line of
+      that long list.
+    words: [PID]
+  - title: Start one yourself
+    text: "`clock.sh` does nothing but wait for five minutes. The `&` at the end means: start it, but don't wait for it."
+    task: "Type `sh clock.sh &` and press Enter."
+    hint: "The `&` comes last, after a space."
+    solution: sh clock.sh &
+    check: { files: [first.txt], soon: true }
+    after: You can go on typing while it runs. The number that appeared is its PID.
+  - title: Find it
+    text: "`pgrep` searches through all processes. With `-fl` it shows the number and the line that started it."
+    task: "Type `pgrep -fl clock` and press Enter."
+    hint: "`pgrep`, then `-fl` with a small L, then `clock`."
+    solution: pgrep -fl clock
+    check: { output: ['\d+ .*clock'] }
+    after: >-
+      There it is, though no window shows it. On a Mac, the app Activity Monitor shows the same list with a mouse. On Linux
+      it is called System Monitor, on Windows Task Manager.
+  - title: One more of the same
+    text: Now bake a second cake from the same recipe.
+    task: "Start `clock.sh` once more, the same way as before."
+    hint: "`sh clock.sh &`. Or press the up arrow until the line is back."
+    solution: sh clock.sh &
+    check: { files: [second.txt], soon: true }
+    after: "Two processes of one program now, each with a PID of its own. Search for `clock` again if you want to see both."
+  - title: Last question
+    text: Both end by themselves in a few minutes, and at once if you close this tab.
+    ask: What is a process?
+    options:
+      - label: A file with an ending
+        say: That is only a file. A process is something that happens.
+      - label: A program that is running
+        say: Yes. The program is the recipe, the process is the baking.
+        right: true
+      - label: Another word for the processor
+        say: They sound alike. The processor is the part that works, a process is one of the jobs it works on.

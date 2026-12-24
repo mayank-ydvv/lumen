@@ -10,8 +10,8 @@ import { useLessons } from './lessons';
 export function CourseInvite(props: { text: string; onTake: () => void }) {
   const pro = useSettings((s) => s.settings.skill === 'pro');
   const lessons = useLessons((s) => s.list?.lessons);
-  const lesson = nextInCourse(lessons ?? []);
-  const first = lessons?.find((l) => l.course != null);
+  const lesson = nextInCourse(lessons ?? [], 'claude');
+  const first = lessons?.find((l) => l.course === 'claude');
   useEffect(() => {
     // Also when the list is there: what is done may have changed since.
     void useLessons.getState().load();

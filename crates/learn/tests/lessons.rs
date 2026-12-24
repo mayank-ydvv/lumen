@@ -9,15 +9,19 @@ use lumen_learn::{
 };
 use regex::Regex;
 use std::collections::HashSet;
+use std::io::{BufRead, BufReader, Write};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::time::Duration;
 
-/// Name, kind, the flag that takes a script, and what to add to a command so that the folder
-/// it ends in is saved and its exit code kept.
-const SHELLS: [(&str, Shell, &[&str], &str); 5] = [
-    ("bash", Shell::Posix, &["--norc", "-c"], POSIX),
-    ("zsh", Shell::Posix, &["-f", "-c"], POSIX),
-    ("sh", Shell::Posix, &["-c"], POSIX),
+/// Name, kind, the flags that take a script, and what to add to a command so that the folder
+/// it ends in is saved and its exit code kept (not needed for a lasting shell).
+type ShellRow = (&'static str, Shell, &'static [&'static str], &'static str);
+const SHELLS: [ShellRow; 5] = [
+    ("bash", Shell::Posix, &["--norc", "-c"], ""),
+    ("zsh", Shell::Posix, &["-f", "-c"], ""),
+    ("sh", Shell::Posix, &["-c"], ""),
     (
         "fish",
         Shell::Fish,
@@ -31,7 +35,6 @@ const SHELLS: [(&str, Shell, &[&str], &str); 5] = [
         "\n$ok = $?; [IO.File]::WriteAllText($env:LUMEN_CWD, (Get-Location).Path); if ($ok) { exit 0 } else { exit 1 }",
     ),
 ];
-const POSIX: &str = "\ns=$?; pwd > \"$LUMEN_CWD\"; exit $s";
 
 struct Temp(PathBuf);
 impl Drop for Temp {
@@ -61,9 +64,97 @@ fn exercise(step: &Step) -> Option<&Exercise> {
     }
 }
 
-fn go_through(lesson: &Lesson, shell: &str, flags: &[&str], ending: &str, root: &Path) {
+/// What a command did: its exit code, what it printed, and the folder it ended in.
+type Ran = (Option<i32>, String, PathBuf);
+
+/// A shell that goes on from step to step like the one in the practice tab, so that variables
+/// and programs in the background last.
+struct Lasting {
+    shell: Child,
+    lines: BufReader<ChildStdout>,
+    keys: ChildStdin,
+}
+
+impl Lasting {
+    fn start(shell: &str, flags: &[&str], practice: &Practice) -> Self {
+        let mut shell = Command::new(shell)
+            .args(flags.iter().filter(|f| **f != "-c"))
+            .current_dir(practice.path())
+            .envs(practice.env())
+            .env("LC_ALL", "C")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .process_group(0)
+            .spawn()
+            .unwrap();
+        let mut lasting = Self {
+            lines: BufReader::new(shell.stdout.take().unwrap()),
+            keys: shell.stdin.take().unwrap(),
+            shell,
+        };
+        // bash knows aliases only at a real prompt, unless it is asked to.
+        lasting.run("exec 2>&1; shopt -s expand_aliases");
+        // Ctrl+C reaches the shell too, which goes on, and the programs it starts, which end.
+        lasting.run("trap : INT");
+        lasting
+    }
+
+    fn run(&mut self, command: &str) -> Ran {
+        let keys = &mut self.keys;
+        writeln!(keys, "{command}\nprintf '\\n%s\\n' \"=done $? $PWD\"").unwrap();
+        let mut output = String::new();
+        loop {
+            let mut line = Vec::new();
+            let read = self.lines.read_until(b'\n', &mut line).unwrap();
+            assert!(read > 0, "the shell ended after {command}: {output}");
+            let line = String::from_utf8_lossy(&line);
+            if let Some((code, cwd)) = line
+                .strip_prefix("=done ")
+                .and_then(|end| end.trim_end().split_once(' '))
+            {
+                output.pop(); // the line break before the mark
+                return (code.parse().ok(), output, PathBuf::from(cwd));
+            }
+            output.push_str(&line);
+        }
+    }
+}
+
+/// Sends a signal to a shell and all it started.
+fn signal(name: &str, shell: u32) {
+    let group = format!("-{shell}");
+    let _ = Command::new("kill").args([name, "--", &group]).output();
+}
+
+impl Drop for Lasting {
+    fn drop(&mut self) {
+        signal("-KILL", self.shell.id()); // also what a lesson left in the background
+        let _ = self.shell.wait();
+    }
+}
+
+/// Runs a command in a shell of its own, for the shells that can't be driven through a pipe.
+fn run_alone(shell: &str, flags: &[&str], script: &str, cwd: &Path, practice: &Practice) -> Ran {
+    let saved = practice.path().with_extension("cwd");
+    let run = Command::new(shell)
+        .args(flags)
+        .arg(script)
+        .current_dir(cwd)
+        .envs(practice.env())
+        .env("LUMEN_CWD", &saved)
+        .env("LC_ALL", "C")
+        .output()
+        .unwrap();
+    let cwd = PathBuf::from(std::fs::read_to_string(&saved).unwrap().trim_end());
+    std::fs::remove_file(&saved).unwrap();
+    let output = String::from_utf8_lossy(&run.stdout) + String::from_utf8_lossy(&run.stderr);
+    (run.status.code(), output.into_owned(), cwd)
+}
+
+fn go_through(lesson: &Lesson, (shell, kind, flags, ending): ShellRow, root: &Path) {
     let practice = Practice::create(root, lesson, 1).unwrap();
-    let saved = root.join("cwd");
+    let mut lasting = (kind == Shell::Posix).then(|| Lasting::start(shell, flags, &practice));
     let mut cwd = practice.path();
     let exercises = lesson.steps.iter().filter_map(|s| Some((s, exercise(s)?)));
     for (step, exercise) in exercises {
@@ -78,19 +169,26 @@ fn go_through(lesson: &Lesson, shell: &str, flags: &[&str], ending: &str, root: 
             "{at}: done before it began"
         );
 
-        let run = Command::new(shell)
-            .args(flags)
-            .arg(format!("{}{ending}", exercise.solution))
-            .current_dir(&cwd)
-            .envs(practice.env())
-            .env("LUMEN_CWD", &saved)
-            .env("LC_ALL", "C")
-            .output()
-            .unwrap();
-        cwd = PathBuf::from(std::fs::read_to_string(&saved).unwrap().trim_end());
-        let output = String::from_utf8_lossy(&run.stdout) + String::from_utf8_lossy(&run.stderr);
+        let (exit, output, now) = match &mut lasting {
+            Some(shell) if exercise.task.contains("Ctrl+C") => {
+                let id = shell.shell.id();
+                let keys = std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_millis(600));
+                    signal("-INT", id);
+                });
+                let ran = shell.run(&exercise.solution);
+                keys.join().unwrap();
+                ran
+            }
+            Some(shell) => shell.run(&exercise.solution),
+            None => {
+                let script = format!("{}{ending}", exercise.solution);
+                run_alone(shell, flags, &script, &cwd, &practice)
+            }
+        };
+        cwd = now;
         let outcome = Outcome {
-            exit: run.status.code(),
+            exit,
             output: &output,
             cwd: Some(&cwd),
         };
@@ -102,7 +200,8 @@ fn go_through(lesson: &Lesson, shell: &str, flags: &[&str], ending: &str, root: 
 #[test]
 fn the_solutions_solve_every_lesson() {
     let mut tried = HashSet::new();
-    for (shell, kind, flags, ending) in SHELLS.into_iter().filter(|s| installed(s.0)) {
+    for row in SHELLS.into_iter().filter(|s| installed(s.0)) {
+        let (shell, kind, ..) = row;
         let root =
             std::env::temp_dir().join(format!("lumen-lessons-{shell}-{}", std::process::id()));
         std::fs::create_dir(&root).unwrap();
@@ -110,7 +209,7 @@ fn the_solutions_solve_every_lesson() {
         let example = example();
         for lesson in lessons().iter().chain([&example]) {
             if lesson.shells.contains(&kind) && (lesson.windows || !cfg!(windows)) {
-                go_through(lesson, shell, flags, ending, &root.0);
+                go_through(lesson, row, &root.0);
                 tried.insert(lesson.id.clone());
             }
         }
@@ -210,7 +309,7 @@ fn a_real_lesson_goes_on_where_a_new_pane_can() {
 #[test]
 fn lessons_are_complete_and_safe() {
     let all = lessons();
-    assert_eq!(all.len(), 13, "a lesson file is broken");
+    assert_eq!(all.len(), 19, "a lesson file is broken");
     let ids: HashSet<_> = all.iter().map(|l| &l.id).collect();
     assert_eq!(ids.len(), all.len());
     for lesson in all {
@@ -234,16 +333,17 @@ fn lessons_are_complete_and_safe() {
     }
 }
 
-#[test]
-fn the_course_explains_every_word_before_it_uses_it() {
+/// The two lessons that every course builds on.
+const BASICS: [&str; 2] = ["computer", "terminal"];
+
+/// Goes through one course, whose reader knows the words in `known`, and adds those it explains.
+fn read_course(course: Option<&str>, known: &mut HashSet<String>) {
     let list = words();
-    assert!(!list.is_empty(), "the word list is broken");
-    let mut known = HashSet::new();
-    for lesson in lessons().iter().filter(|l| l.course.is_some()) {
+    for lesson in lessons().iter().filter(|l| l.course.as_deref() == course) {
         for step in &lesson.steps {
             for word in &step.words {
                 assert!(list.iter().any(|w| w.word == *word), "{word} isn't listed");
-                assert!(known.insert(word), "{word} is explained twice");
+                assert!(known.insert(word.clone()), "{word} is explained twice");
             }
             // What is between backticks is a file's name or a command, not a word to explain.
             let prose = |t: &str| t.split('`').step_by(2).collect::<Vec<_>>().join(" ");
@@ -266,7 +366,29 @@ fn the_course_explains_every_word_before_it_uses_it() {
             }
         }
     }
-    let never: Vec<_> = list.iter().filter(|w| !known.contains(&w.word)).collect();
+}
+
+#[test]
+fn the_courses_explain_every_word_before_they_use_it() {
+    let basics = || -> HashSet<String> {
+        let steps = BASICS.iter().flat_map(|id| &lesson(id).unwrap().steps);
+        steps.flat_map(|s| s.words.clone()).collect()
+    };
+    let mut explained = HashSet::new();
+    for (course, mut known) in [
+        (Some("claude"), HashSet::new()),
+        (Some("computer"), basics()),
+        (None, basics()),
+    ] {
+        read_course(course, &mut known);
+        explained.extend(known);
+    }
+    let courses: HashSet<_> = lessons().iter().map(|l| l.course.as_deref()).collect();
+    assert!(courses.is_subset(&HashSet::from([Some("claude"), Some("computer"), None])));
+    let never: Vec<_> = words()
+        .iter()
+        .filter(|w| !explained.contains(&w.word))
+        .collect();
     assert!(never.is_empty(), "never explained: {never:?}");
 }
 

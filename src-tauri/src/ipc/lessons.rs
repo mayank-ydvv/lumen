@@ -54,6 +54,8 @@ pub struct LessonInfo {
     pub course: Option<String>,
     /// It has commands, so it begins at its first step each time.
     pub terminal: bool,
+    /// It needs more than Lumen, such as an account, so it isn't suggested before the others.
+    pub optional: bool,
     /// How many steps it has.
     pub steps: u32,
     /// The most steps ever done in one go.
@@ -558,7 +560,7 @@ fn launch_options(
     }
     if cfg!(windows) && !lesson.windows {
         return Err(failed(
-            "Windows has no permissions of this kind. Take this one on macOS or Linux.",
+            "This lesson uses commands that Windows doesn't have. Take it on macOS or Linux.",
         ));
     }
     let fits = |opts: &SpawnOptions| {
@@ -641,6 +643,7 @@ pub async fn lessons_list(
                     minutes: l.minutes,
                     course: l.course.clone(),
                     terminal: l.starts_over(),
+                    optional: l.is_real(),
                     steps,
                     // A lesson may get shorter in an update.
                     done: done.get(&l.id).copied().unwrap_or(0).min(steps),
@@ -1008,6 +1011,7 @@ mod tests {
                 serde_json::json!({
                     "id": l.id, "title": l.title, "about": l.about, "minutes": l.minutes,
                     "course": l.course, "terminal": l.uses_terminal(), "startsOver": l.starts_over(), "panel": l.uses_panel(),
+                    "optional": l.is_real(),
                     "steps": l.steps.iter()
                         .map(|s| LessonStep::of(s, (Shell::Posix, ".zshrc"))).collect::<Vec<_>>(),
                     // Why each option is wrong; `null` for the right one.

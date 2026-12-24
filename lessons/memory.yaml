@@ -1,0 +1,65 @@
+id: memory
+course: computer
+title: Memory
+about: Who sits at the desk, and what happens when it is full.
+minutes: 4
+shells: [posix]
+windows: false
+setup:
+  - file: memory.sh
+    text: |
+      # Shows the five processes that take the most memory. It only reads.
+      ps -A -o rss=,comm= | sort -rn | head -n 5 | awk '{
+        size = $1 / 1024; $1 = ""; n = split($0, part, "/")
+        name = part[n]; sub(/^ +/, "", name)
+        printf "%6d MB  %s\n", size, name
+      }'
+steps:
+  - title: A place for everyone
+    text: >-
+      Each process gets its own piece of the desk. It can't look at the piece of another one. That is why one program
+      that goes wrong doesn't take the others with it.
+    picture: memory
+  - title: Smaller than a gigabyte
+    text: "One process rarely needs a whole gigabyte. For less there are megabytes, or MB. A thousand of them make one gigabyte."
+    words: [megabyte]
+  - title: Who takes the most?
+    text: "`memory.sh` lists the five biggest eaters on your computer right now."
+    task: "Type `sh memory.sh` and press Enter."
+    hint: "`sh`, one space, then `memory.sh`."
+    solution: sh memory.sh
+    check: { output: ['\d+ MB +\S'] }
+    after: >-
+      Often it is a browser, sometimes several times. It uses one process for each web page or so, which costs memory but
+      keeps a broken page from closing the rest.
+  - title: When the desk is full
+    text: >-
+      The system then puts things nobody used for a while onto the disk, and fetches them back when they are needed. This
+      is called swapping. Nothing is lost, but the disk is much slower than memory.
+    words: [swapping]
+  - title: What do you notice?
+    text: You have sixty web pages open, and you go back to one from this morning.
+    ask: Why does it take a second before it reacts?
+    options:
+      - label: It was swapped out, and is being fetched from the disk
+        say: Yes. After that it is quick again, until the next time the desk is full.
+        right: true
+      - label: Web pages get tired
+        say: Not quite. The page was put aside onto the disk to make room, and has to come back first.
+      - label: The processor is too old
+        say: Even a new one has to wait here. The slow part is the way from the disk back into memory.
+  - title: Is full memory bad?
+    text: >-
+      No. The system likes to fill free memory with things you may need again soon, and clears them away at once when
+      somebody needs the room. Only when everything gets slow is it time to act.
+  - title: What helps?
+    text: Everything has become slow, and you have twenty programs open.
+    ask: What helps most?
+    options:
+      - label: Delete photos
+        say: Photos are on the disk. Deleting them gives room there, but not in memory.
+      - label: Turn the screen down
+        say: That saves power, but it gives no memory back.
+      - label: Quit programs you don't need
+        say: Yes. When a process ends, the system gets all its memory back at once.
+        right: true

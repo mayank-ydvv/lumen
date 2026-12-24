@@ -1,10 +1,14 @@
 import {
   ArrowRight,
+  BookOpen,
   CornerDownRight,
+  Cpu,
   FileText,
   Folder,
   Globe,
+  HardDrive,
   Image,
+  MemoryStick,
   Music,
   PencilLine,
   type LucideIcon,
@@ -90,6 +94,85 @@ const PICTURES: Record<string, { about: string; Body: () => ReactNode }> = {
       </ol>
     ),
   },
+  inside: {
+    about: 'The processor works, the memory is like a desk, the disk is like a cupboard.',
+    Body: () => (
+      <div className="grid grid-cols-3 gap-2 text-center">
+        <Part Icon={Cpu} name="Processor" does="works" />
+        <Part Icon={MemoryStick} name="Memory" does="the desk" />
+        <Part Icon={HardDrive} name="Disk" does="the cupboard" />
+      </div>
+    ),
+  },
+  system: {
+    about: 'Your programs are on top, the operating system in the middle, the parts below.',
+    Body: () => (
+      <div className="flex flex-col gap-1.5 text-center text-[12px]">
+        <div className="grid grid-cols-3 gap-1.5">
+          <Box>Browser</Box>
+          <Box>Music</Box>
+          <Box>Terminal</Box>
+        </div>
+        <Box strong>Operating system</Box>
+        <div className="grid grid-cols-3 gap-1.5">
+          <Box>Processor</Box>
+          <Box>Memory</Box>
+          <Box>Disk</Box>
+        </div>
+      </div>
+    ),
+  },
+  starting: {
+    about: 'First the built-in program, then the operating system, its helpers, and your desktop.',
+    Body: () => (
+      <ol className="flex flex-col gap-2">
+        <Turn number={1} who="Built-in program" does="checks the parts" />
+        <Turn number={2} who="Operating system" does="comes from the disk" />
+        <Turn number={3} who="Helpers" does="start one by one" />
+        <Turn number={4} who="You" does="see your desktop" />
+      </ol>
+    ),
+  },
+  process: {
+    about: 'One program on the disk, and two processes of it that are running.',
+    Body: () => (
+      <div className="flex items-center justify-center gap-4 text-[12px]">
+        <Part Icon={BookOpen} name="Program" does="on the disk" />
+        <ArrowRight size={16} className="text-fg-faint" />
+        <div className="flex flex-col gap-1.5">
+          <Box strong>Process 412</Box>
+          <Box strong>Process 587</Box>
+        </div>
+      </div>
+    ),
+  },
+  'turns-of-processor': {
+    about: 'The processor changes between music, letter and browser many times each second.',
+    Body: () => (
+      <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-[12px]">
+        <span>Music</span>
+        <Slices on={[0, 3, 6, 9]} />
+        <span>Letter</span>
+        <Slices on={[1, 4, 7]} />
+        <span>Browser</span>
+        <Slices on={[2, 5, 8, 10, 11]} />
+        <span className="col-start-2 text-right text-[11px] text-fg-faint">time</span>
+      </div>
+    ),
+  },
+  memory: {
+    about: 'Memory is shared out: a big piece for the browser, smaller ones, and some is free.',
+    Body: () => (
+      <div className="flex gap-1 text-center text-[11.5px]">
+        <Piece size={5}>Browser</Piece>
+        <Piece size={3}>System</Piece>
+        <Piece size={2}>Music</Piece>
+        <Piece size={2} free>
+          free
+        </Piece>
+      </div>
+    ),
+  },
 };
 
 /** The drawing called `name`, in the theme's colours. */
@@ -162,5 +245,50 @@ function Turn(props: { number: number; who: string; does: string }) {
         <span className="font-semibold text-fg">{props.who}</span> {props.does}
       </span>
     </li>
+  );
+}
+
+function Part({ Icon, name, does }: { Icon: LucideIcon; name: string; does: string }) {
+  return (
+    <div className="flex flex-col items-center gap-1">
+      <Icon size={26} strokeWidth={1.5} className="text-accent" />
+      <span className="text-[12px] font-semibold text-fg">{name}</span>
+      <span className="text-[11.5px]">{does}</span>
+    </div>
+  );
+}
+
+function Box({ children, strong = false }: { children: ReactNode; strong?: boolean }) {
+  return (
+    <span
+      className={`rounded-control border px-2 py-1 ${strong ? 'border-accent bg-accent-soft font-semibold text-fg' : 'border-line-strong bg-canvas'}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Twelve moments, those in `on` filled. */
+function Slices({ on }: { on: readonly number[] }) {
+  return (
+    <span className="grid grid-cols-12 gap-0.5">
+      {Array.from({ length: 12 }, (_, i) => (
+        <span
+          key={i}
+          className={`h-4 rounded-[2px] ${on.includes(i) ? 'bg-accent' : 'bg-line-strong/40'}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+function Piece(props: { size: number; free?: boolean; children: ReactNode }) {
+  return (
+    <span
+      style={{ flexGrow: props.size, flexBasis: 0 }}
+      className={`min-w-0 rounded-[4px] border py-3 ${props.free === true ? 'border-dashed border-line-strong' : 'border-accent bg-accent-soft text-fg'}`}
+    >
+      {props.children}
+    </span>
   );
 }

@@ -542,6 +542,7 @@ const LESSONS = [
     course: null,
     terminal: true,
     startsOver: true,
+    optional: false,
     panel: false,
     steps: NAVIGATION,
     wrong: [],
@@ -615,17 +616,19 @@ function mockLessons(): LessonList {
     minutes: 5,
     course: null as string | null,
     terminal: true,
+    optional: false,
     done: 0,
     problem: null as string | null,
     plugin: null,
   });
   return {
     lessons: [
-      ...LESSONS.map(({ id, title, about, minutes, course, startsOver, steps }) => ({
+      ...LESSONS.map(({ id, title, about, minutes, course, startsOver, optional, steps }) => ({
         ...info(id, title, about, steps.length),
         minutes,
         course,
         terminal: startsOver,
+        optional,
         done: lessonBest.get(id) ?? 0,
       })),
       info('files', 'Working with files', 'Make, copy, rename and delete files.', 8),
