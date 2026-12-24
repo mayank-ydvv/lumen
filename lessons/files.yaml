@@ -55,6 +55,7 @@ steps:
     check: { missing: [old] }
     after: Lumen warns you when a command like this points at something important, such as your home folder.
   - title: Hidden files
+    words: [hidden file]
     text: "Files whose name starts with a dot are hidden. Many programs keep their settings in them."
     task: List this folder with its hidden files.
     hint: "Add `-a`, for “all”, to `ls`."

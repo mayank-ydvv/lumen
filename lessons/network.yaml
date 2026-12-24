@@ -1,0 +1,103 @@
+id: network
+course: computer
+title: Networks and the internet
+about: Addresses, names and servers, tried out on your own computer.
+minutes: 7
+shells: [posix]
+windows: false
+setup:
+  - file: server.sh
+    text: |
+      # Answers up to twenty visitors, but only those on this computer (127.0.0.1).
+      text="Hello from the server on your own computer!"
+      echo "waiting for visitors" > server.txt
+      for visit in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+        printf 'HTTP/1.1 200 OK\r\nContent-Length: %s\r\nConnection: close\r\n\r\n%s\n' "$((${#text} + 1))" "$text" |
+          nc -l 127.0.0.1 8123 > visitor.txt || { echo "Port 8123 is taken by another program."; exit 1; }
+      done
+  - file: visit.sh
+    text: |
+      # Asks a server for a page, the way a browser does.
+      for try in 1 2 3 4 5 6 7 8; do
+        if command -v curl > /dev/null; then
+          curl --silent --noproxy '*' --max-time 3 "http://$1/" && exit
+        else
+          wget --quiet --no-proxy --timeout 3 -O - "http://$1/" && exit
+        fi
+        sleep 0.2
+      done
+      echo "Nobody answered at $1."
+      exit 1
+steps:
+  - title: Computers that talk
+    text: >-
+      Two or more computers that can send each other messages are a network. In your home these are perhaps a laptop, a
+      phone and a printer. They are joined by cables, or by radio, which is called Wi-Fi.
+    words: [network]
+  - title: The network of networks
+    text: >-
+      The box from your phone company joins your network to millions of others all over the world. That is the internet.
+      What you ask for travels through a dozen computers and is back in the blink of an eye.
+    words: [internet]
+    picture: network
+  - title: Every one has a number
+    text: >-
+      To send a letter you need an address. In a network that is a number, the IP address, such as `192.168.1.20`. Every
+      message carries where it goes and where it came from.
+    words: [IP address]
+  - title: Names for people
+    text: >-
+      Nobody remembers numbers. So you type `wikipedia.org`, and your computer looks up the number for it, like in a phone
+      book. This phone book of the internet is called DNS.
+    words: [DNS]
+  - title: The name for yourself
+    text: "One name always means “this computer here”: `localhost`. Your computer keeps it in a small list of its own."
+    task: "Type `cat /etc/hosts` and press Enter."
+    hint: "`cat`, one space, then `/etc/hosts` with both slashes."
+    solution: cat /etc/hosts
+    check: { output: ['127\.0\.0\.1\s+.*localhost'] }
+    after: "`127.0.0.1` is the number for “myself”. The rest of this lesson uses it, so nothing leaves your computer."
+  - title: Hello, are you there?
+    text: "`ping` sends a tiny message and waits for the answer. `-c 3` does that three times."
+    task: "Type `ping -c 3 localhost` and press Enter."
+    hint: "`ping`, a space, `-c 3`, a space, then `localhost`."
+    solution: ping -c 3 localhost
+    check: { output: ['3 (packets )?received'] }
+    after: >-
+      Three questions, three answers, each in far less than a thousandth of a second (`ms`). To the other side of the
+      world it takes about 200 of those.
+  - title: Someone who answers
+    text: >-
+      A server is a program that waits for questions from other computers and answers them. Every web page comes from one.
+      The computer it runs on is often called a server too.
+    words: [server]
+  - title: Start one yourself
+    text: "`server.sh` is a very small one. The `&` at the end means: start it, but don't wait for it."
+    task: "Type `sh server.sh &` and press Enter."
+    hint: "The `&` comes last, after a space."
+    solution: sh server.sh &
+    check: { files: [server.txt], soon: true }
+    after: It waits for visitors now. Only programs on your own computer can reach it, and it ends when you close this tab.
+  - title: Which door?
+    text: >-
+      Many servers can run on one computer. So each waits at a door with a number, the port. Web pages mostly use 443.
+      Yours waits at 8123.
+    words: [port]
+  - title: Pay it a visit
+    text: "`visit.sh` asks for a page as a browser does. You write the name first, then a colon and the port."
+    task: "Type `sh visit.sh localhost:8123` and press Enter."
+    hint: "`sh`, a space, `visit.sh`, a space, then `localhost:8123` without spaces in it."
+    solution: sh visit.sh localhost:8123
+    check: { output: [Hello from the server] }
+    after: "You were both sides at once: the one who asks, and the one who answers. Your browser can do it too, at `localhost:8123`."
+  - title: Put it together
+    text: "You type `wikipedia.org` into your browser."
+    ask: What happens first?
+    options:
+      - label: The server sends the page
+        say: It will, but nobody has asked it yet. And your computer doesn't know its number.
+      - label: DNS finds the number that belongs to the name
+        say: Yes. Then the browser knocks at port 443 of that number, and the server answers with the page.
+        right: true
+      - label: Wikipedia calls your computer
+        say: Servers don't call. They wait until somebody asks.

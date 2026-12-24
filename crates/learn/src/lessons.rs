@@ -450,6 +450,8 @@ pub struct Check {
     folder: Option<String>,
     files: Vec<String>,
     folders: Vec<String>,
+    /// Links, wherever they point.
+    links: Vec<String>,
     missing: Vec<String>,
     text: Option<TextCheck>,
     mode: Option<ModeCheck>,
@@ -594,6 +596,11 @@ impl Check {
                 return Err(Miss::NotThere(name.clone()));
             }
         }
+        for name in &self.links {
+            if !there(name).is_some_and(|m| m.is_symlink()) {
+                return Err(Miss::NotThere(name.clone()));
+            }
+        }
         if let Some(name) = self.missing.iter().find(|n| there(n).is_some()) {
             return Err(Miss::StillThere(name.clone()));
         }
@@ -647,7 +654,7 @@ fn permissions(_: &fs::Metadata) -> Option<u32> {
     None
 }
 
-const SOURCES: [&str; 19] = [
+const SOURCES: [&str; 25] = [
     include_str!("../../../lessons/computer.yaml"),
     include_str!("../../../lessons/terminal.yaml"),
     include_str!("../../../lessons/claude.yaml"),
@@ -662,6 +669,12 @@ const SOURCES: [&str; 19] = [
     include_str!("../../../lessons/processes.yaml"),
     include_str!("../../../lessons/many.yaml"),
     include_str!("../../../lessons/memory.yaml"),
+    include_str!("../../../lessons/space.yaml"),
+    include_str!("../../../lessons/kinds.yaml"),
+    include_str!("../../../lessons/users.yaml"),
+    include_str!("../../../lessons/hangs.yaml"),
+    include_str!("../../../lessons/network.yaml"),
+    include_str!("../../../lessons/safe.yaml"),
     include_str!("../../../lessons/navigation.yaml"),
     include_str!("../../../lessons/files.yaml"),
     include_str!("../../../lessons/pipes.yaml"),

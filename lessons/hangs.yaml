@@ -1,0 +1,75 @@
+id: hangs
+course: computer
+title: When a program hangs
+about: Stop one that never ends, and find one that you can't see.
+minutes: 5
+shells: [posix]
+windows: false
+setup:
+  - file: stuck.sh
+    text: |
+      # Never ends by itself.
+      while true; do
+        echo "Working ..."
+        sleep 0.3
+      done
+  - file: lost.sh
+    text: |
+      # Runs without showing anything. It ends when it is asked to, or after ten minutes.
+      trap 'rm -f lost.txt; exit' TERM HUP
+      echo "still here" > lost.txt
+      sleep 600 &
+      wait
+      rm -f lost.txt
+steps:
+  - title: It doesn't react
+    text: >-
+      A program hangs when it doesn't react any more. Sometimes it is only busy, so give it a minute first. If nothing
+      moves by then, you can end it. The rest of the computer goes on.
+  - title: Stop it from the terminal
+    text: "`stuck.sh` never ends. In a terminal, hold the Ctrl key and press C to stop what is running. On a Mac it is Ctrl too, not ⌘."
+    task: "Type `sh stuck.sh`, press Enter, watch it for a moment, then press Ctrl+C."
+    hint: "First `sh stuck.sh` and Enter. When lines appear, hold Ctrl, press C, and let go of both."
+    solution: sh stuck.sh
+    check: { fails: true, output: [Working] }
+    after: It stopped, and the terminal is yours again. This works for almost every command that takes too long.
+  - title: One that you don't see
+    text: "`lost.sh` runs without a window and prints nothing. The `&` means: start it, but don't wait for it."
+    task: "Type `sh lost.sh &` and press Enter."
+    hint: "The `&` comes last, after a space."
+    solution: sh lost.sh &
+    check: { files: [lost.txt], soon: true }
+    after: Ctrl+C can't reach it, because the terminal doesn't wait for it.
+  - title: Find it
+    text: "`pgrep -fl` searches through all processes for a word."
+    task: "Type `pgrep -fl lost` and press Enter."
+    hint: "`pgrep`, a space, `-fl` with a small L, a space, then `lost`."
+    solution: pgrep -fl lost
+    check: { output: ['\d+ .*lost'] }
+    after: The number in front is its PID.
+  - title: Ask it to end
+    text: "`pkill -f` finds in the same way, and asks what it finds to end. So always search first, and see what it would hit."
+    task: "Type `pkill -f lost.sh` and press Enter."
+    hint: "`pkill`, a space, `-f`, a space, then `lost.sh`. Or `kill` and the PID you just saw."
+    solution: pkill -f lost.sh
+    check: { missing: [lost.txt], soon: true }
+    after: "It tidied up its file and ended. `kill` with a PID does the same for exactly one process."
+  - title: Asking and forcing
+    text: >-
+      `kill` only asks, so a program can still save your work. One that really hangs doesn't hear that. `kill -9` ends it
+      at once, without asking. What wasn't saved is lost.
+  - title: With the mouse
+    text: >-
+      On a Mac press Option, Command and Esc together, on Windows Ctrl, Shift and Esc. You get a list of what is running,
+      and a button to end it. On Linux open System Monitor.
+  - title: Your turn
+    text: The program with your unsaved letter doesn't react.
+    ask: What do you try first?
+    options:
+      - label: Force it to end at once
+        say: That is the last step, because your letter would be lost.
+      - label: Wait a minute, then try to close it normally
+        say: Yes. If it is only busy, you get your letter back. Forcing it is still possible afterwards.
+        right: true
+      - label: Pull the plug
+        say: That ends every program without saving, and the system too. One hanging program is no reason for it.

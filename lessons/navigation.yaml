@@ -57,4 +57,5 @@ steps:
     hint: "`cd ../music`"
     solution: cd ../music
     check: { folder: music }
-    after: "You can now get to any folder on your computer. `cd` on its own takes you to your home folder."
+    after: "You can now get to any folder on your computer. `cd` on its own takes you to your home folder, which holds all your own files."
+    words: [home folder]

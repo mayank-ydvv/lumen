@@ -1,0 +1,84 @@
+id: kinds
+course: computer
+title: Kinds of files
+about: What the ending of a name means, files you don't see, and shortcuts.
+minutes: 5
+shells: [posix]
+windows: false
+setup:
+  - { file: cat.jpg, text: "I am no photo. I am just text, with the wrong name.\n" }
+  - { file: letters/2024/aunt.txt, text: "Dear aunt, thank you for the socks.\n" }
+  - { file: .settings, text: "colour = blue\n" }
+steps:
+  - title: The end of the name
+    text: >-
+      `beach.jpg`, `song.mp3`, `letter.txt`: the part after the last dot is the file ending. When you double-click, the
+      system looks at it to choose the program that opens the file.
+    words: [file ending]
+    picture: endings
+  - title: A cat that isn't one
+    text: "There is a file called `cat.jpg` here. Look what is really in it. `cat`, short for “concatenate”, shows text."
+    task: "Type `cat cat.jpg` and press Enter."
+    hint: The first `cat` is the command, the second one is the start of the name.
+    solution: cat cat.jpg
+    check: { output: [no photo] }
+    after: "So the ending is only a part of the name. It says what a file claims to be, not what it is."
+  - title: Change the ending?
+    text: You have a photo called `beach.png`, and a web page takes only `.jpg`.
+    ask: You rename it to `beach.jpg`. What did you get?
+    options:
+      - label: The same photo with a wrong name
+        say: Yes. To really change it, a program has to open it and save it as the other kind.
+        right: true
+      - label: A real JPG photo
+        say: Only the name is new. What is in the file is exactly as before.
+      - label: Nothing, the photo is gone
+        say: Renaming never touches what is in a file. You can also name it back.
+  - title: Files you don't see
+    text: >-
+      A file whose name begins with a dot is a hidden file. It isn't secret, only kept out of sight. Programs put their
+      settings there.
+    words: [hidden file]
+  - title: Make them visible
+    text: "`ls` leaves them out. `-a` stands for “all”."
+    task: "Type `ls -a` and press Enter."
+    hint: "`ls`, one space, then `-a`."
+    solution: ls -a
+    check: { output: ['\.settings'] }
+    after: "There is `.settings`. The single dot is this folder itself, and the two dots are the folder around it."
+  - title: Can they go?
+    text: You find forty of them among your own files.
+    ask: What do you do?
+    options:
+      - label: Delete them, I never made them
+        say: Your programs made them, and would forget their settings. Some hold things you need to log in elsewhere.
+      - label: Leave them alone
+        say: Yes. They are small, and somebody needs them.
+        right: true
+      - label: Take the dots away
+        say: Then the programs don't find them any more, because they look for the exact name.
+  - title: A shortcut
+    text: "A shortcut is a tiny file that only points to another one. `ln -s` makes one: first where it points, then its name."
+    task: "Type `ln -s letters/2024/aunt.txt aunt` and press Enter."
+    hint: "There are three spaces: after `ln`, after `-s`, and before `aunt`."
+    solution: ln -s letters/2024/aunt.txt aunt
+    check: { links: [aunt] }
+    words: [shortcut]
+  - title: Follow it
+    text: Open the shortcut as if it were the letter.
+    task: "Type `cat aunt` and press Enter."
+    hint: "`cat`, one space, then `aunt`."
+    solution: cat aunt
+    check: { output: [Dear aunt] }
+    after: The system followed it to the real letter. There is still only one.
+  - title: Throw it away
+    text: Many things on a desktop are shortcuts, to programs for example.
+    ask: You delete a shortcut to a program. What happens to the program?
+    options:
+      - label: It is deleted too
+        say: No. Only the pointer is gone. The program lies somewhere else and doesn't notice.
+      - label: Nothing
+        say: Yes. That is also why deleting a shortcut frees hardly any room.
+        right: true
+      - label: It stops running
+        say: It doesn't even know that there was a shortcut.

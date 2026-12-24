@@ -69,3 +69,47 @@
 - word: swapping
   also: [swapped, swap]
   means: When memory is full, putting what nobody uses right now onto the disk for a while.
+- word: kilobyte
+  also: [kilobytes, KB]
+  means: A thousandth of a megabyte. A letter takes a few.
+- word: file ending
+  also: [file endings]
+  means: The part of a file's name after the last dot. It says what kind of file it claims to be.
+- word: hidden file
+  also: [hidden files]
+  means: A file whose name begins with a dot, so that it isn't shown. Programs keep their settings in them.
+- word: shortcut
+  also: [shortcuts]
+  means: A tiny file that only points to another one.
+- word: account
+  also: [accounts]
+  means: A name and a password by which a computer or a web page knows you, and what belongs to you there.
+- word: home folder
+  means: The folder with all your own files. In a terminal, `~` stands for it.
+- word: administrator
+  also: [administrators]
+  means: Whoever may install programs and change the operating system, for everybody who uses the computer.
+- word: network
+  also: [networks]
+  means: Computers that can send each other messages.
+- word: IP address
+  also: [IP addresses]
+  means: The number of a computer in a network, such as 192.168.1.20.
+- word: DNS
+  means: The phone book of the internet. It finds the number that belongs to a name such as wikipedia.org.
+- word: server
+  also: [servers]
+  means: A program that waits for questions from other computers and answers them, or the computer it runs on.
+- word: port
+  also: [ports]
+  means: The number of a door on a computer. Each server waits at its own.
+- word: update
+  also: [updates]
+  means: A newer version of a program. It repairs mistakes, also those that let strangers in.
+- word: password manager
+  means: A program that remembers all your passwords and locks them away behind a single one.
+- word: phishing
+  means: Messages that pretend to come from somebody you trust, to get your password or your money.
+- word: backup
+  also: [backups]
+  means: A second copy of your files in another place.

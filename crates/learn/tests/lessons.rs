@@ -197,28 +197,41 @@ fn go_through(lesson: &Lesson, (shell, kind, flags, ending): ShellRow, root: &Pa
     }
 }
 
-#[test]
-fn the_solutions_solve_every_lesson() {
-    let mut tried = HashSet::new();
+/// Goes through one lesson in every shell that is installed and that it works in.
+fn go_through_all(lesson: &Lesson) -> bool {
+    let mut tried = false;
     for row in SHELLS.into_iter().filter(|s| installed(s.0)) {
-        let (shell, kind, ..) = row;
-        let root =
-            std::env::temp_dir().join(format!("lumen-lessons-{shell}-{}", std::process::id()));
+        if !lesson.shells.contains(&row.1) || (cfg!(windows) && !lesson.windows) {
+            continue;
+        }
+        let name = format!("lumen-{}-{}-{}", lesson.id, row.0, std::process::id());
+        let root = std::env::temp_dir().join(name);
         std::fs::create_dir(&root).unwrap();
         let root = Temp(root.canonicalize().unwrap());
-        let example = example();
-        for lesson in lessons().iter().chain([&example]) {
-            if lesson.shells.contains(&kind) && (lesson.windows || !cfg!(windows)) {
-                go_through(lesson, row, &root.0);
-                tried.insert(lesson.id.clone());
-            }
-        }
+        go_through(lesson, row, &root.0);
         assert!(prune(&root.0, |_| false) > 0);
+        tried = true;
     }
-    if cfg!(unix) {
-        let with_commands = lessons().iter().filter(|l| l.uses_terminal()).count();
-        assert_eq!(tried.len(), with_commands + 1);
-    }
+    tried
+}
+
+/// The lessons at the same time, because some have to wait. One lesson never runs twice at
+/// once: it would find its own programs of the other run.
+#[test]
+fn the_solutions_solve_every_lesson() {
+    let example = example();
+    std::thread::scope(|scope| {
+        let runs: Vec<_> = lessons()
+            .iter()
+            .chain([&example])
+            .map(|lesson| (lesson, scope.spawn(|| go_through_all(lesson))))
+            .collect();
+        for (lesson, run) in runs {
+            let tried = run.join().expect("its message is above");
+            let needed = cfg!(unix) && lesson.uses_terminal();
+            assert!(tried || !needed, "{} was tried in no shell", lesson.id);
+        }
+    });
 }
 
 /// The lines of the lesson that is for real, in a home folder made for this test. What only
@@ -309,7 +322,7 @@ fn a_real_lesson_goes_on_where_a_new_pane_can() {
 #[test]
 fn lessons_are_complete_and_safe() {
     let all = lessons();
-    assert_eq!(all.len(), 19, "a lesson file is broken");
+    assert_eq!(all.len(), 25, "a lesson file is broken");
     let ids: HashSet<_> = all.iter().map(|l| &l.id).collect();
     assert_eq!(ids.len(), all.len());
     for lesson in all {
@@ -347,9 +360,11 @@ fn read_course(course: Option<&str>, known: &mut HashSet<String>) {
             }
             // What is between backticks is a file's name or a command, not a word to explain.
             let prose = |t: &str| t.split('`').step_by(2).collect::<Vec<_>>().join(" ");
+            let command = exercise(step).map(|e| e.solution.as_str());
             let text = step
                 .texts()
                 .into_iter()
+                .filter(|t| Some(*t) != command)
                 .map(prose)
                 .collect::<Vec<_>>()
                 .join("\n");

@@ -1,0 +1,93 @@
+id: safe
+course: computer
+title: Staying safe
+about: Four habits that keep out nearly all trouble. No typing.
+minutes: 6
+steps:
+  - title: Nobody needs to know you
+    text: >-
+      Most attacks aren't aimed at you. Programs try millions of computers and accounts, and take what is easy. A few
+      habits are enough not to be easy.
+  - title: "First habit: updates"
+    text: >-
+      People make mistakes when they write programs, and some of them let strangers in. An update repairs them. Once it
+      is out, everybody can read what was wrong, also those who look for a way in.
+    words: [update]
+  - title: Now or later?
+    text: Your computer asks to install an update and to restart.
+    ask: What is a good answer?
+    options:
+      - label: Never, it works as it is
+        say: It works for strangers too, if there is a hole. Old mistakes are the first thing they try.
+      - label: Today, when I am done with my work
+        say: Yes. A few hours don't matter, months do. Save first, because of the restart.
+        right: true
+      - label: Only if something is broken
+        say: You don't notice this kind of mistake. Everything seems fine until somebody uses it.
+  - title: "Second habit: passwords"
+    text: >-
+      If one web page loses your password, it is tried everywhere else. So each place needs its own, and a long one. No
+      one can remember that. A password manager can: it keeps them locked away, and you remember just one.
+    words: [password manager]
+  - title: Which is the best one?
+    text: Programs try billions of passwords each second.
+    ask: Which password lasts longest?
+    options:
+      - label: "`P@ssw0rd!`"
+        say: Everybody has had this idea. Swapped letters are on every list that such programs try first.
+      - label: "`Bella2015`"
+        say: Names with years are guessed quickly, and yours can often be read on the internet.
+      - label: "`copper-violin-monday-lake`"
+        say: Yes. Long beats complicated, as long as the words have nothing to do with each other or with you.
+        right: true
+  - title: A second lock
+    text: >-
+      Many places can also ask for a code from your phone. Then a stolen password alone isn't enough. Turn it on for your
+      email at least, because whoever has your email can reset all the other passwords.
+  - title: "Third habit: look twice"
+    text: >-
+      Some messages pretend to come from your bank or a parcel service, and want your password. That is called phishing.
+      They frighten you or press you for time, so that you don't look closely.
+    words: [phishing]
+  - title: What gives it away?
+    text: This message is in your mailbox.
+    picture: phishing
+    ask: Which sign is the surest?
+    options:
+      - label: The spelling mistakes
+        say: Those have become rare. A message without any mistake can be a trick too.
+      - label: It comes from a strange address and wants my password
+        say: >-
+          Yes. No bank asks for it. If you aren't sure, don't click anything. Open the bank's page yourself, or call the
+          number on your card.
+        right: true
+      - label: It has my name in it
+        say: That proves nothing in either direction. Names are easy to find.
+  - title: "Fourth habit: a second copy"
+    text: >-
+      Disks break, laptops get stolen, and some attackers lock all files and ask for money. A backup is a second copy
+      somewhere else. Give a Mac a second disk and Time Machine
+      does it by itself. On Windows it is File History.
+    words: [backup]
+  - title: Is that a backup?
+    text: You copy your photos into a second folder on the same disk.
+    ask: Does that help?
+    options:
+      - label: Yes, there are two of each
+        say: If the disk breaks, both are gone. It only helps if you delete one by mistake.
+      - label: No, it has to be somewhere else
+        say: Yes. On another disk, best one that isn't always plugged in, or with a service on the internet.
+        right: true
+      - label: Photos can't get lost
+        say: They are files like all others. When the disk breaks, they are gone.
+  - title: Someone calls
+    text: "A friendly voice says: “This is Microsoft. Your computer has a virus. Please install this program, so that I can help you.”"
+    ask: What do you do?
+    options:
+      - label: Hang up
+        say: Yes. No such company calls you by itself. The program would let them into your computer.
+        right: true
+      - label: Install it, they are from Microsoft
+        say: Anyone can say so on the phone. No such company calls you because of a virus.
+      - label: Ask for their name first
+        say: They will gladly give you one. It proves nothing, and the call goes on.

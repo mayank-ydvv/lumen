@@ -1,0 +1,63 @@
+id: users
+course: computer
+title: Users and rights
+about: Who you are to the computer, who may do what, and what `sudo` means.
+minutes: 5
+shells: [posix]
+windows: false
+steps:
+  - title: Several people, one computer
+    text: >-
+      A computer can belong to a whole family. So that nobody mixes up the files, everyone gets an account: a name, a
+      password, and files of one's own.
+    words: [account]
+  - title: Who are you?
+    text: "Ask the computer whom it takes you for."
+    task: "Type `whoami` and press Enter."
+    hint: "It is “who am I”, written as one word."
+    solution: whoami
+    check: { output: ['\w'] }
+    after: That is the name of your account.
+  - title: Your own place
+    text: >-
+      Your files are in your home folder: photos, downloads, the desktop. In a terminal the sign `~` stands for it,
+      so you never need to type all of it.
+    words: [home folder]
+  - title: Where is it?
+    text: "`echo` prints what you give it. The shell replaces `~` before `echo` gets to see it."
+    task: "Type `echo ~` and press Enter."
+    hint: "`~` is called tilde. Many keyboards need Option or AltGr for it, often with the N or the plus key."
+    solution: echo ~
+    check: { output: ['^/\S'] }
+    after: "On a Mac it is in `/Users`, on Linux in `/home`."
+  - title: Every file belongs to someone
+    text: >-
+      Each file says who may read it, change it and run it. The system looks at that every time. This is why a guest
+      can't read your letters, and why you can't break the system by accident.
+  - title: Whose is this one?
+    text: "`ls -l` shows who owns a file. Look at one that belongs to the system."
+    task: "Type `ls -l /etc/hosts` and press Enter."
+    hint: "`ls`, a space, `-l` with a small L, a space, then `/etc/hosts`."
+    solution: ls -l /etc/hosts
+    check: { output: ['\broot\b'] }
+    after: "`root` owns it. That is the name of the one account that may do everything."
+  - title: The administrator
+    text: >-
+      Someone has to install programs and change the system. That is the administrator. On your own computer that is
+      probably you, but even you have to confirm it with your password each time.
+    words: [administrator]
+  - title: What sudo does
+    text: >-
+      In a terminal, `sudo` in front of a command runs that one command with all rights. It asks for your password, and
+      shows nothing while you type it, not even dots. In these lessons you will never need it.
+  - title: Careful with this one
+    text: A web page says “To fix your computer, paste this”. The line begins with `sudo`.
+    ask: What do you do?
+    options:
+      - label: Paste it, it is about fixing
+        say: With `sudo` a line may change or delete anything. Whoever wrote it would have your whole computer.
+      - label: Paste it, but without my password
+        say: It wouldn't run then, so nothing would happen. But why take a line that you don't understand at all?
+      - label: Only use it if I know the source and what it does
+        say: Yes. Lumen can explain the parts of a command before you run it.
+        right: true

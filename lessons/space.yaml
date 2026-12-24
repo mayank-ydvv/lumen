@@ -1,0 +1,74 @@
+id: space
+course: computer
+title: Disks and space
+about: See how much is free, what takes the room, and how to get it back.
+minutes: 5
+shells: [posix]
+windows: false
+setup:
+  - { file: letter.txt, text: "Dear aunt, thank you for the socks.\n" }
+  - { file: photos/beach.txt, text: "Imagine a beach here.\n" }
+  - file: film.sh
+    text: |
+      # Makes a file as big as a short film. There is nothing to see in it.
+      head -c 20000000 /dev/zero > film.mov
+steps:
+  - title: Small, bigger, big
+    text: >-
+      A letter takes a few kilobytes, or KB. A thousand of them make a megabyte, about what a small photo takes. A film
+      takes gigabytes. So one film needs as much room as a hundred thousand letters.
+    words: [kilobyte]
+    picture: space
+  - title: How much is free?
+    text: "`df` is short for “disk free”. `-h` makes the numbers easy to read, and the dot means “the disk this folder is on”."
+    task: "Type `df -h .` and press Enter."
+    hint: "`df`, a space, `-h`, a space, and a dot."
+    solution: df -h .
+    check: { output: ['(?i)avail'] }
+    after: "Look below “Avail”: that much is free. `G` or `Gi` stands for gigabytes."
+  - title: Make something big
+    text: "`film.sh` makes a file called `film.mov` that is as big as a short film."
+    task: "Type `sh film.sh` and press Enter."
+    hint: "`sh`, one space, then `film.sh`."
+    solution: sh film.sh
+    check: { files: [film.mov] }
+  - title: Who takes the room?
+    text: "`du` is short for “disk usage”. `-s` gives one line for each, and the star means “everything in this folder”."
+    task: "Type `du -sh *` and press Enter."
+    hint: "`du`, a space, `-sh`, a space, and a star."
+    solution: du -sh *
+    check: { output: ['(19|20)M\s+film\.mov'] }
+    after: "The film takes about 20 megabytes (`M`), the rest next to nothing (`K` is for kilobytes). That is how you find what fills a disk."
+  - title: Get the room back
+    text: "`rm` is short for “remove”. It deletes at once and doesn't use the trash, so read the name again before you press Enter."
+    task: "Type `rm film.mov` and press Enter."
+    hint: "`rm`, one space, then `film.mov`."
+    solution: rm film.mov
+    check: { missing: [film.mov], files: [letter.txt] }
+    after: The room is free again.
+  - title: And with the mouse?
+    text: You drag a film into the trash, but the disk is as full as before.
+    ask: Why?
+    options:
+      - label: The film is still there, in the trash
+        say: Yes. The trash is only another folder. The room is free once you empty it.
+        right: true
+      - label: Films can't be deleted
+        say: They can. But so far it was only moved into another folder, the trash.
+      - label: The disk is broken
+        say: It is fine. The trash is a folder on the same disk, so nothing got smaller yet.
+  - title: Leave some room
+    text: >-
+      Try to keep a tenth of the disk free. The system needs room of its own, for swapping for example. On a full disk
+      programs can't save any more, and everything gets slow.
+  - title: Where to look first
+    text: Your disk is nearly full.
+    ask: Where will you find the most room quickly?
+    options:
+      - label: In letters and lists
+        say: You could delete a thousand letters and not notice it. They take only kilobytes.
+      - label: In the folder of the operating system
+        say: Keep your hands off that one. The computer may not start again if something is missing there.
+      - label: Among old films and downloads
+        say: Yes. A few big files take more room than thousands of small ones.
+        right: true

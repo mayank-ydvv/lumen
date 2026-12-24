@@ -490,9 +490,11 @@
         },
         {
           "title": "What it costs",
-          "text": "Claude Code needs a paid plan from Anthropic, or an account where you pay for what you use. The free plan doesn't include it. Each plan allows a certain amount of work, and then you wait or pay more.",
+          "text": "To use Claude Code you need an account with Anthropic: a name and a password by which they know you. It has to be one with a paid plan, or one where you pay for what you use. The free plan doesn't include it. Each plan allows a certain amount of work, and then you wait or pay more.",
           "picture": null,
-          "words": [],
+          "words": [
+            "account"
+          ],
           "link": {
             "label": "See the plans and prices",
             "url": "https://claude.com/pricing"
@@ -6812,6 +6814,1187 @@
         null,
         null
       ]
+    },
+    {
+      "id": "space",
+      "title": "Disks and space",
+      "about": "See how much is free, what takes the room, and how to get it back.",
+      "minutes": 5,
+      "course": "computer",
+      "terminal": true,
+      "startsOver": true,
+      "panel": false,
+      "optional": false,
+      "steps": [
+        {
+          "title": "Small, bigger, big",
+          "text": "A letter takes a few kilobytes, or KB. A thousand of them make a megabyte, about what a small photo takes. A film takes gigabytes. So one film needs as much room as a hundred thousand letters.",
+          "picture": "space",
+          "words": [
+            "kilobyte"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "How much is free?",
+          "text": "`df` is short for “disk free”. `-h` makes the numbers easy to read, and the dot means “the disk this folder is on”.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `df -h .` and press Enter.",
+            "hint": "`df`, a space, `-h`, a space, and a dot.",
+            "solution": "df -h ."
+          },
+          "after": "Look below “Avail”: that much is free. `G` or `Gi` stands for gigabytes."
+        },
+        {
+          "title": "Make something big",
+          "text": "`film.sh` makes a file called `film.mov` that is as big as a short film.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `sh film.sh` and press Enter.",
+            "hint": "`sh`, one space, then `film.sh`.",
+            "solution": "sh film.sh"
+          },
+          "after": ""
+        },
+        {
+          "title": "Who takes the room?",
+          "text": "`du` is short for “disk usage”. `-s` gives one line for each, and the star means “everything in this folder”.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `du -sh *` and press Enter.",
+            "hint": "`du`, a space, `-sh`, a space, and a star.",
+            "solution": "du -sh *"
+          },
+          "after": "The film takes about 20 megabytes (`M`), the rest next to nothing (`K` is for kilobytes). That is how you find what fills a disk."
+        },
+        {
+          "title": "Get the room back",
+          "text": "`rm` is short for “remove”. It deletes at once and doesn't use the trash, so read the name again before you press Enter.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `rm film.mov` and press Enter.",
+            "hint": "`rm`, one space, then `film.mov`.",
+            "solution": "rm film.mov"
+          },
+          "after": "The room is free again."
+        },
+        {
+          "title": "And with the mouse?",
+          "text": "You drag a film into the trash, but the disk is as full as before.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "Why?",
+            "options": [
+              "The film is still there, in the trash",
+              "Films can't be deleted",
+              "The disk is broken"
+            ]
+          },
+          "after": "Yes. The trash is only another folder. The room is free once you empty it."
+        },
+        {
+          "title": "Leave some room",
+          "text": "Try to keep a tenth of the disk free. The system needs room of its own, for swapping for example. On a full disk programs can't save any more, and everything gets slow.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Where to look first",
+          "text": "Your disk is nearly full.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "Where will you find the most room quickly?",
+            "options": [
+              "In letters and lists",
+              "In the folder of the operating system",
+              "Among old films and downloads"
+            ]
+          },
+          "after": "Yes. A few big files take more room than thousands of small ones."
+        }
+      ],
+      "wrong": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          null,
+          "They can. But so far it was only moved into another folder, the trash.",
+          "It is fine. The trash is a folder on the same disk, so nothing got smaller yet."
+        ],
+        [],
+        [
+          "You could delete a thousand letters and not notice it. They take only kilobytes.",
+          "Keep your hands off that one. The computer may not start again if something is missing there.",
+          null
+        ]
+      ],
+      "events": [],
+      "goals": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "otherwise": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "kinds",
+      "title": "Kinds of files",
+      "about": "What the ending of a name means, files you don't see, and shortcuts.",
+      "minutes": 5,
+      "course": "computer",
+      "terminal": true,
+      "startsOver": true,
+      "panel": false,
+      "optional": false,
+      "steps": [
+        {
+          "title": "The end of the name",
+          "text": "`beach.jpg`, `song.mp3`, `letter.txt`: the part after the last dot is the file ending. When you double-click, the system looks at it to choose the program that opens the file.",
+          "picture": "endings",
+          "words": [
+            "file ending"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "A cat that isn't one",
+          "text": "There is a file called `cat.jpg` here. Look what is really in it. `cat`, short for “concatenate”, shows text.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `cat cat.jpg` and press Enter.",
+            "hint": "The first `cat` is the command, the second one is the start of the name.",
+            "solution": "cat cat.jpg"
+          },
+          "after": "So the ending is only a part of the name. It says what a file claims to be, not what it is."
+        },
+        {
+          "title": "Change the ending?",
+          "text": "You have a photo called `beach.png`, and a web page takes only `.jpg`.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "You rename it to `beach.jpg`. What did you get?",
+            "options": [
+              "The same photo with a wrong name",
+              "A real JPG photo",
+              "Nothing, the photo is gone"
+            ]
+          },
+          "after": "Yes. To really change it, a program has to open it and save it as the other kind."
+        },
+        {
+          "title": "Files you don't see",
+          "text": "A file whose name begins with a dot is a hidden file. It isn't secret, only kept out of sight. Programs put their settings there.",
+          "picture": null,
+          "words": [
+            "hidden file"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Make them visible",
+          "text": "`ls` leaves them out. `-a` stands for “all”.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `ls -a` and press Enter.",
+            "hint": "`ls`, one space, then `-a`.",
+            "solution": "ls -a"
+          },
+          "after": "There is `.settings`. The single dot is this folder itself, and the two dots are the folder around it."
+        },
+        {
+          "title": "Can they go?",
+          "text": "You find forty of them among your own files.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "What do you do?",
+            "options": [
+              "Delete them, I never made them",
+              "Leave them alone",
+              "Take the dots away"
+            ]
+          },
+          "after": "Yes. They are small, and somebody needs them."
+        },
+        {
+          "title": "A shortcut",
+          "text": "A shortcut is a tiny file that only points to another one. `ln -s` makes one: first where it points, then its name.",
+          "picture": null,
+          "words": [
+            "shortcut"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `ln -s letters/2024/aunt.txt aunt` and press Enter.",
+            "hint": "There are three spaces: after `ln`, after `-s`, and before `aunt`.",
+            "solution": "ln -s letters/2024/aunt.txt aunt"
+          },
+          "after": ""
+        },
+        {
+          "title": "Follow it",
+          "text": "Open the shortcut as if it were the letter.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `cat aunt` and press Enter.",
+            "hint": "`cat`, one space, then `aunt`.",
+            "solution": "cat aunt"
+          },
+          "after": "The system followed it to the real letter. There is still only one."
+        },
+        {
+          "title": "Throw it away",
+          "text": "Many things on a desktop are shortcuts, to programs for example.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "You delete a shortcut to a program. What happens to the program?",
+            "options": [
+              "It is deleted too",
+              "Nothing",
+              "It stops running"
+            ]
+          },
+          "after": "Yes. That is also why deleting a shortcut frees hardly any room."
+        }
+      ],
+      "wrong": [
+        [],
+        [],
+        [
+          null,
+          "Only the name is new. What is in the file is exactly as before.",
+          "Renaming never touches what is in a file. You can also name it back."
+        ],
+        [],
+        [],
+        [
+          "Your programs made them, and would forget their settings. Some hold things you need to log in elsewhere.",
+          null,
+          "Then the programs don't find them any more, because they look for the exact name."
+        ],
+        [],
+        [],
+        [
+          "No. Only the pointer is gone. The program lies somewhere else and doesn't notice.",
+          null,
+          "It doesn't even know that there was a shortcut."
+        ]
+      ],
+      "events": [],
+      "goals": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "otherwise": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "users",
+      "title": "Users and rights",
+      "about": "Who you are to the computer, who may do what, and what `sudo` means.",
+      "minutes": 5,
+      "course": "computer",
+      "terminal": true,
+      "startsOver": true,
+      "panel": false,
+      "optional": false,
+      "steps": [
+        {
+          "title": "Several people, one computer",
+          "text": "A computer can belong to a whole family. So that nobody mixes up the files, everyone gets an account: a name, a password, and files of one's own.",
+          "picture": null,
+          "words": [
+            "account"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Who are you?",
+          "text": "Ask the computer whom it takes you for.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `whoami` and press Enter.",
+            "hint": "It is “who am I”, written as one word.",
+            "solution": "whoami"
+          },
+          "after": "That is the name of your account."
+        },
+        {
+          "title": "Your own place",
+          "text": "Your files are in your home folder: photos, downloads, the desktop. In a terminal the sign `~` stands for it, so you never need to type all of it.",
+          "picture": null,
+          "words": [
+            "home folder"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Where is it?",
+          "text": "`echo` prints what you give it. The shell replaces `~` before `echo` gets to see it.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `echo ~` and press Enter.",
+            "hint": "`~` is called tilde. Many keyboards need Option or AltGr for it, often with the N or the plus key.",
+            "solution": "echo ~"
+          },
+          "after": "On a Mac it is in `/Users`, on Linux in `/home`."
+        },
+        {
+          "title": "Every file belongs to someone",
+          "text": "Each file says who may read it, change it and run it. The system looks at that every time. This is why a guest can't read your letters, and why you can't break the system by accident.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Whose is this one?",
+          "text": "`ls -l` shows who owns a file. Look at one that belongs to the system.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `ls -l /etc/hosts` and press Enter.",
+            "hint": "`ls`, a space, `-l` with a small L, a space, then `/etc/hosts`.",
+            "solution": "ls -l /etc/hosts"
+          },
+          "after": "`root` owns it. That is the name of the one account that may do everything."
+        },
+        {
+          "title": "The administrator",
+          "text": "Someone has to install programs and change the system. That is the administrator. On your own computer that is probably you, but even you have to confirm it with your password each time.",
+          "picture": null,
+          "words": [
+            "administrator"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "What sudo does",
+          "text": "In a terminal, `sudo` in front of a command runs that one command with all rights. It asks for your password, and shows nothing while you type it, not even dots. In these lessons you will never need it.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Careful with this one",
+          "text": "A web page says “To fix your computer, paste this”. The line begins with `sudo`.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "What do you do?",
+            "options": [
+              "Paste it, it is about fixing",
+              "Paste it, but without my password",
+              "Only use it if I know the source and what it does"
+            ]
+          },
+          "after": "Yes. Lumen can explain the parts of a command before you run it."
+        }
+      ],
+      "wrong": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          "With `sudo` a line may change or delete anything. Whoever wrote it would have your whole computer.",
+          "It wouldn't run then, so nothing would happen. But why take a line that you don't understand at all?",
+          null
+        ]
+      ],
+      "events": [],
+      "goals": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "otherwise": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "hangs",
+      "title": "When a program hangs",
+      "about": "Stop one that never ends, and find one that you can't see.",
+      "minutes": 5,
+      "course": "computer",
+      "terminal": true,
+      "startsOver": true,
+      "panel": false,
+      "optional": false,
+      "steps": [
+        {
+          "title": "It doesn't react",
+          "text": "A program hangs when it doesn't react any more. Sometimes it is only busy, so give it a minute first. If nothing moves by then, you can end it. The rest of the computer goes on.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Stop it from the terminal",
+          "text": "`stuck.sh` never ends. In a terminal, hold the Ctrl key and press C to stop what is running. On a Mac it is Ctrl too, not ⌘.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `sh stuck.sh`, press Enter, watch it for a moment, then press Ctrl+C.",
+            "hint": "First `sh stuck.sh` and Enter. When lines appear, hold Ctrl, press C, and let go of both.",
+            "solution": "sh stuck.sh"
+          },
+          "after": "It stopped, and the terminal is yours again. This works for almost every command that takes too long."
+        },
+        {
+          "title": "One that you don't see",
+          "text": "`lost.sh` runs without a window and prints nothing. The `&` means: start it, but don't wait for it.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `sh lost.sh &` and press Enter.",
+            "hint": "The `&` comes last, after a space.",
+            "solution": "sh lost.sh &"
+          },
+          "after": "Ctrl+C can't reach it, because the terminal doesn't wait for it."
+        },
+        {
+          "title": "Find it",
+          "text": "`pgrep -fl` searches through all processes for a word.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `pgrep -fl lost` and press Enter.",
+            "hint": "`pgrep`, a space, `-fl` with a small L, a space, then `lost`.",
+            "solution": "pgrep -fl lost"
+          },
+          "after": "The number in front is its PID."
+        },
+        {
+          "title": "Ask it to end",
+          "text": "`pkill -f` finds in the same way, and asks what it finds to end. So always search first, and see what it would hit.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `pkill -f lost.sh` and press Enter.",
+            "hint": "`pkill`, a space, `-f`, a space, then `lost.sh`. Or `kill` and the PID you just saw.",
+            "solution": "pkill -f lost.sh"
+          },
+          "after": "It tidied up its file and ended. `kill` with a PID does the same for exactly one process."
+        },
+        {
+          "title": "Asking and forcing",
+          "text": "`kill` only asks, so a program can still save your work. One that really hangs doesn't hear that. `kill -9` ends it at once, without asking. What wasn't saved is lost.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "With the mouse",
+          "text": "On a Mac press Option, Command and Esc together, on Windows Ctrl, Shift and Esc. You get a list of what is running, and a button to end it. On Linux open System Monitor.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Your turn",
+          "text": "The program with your unsaved letter doesn't react.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "What do you try first?",
+            "options": [
+              "Force it to end at once",
+              "Wait a minute, then try to close it normally",
+              "Pull the plug"
+            ]
+          },
+          "after": "Yes. If it is only busy, you get your letter back. Forcing it is still possible afterwards."
+        }
+      ],
+      "wrong": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          "That is the last step, because your letter would be lost.",
+          null,
+          "That ends every program without saving, and the system too. One hanging program is no reason for it."
+        ]
+      ],
+      "events": [],
+      "goals": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "otherwise": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "network",
+      "title": "Networks and the internet",
+      "about": "Addresses, names and servers, tried out on your own computer.",
+      "minutes": 7,
+      "course": "computer",
+      "terminal": true,
+      "startsOver": true,
+      "panel": false,
+      "optional": false,
+      "steps": [
+        {
+          "title": "Computers that talk",
+          "text": "Two or more computers that can send each other messages are a network. In your home these are perhaps a laptop, a phone and a printer. They are joined by cables, or by radio, which is called Wi-Fi.",
+          "picture": null,
+          "words": [
+            "network"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "The network of networks",
+          "text": "The box from your phone company joins your network to millions of others all over the world. That is the internet. What you ask for travels through a dozen computers and is back in the blink of an eye.",
+          "picture": "network",
+          "words": [
+            "internet"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Every one has a number",
+          "text": "To send a letter you need an address. In a network that is a number, the IP address, such as `192.168.1.20`. Every message carries where it goes and where it came from.",
+          "picture": null,
+          "words": [
+            "IP address"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Names for people",
+          "text": "Nobody remembers numbers. So you type `wikipedia.org`, and your computer looks up the number for it, like in a phone book. This phone book of the internet is called DNS.",
+          "picture": null,
+          "words": [
+            "DNS"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "The name for yourself",
+          "text": "One name always means “this computer here”: `localhost`. Your computer keeps it in a small list of its own.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `cat /etc/hosts` and press Enter.",
+            "hint": "`cat`, one space, then `/etc/hosts` with both slashes.",
+            "solution": "cat /etc/hosts"
+          },
+          "after": "`127.0.0.1` is the number for “myself”. The rest of this lesson uses it, so nothing leaves your computer."
+        },
+        {
+          "title": "Hello, are you there?",
+          "text": "`ping` sends a tiny message and waits for the answer. `-c 3` does that three times.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `ping -c 3 localhost` and press Enter.",
+            "hint": "`ping`, a space, `-c 3`, a space, then `localhost`.",
+            "solution": "ping -c 3 localhost"
+          },
+          "after": "Three questions, three answers, each in far less than a thousandth of a second (`ms`). To the other side of the world it takes about 200 of those."
+        },
+        {
+          "title": "Someone who answers",
+          "text": "A server is a program that waits for questions from other computers and answers them. Every web page comes from one. The computer it runs on is often called a server too.",
+          "picture": null,
+          "words": [
+            "server"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Start one yourself",
+          "text": "`server.sh` is a very small one. The `&` at the end means: start it, but don't wait for it.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `sh server.sh &` and press Enter.",
+            "hint": "The `&` comes last, after a space.",
+            "solution": "sh server.sh &"
+          },
+          "after": "It waits for visitors now. Only programs on your own computer can reach it, and it ends when you close this tab."
+        },
+        {
+          "title": "Which door?",
+          "text": "Many servers can run on one computer. So each waits at a door with a number, the port. Web pages mostly use 443. Yours waits at 8123.",
+          "picture": null,
+          "words": [
+            "port"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Pay it a visit",
+          "text": "`visit.sh` asks for a page as a browser does. You write the name first, then a colon and the port.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "command",
+            "task": "Type `sh visit.sh localhost:8123` and press Enter.",
+            "hint": "`sh`, a space, `visit.sh`, a space, then `localhost:8123` without spaces in it.",
+            "solution": "sh visit.sh localhost:8123"
+          },
+          "after": "You were both sides at once: the one who asks, and the one who answers. Your browser can do it too, at `localhost:8123`."
+        },
+        {
+          "title": "Put it together",
+          "text": "You type `wikipedia.org` into your browser.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "What happens first?",
+            "options": [
+              "The server sends the page",
+              "DNS finds the number that belongs to the name",
+              "Wikipedia calls your computer"
+            ]
+          },
+          "after": "Yes. Then the browser knocks at port 443 of that number, and the server answers with the page."
+        }
+      ],
+      "wrong": [
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+        [
+          "It will, but nobody has asked it yet. And your computer doesn't know its number.",
+          null,
+          "Servers don't call. They wait until somebody asks."
+        ]
+      ],
+      "events": [],
+      "goals": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "otherwise": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "safe",
+      "title": "Staying safe",
+      "about": "Four habits that keep out nearly all trouble. No typing.",
+      "minutes": 6,
+      "course": "computer",
+      "terminal": false,
+      "startsOver": false,
+      "panel": false,
+      "optional": false,
+      "steps": [
+        {
+          "title": "Nobody needs to know you",
+          "text": "Most attacks aren't aimed at you. Programs try millions of computers and accounts, and take what is easy. A few habits are enough not to be easy.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "First habit: updates",
+          "text": "People make mistakes when they write programs, and some of them let strangers in. An update repairs them. Once it is out, everybody can read what was wrong, also those who look for a way in.",
+          "picture": null,
+          "words": [
+            "update"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Now or later?",
+          "text": "Your computer asks to install an update and to restart.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "What is a good answer?",
+            "options": [
+              "Never, it works as it is",
+              "Today, when I am done with my work",
+              "Only if something is broken"
+            ]
+          },
+          "after": "Yes. A few hours don't matter, months do. Save first, because of the restart."
+        },
+        {
+          "title": "Second habit: passwords",
+          "text": "If one web page loses your password, it is tried everywhere else. So each place needs its own, and a long one. No one can remember that. A password manager can: it keeps them locked away, and you remember just one.",
+          "picture": null,
+          "words": [
+            "password manager"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Which is the best one?",
+          "text": "Programs try billions of passwords each second.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "Which password lasts longest?",
+            "options": [
+              "`P@ssw0rd!`",
+              "`Bella2015`",
+              "`copper-violin-monday-lake`"
+            ]
+          },
+          "after": "Yes. Long beats complicated, as long as the words have nothing to do with each other or with you."
+        },
+        {
+          "title": "A second lock",
+          "text": "Many places can also ask for a code from your phone. Then a stolen password alone isn't enough. Turn it on for your email at least, because whoever has your email can reset all the other passwords.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Third habit: look twice",
+          "text": "Some messages pretend to come from your bank or a parcel service, and want your password. That is called phishing. They frighten you or press you for time, so that you don't look closely.",
+          "picture": null,
+          "words": [
+            "phishing"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "What gives it away?",
+          "text": "This message is in your mailbox.",
+          "picture": "phishing",
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "Which sign is the surest?",
+            "options": [
+              "The spelling mistakes",
+              "It comes from a strange address and wants my password",
+              "It has my name in it"
+            ]
+          },
+          "after": "Yes. No bank asks for it. If you aren't sure, don't click anything. Open the bank's page yourself, or call the number on your card."
+        },
+        {
+          "title": "Fourth habit: a second copy",
+          "text": "Disks break, laptops get stolen, and some attackers lock all files and ask for money. A backup is a second copy somewhere else. Give a Mac a second disk and Time Machine does it by itself. On Windows it is File History.",
+          "picture": null,
+          "words": [
+            "backup"
+          ],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "read"
+          },
+          "after": ""
+        },
+        {
+          "title": "Is that a backup?",
+          "text": "You copy your photos into a second folder on the same disk.",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "Does that help?",
+            "options": [
+              "Yes, there are two of each",
+              "No, it has to be somewhere else",
+              "Photos can't get lost"
+            ]
+          },
+          "after": "Yes. On another disk, best one that isn't always plugged in, or with a service on the internet."
+        },
+        {
+          "title": "Someone calls",
+          "text": "A friendly voice says: “This is Microsoft. Your computer has a virus. Please install this program, so that I can help you.”",
+          "picture": null,
+          "words": [],
+          "link": null,
+          "panel": false,
+          "todo": {
+            "type": "choose",
+            "ask": "What do you do?",
+            "options": [
+              "Hang up",
+              "Install it, they are from Microsoft",
+              "Ask for their name first"
+            ]
+          },
+          "after": "Yes. No such company calls you by itself. The program would let them into your computer."
+        }
+      ],
+      "wrong": [
+        [],
+        [],
+        [
+          "It works for strangers too, if there is a hole. Old mistakes are the first thing they try.",
+          null,
+          "You don't notice this kind of mistake. Everything seems fine until somebody uses it."
+        ],
+        [],
+        [
+          "Everybody has had this idea. Swapped letters are on every list that such programs try first.",
+          "Names with years are guessed quickly, and yours can often be read on the internet.",
+          null
+        ],
+        [],
+        [],
+        [
+          "Those have become rare. A message without any mistake can be a trick too.",
+          null,
+          "That proves nothing in either direction. Names are easy to find."
+        ],
+        [],
+        [
+          "If the disk breaks, both are gone. It only helps if you delete one by mistake.",
+          null,
+          "They are files like all others. When the disk breaks, they are gone."
+        ],
+        [
+          null,
+          "Anyone can say so on the phone. No such company calls you because of a virus.",
+          "They will gladly give you one. It proves nothing, and the call goes on."
+        ]
+      ],
+      "events": [],
+      "goals": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "otherwise": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
     }
   ],
   "words": [
@@ -6987,6 +8170,111 @@
         "swap"
       ],
       "means": "When memory is full, putting what nobody uses right now onto the disk for a while."
+    },
+    {
+      "word": "kilobyte",
+      "also": [
+        "kilobytes",
+        "KB"
+      ],
+      "means": "A thousandth of a megabyte. A letter takes a few."
+    },
+    {
+      "word": "file ending",
+      "also": [
+        "file endings"
+      ],
+      "means": "The part of a file's name after the last dot. It says what kind of file it claims to be."
+    },
+    {
+      "word": "hidden file",
+      "also": [
+        "hidden files"
+      ],
+      "means": "A file whose name begins with a dot, so that it isn't shown. Programs keep their settings in them."
+    },
+    {
+      "word": "shortcut",
+      "also": [
+        "shortcuts"
+      ],
+      "means": "A tiny file that only points to another one."
+    },
+    {
+      "word": "account",
+      "also": [
+        "accounts"
+      ],
+      "means": "A name and a password by which a computer or a web page knows you, and what belongs to you there."
+    },
+    {
+      "word": "home folder",
+      "also": [],
+      "means": "The folder with all your own files. In a terminal, `~` stands for it."
+    },
+    {
+      "word": "administrator",
+      "also": [
+        "administrators"
+      ],
+      "means": "Whoever may install programs and change the operating system, for everybody who uses the computer."
+    },
+    {
+      "word": "network",
+      "also": [
+        "networks"
+      ],
+      "means": "Computers that can send each other messages."
+    },
+    {
+      "word": "IP address",
+      "also": [
+        "IP addresses"
+      ],
+      "means": "The number of a computer in a network, such as 192.168.1.20."
+    },
+    {
+      "word": "DNS",
+      "also": [],
+      "means": "The phone book of the internet. It finds the number that belongs to a name such as wikipedia.org."
+    },
+    {
+      "word": "server",
+      "also": [
+        "servers"
+      ],
+      "means": "A program that waits for questions from other computers and answers them, or the computer it runs on."
+    },
+    {
+      "word": "port",
+      "also": [
+        "ports"
+      ],
+      "means": "The number of a door on a computer. Each server waits at its own."
+    },
+    {
+      "word": "update",
+      "also": [
+        "updates"
+      ],
+      "means": "A newer version of a program. It repairs mistakes, also those that let strangers in."
+    },
+    {
+      "word": "password manager",
+      "also": [],
+      "means": "A program that remembers all your passwords and locks them away behind a single one."
+    },
+    {
+      "word": "phishing",
+      "also": [],
+      "means": "Messages that pretend to come from somebody you trust, to get your password or your money."
+    },
+    {
+      "word": "backup",
+      "also": [
+        "backups"
+      ],
+      "means": "A second copy of your files in another place."
     }
   ]
 }

@@ -71,8 +71,10 @@ steps:
         right: true
   - title: What it costs
     text: >-
-      Claude Code needs a paid plan from Anthropic, or an account where you pay for what you use. The free plan doesn't
-      include it. Each plan allows a certain amount of work, and then you wait or pay more.
+      To use Claude Code you need an account with Anthropic: a name and a password by which they know you. It has to be one
+      with a paid plan, or one where you pay for what you use. The free plan doesn't include it. Each plan allows a certain
+      amount of work, and then you wait or pay more.
+    words: [account]
     link: { label: See the plans and prices, url: "https://claude.com/pricing" }
   - title: First, practice for free
     text: >-

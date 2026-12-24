@@ -8,9 +8,13 @@ import {
   Globe,
   HardDrive,
   Image,
+  Laptop,
+  Mail,
   MemoryStick,
   Music,
   PencilLine,
+  Router,
+  Server,
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -171,6 +175,63 @@ const PICTURES: Record<string, { about: string; Body: () => ReactNode }> = {
           free
         </Piece>
       </div>
+    ),
+  },
+  space: {
+    about: 'A disk: films take most of it, then photos, the system and letters. Some is free.',
+    Body: () => (
+      <div className="flex gap-1 text-center text-[11.5px]">
+        <Piece size={5}>Films</Piece>
+        <Piece size={3}>Photos</Piece>
+        <Piece size={3}>System</Piece>
+        <Piece size={0.15}>{''}</Piece>
+        <Piece size={2} free>
+          free
+        </Piece>
+      </div>
+    ),
+  },
+  endings: {
+    about: 'jpg is a photo, mp3 is music, txt is text, html is a web page.',
+    Body: () => (
+      <div className="grid grid-cols-4">
+        <Kept Icon={Image} name=".jpg" />
+        <Kept Icon={Music} name=".mp3" />
+        <Kept Icon={FileText} name=".txt" />
+        <Kept Icon={Globe} name=".html" />
+      </div>
+    ),
+  },
+  network: {
+    about:
+      'Your computer is joined to the box at home, that to the internet, and that to a server.',
+    Body: () => (
+      <div className="flex items-start justify-between text-center">
+        <Part Icon={Laptop} name="You" does="at home" />
+        <ArrowRight size={14} className="mt-2 text-fg-faint" />
+        <Part Icon={Router} name="The box" does="at home" />
+        <ArrowRight size={14} className="mt-2 text-fg-faint" />
+        <Part Icon={Globe} name="Internet" does="the world" />
+        <ArrowRight size={14} className="mt-2 text-fg-faint" />
+        <Part Icon={Server} name="Server" does="far away" />
+      </div>
+    ),
+  },
+  phishing: {
+    about:
+      'A message from “Your bank”, sent from help@bank-login.example: Your account is closed today! Enter your password here.',
+    Body: () => (
+      <Window label="Mail" Icon={Mail}>
+        <p className="font-semibold text-fg">Your bank</p>
+        <p className="font-mono text-[11px]">help@bank-login.example</p>
+        <p className="mt-2">
+          Your account will be closed <strong className="text-fg">today</strong>! Enter your
+          password now:
+        </p>
+        <span className="mt-2 inline-block rounded-control border border-line-strong px-2 py-0.5 text-accent underline">
+          Save my account
+        </span>
+      </Window>
     ),
   },
 };
