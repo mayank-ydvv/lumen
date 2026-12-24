@@ -1,4 +1,4 @@
-// Draws the "Sun" redesign proposal: `node docs/design/sun/make.mjs` writes one PNG per screen.
+// Draws the "Eclipse" redesign proposal: `node docs/design/eclipse/make.mjs` writes one PNG per screen.
 // Pictures only; nothing here is part of the app. Names and numbers are made up.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -40,67 +40,40 @@ for (const n of "folder file-text git-branch container graduation-cap bot settin
 const i = (n, s = 14) =>
   `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${icons[n]}</svg>`;
 
-// ---- the sun as characters: same rings and face as the logo, on a grid of letters ----
+// ---- the logo's sun, eclipsed: a black disc, a red rim that fades into rays, and the glowing face ----
 function sunText(cols, rows, ratio) {
-  const cells = Array.from({ length: rows }, () => Array(cols).fill(null));
-  const cx = (cols - 1) / 2,
-    cy = (rows - 1) / 2,
-    unit = 96 / (rows / 2); // logo units per row
-  const at = (x, y) => [
-    Math.round(cx + (x / unit) * ratio),
-    Math.round(cy + y / unit),
-  ];
-  const put = (x, y, ch, c) => {
-    const [a, b] = at(x, y);
-    if (cells[b]?.[a] === null) cells[b][a] = [ch, c];
+  const cx = (cols - 1) / 2;
+  const cy = (rows - 1) / 2;
+  const unit = 100 / (rows / 2);
+  const near = (px, py, ax, ay, bx, by) => {
+    const t = ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2);
+    const k = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - ax - k * (bx - ax), py - ay - k * (by - ay));
   };
-  const seg = (px, py, ax, ay, bx, by) => {
-    const t = Math.max(
-      0,
-      Math.min(
-        1,
-        ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) /
-          ((bx - ax) ** 2 + (by - ay) ** 2),
-      ),
-    );
-    return Math.hypot(px - ax - t * (bx - ax), py - ay - t * (by - ay));
+  const cell = (x, y) => {
+    const r = Math.hypot(x, y);
+    const eyes =
+      Math.min(near(x, y, -29, -21, -11, -8), near(x, y, -29, 5, -11, -8)) < 4.6 ||
+      (x > 18 && x < 30 && y < 2 && y > -11 - (x - 18) * 0.9);
+    const grin = Math.hypot(x, y + 6) < 41 && Math.hypot(x, y + 25) > 49 && y > 11;
+    if (eyes || grin) return ['#', 'r1'];
+    if (r < 51) return null;
+    if (r < 56) return ['#', 'r1'];
+    if (r < 61) return ['s', 'r2'];
+    const ray = 66 + 32 * Math.abs(Math.cos(Math.atan2(x, -y) * 7)) ** 1.6;
+    if (r > ray) return null;
+    const far = (r - 61) / 37;
+    return far < 0.22 ? ['o', 'r3'] : far < 0.45 ? ['+', 'r4'] : far < 0.72 ? [':', 'r5'] : ['.', 'r5'];
   };
-  for (let b = 0; b < rows; b++)
+  let out = '';
+  for (let b = 0; b < rows; b++) {
     for (let a = 0; a < cols; a++) {
-      const x = ((a - cx) * unit) / ratio,
-        y = (b - cy) * unit,
-        r = Math.hypot(x, y);
-      if (r > 52) continue;
-      const face =
-        Math.min(
-          seg(x, y, -30, -22, -12, -8),
-          seg(x, y, -30, 7, -12, -8),
-          seg(x, y, 26, -17, 26, 2),
-        ) < 6.2 ||
-        (Math.abs(Math.hypot(x - 3, y - 4) - 27) < 4.4 && y > 21);
-      cells[b][a] = face ? [" ", ""] : [r > 47 ? "+" : r > 41 ? "o" : "s", "y"];
+      const c = cell(((a - cx) * unit) / ratio, (b - cy) * unit);
+      out += c ? `<b class="${c[1]}">${c[0]}</b>` : ' ';
     }
-  [
-    [63, 0, "o", "y"],
-    [74, 0.5, "o", "o"],
-    [85, 0, "+", "p"],
-    [95, 0.5, ":", "v"],
-    [105, 0, ".", "i"],
-  ].forEach(([r, h, ch, c]) => {
-    for (let k = 0; k < 28; k++) {
-      const t = ((k + h) * Math.PI) / 14;
-      put(r * Math.sin(t), -r * Math.cos(t), ch, c);
-    }
-  });
-  return cells
-    .map((row) =>
-      row
-        .map((c) =>
-          c && c[0] !== " " ? `<b class="${c[1]}">${c[0]}</b>` : " ",
-        )
-        .join(""),
-    )
-    .join("\n");
+    out += '\n';
+  }
+  return out;
 }
 
 // ---- numbers and gauges made of the logo's dots ----
@@ -135,17 +108,17 @@ const clock = (text) => {
 const gauge = (cpu, mem, disk) => {
   let out = "";
   [
-    [43, 3.5, cpu, "#ffd23f"],
-    [54, 3.1, mem, "#ff8a3d"],
-    [64.5, 2.5, disk, "#f0506e"],
+    [43, 3.5, cpu, "#e0222f"],
+    [54, 3.1, mem, "#b9b1a6"],
+    [64.5, 2.5, disk, "#756b65"],
   ].forEach(([r, d, v, c], n) => {
     for (let k = 0; k < 28; k++) {
       const t = ((k + (n % 2 ? 0.5 : 0)) * Math.PI) / 14,
         on = k < Math.round(v * 28);
-      out += `<circle cx="${70 + r * Math.sin(t)}" cy="${70 - r * Math.cos(t)}" r="${on ? d : d * 0.55}" fill="${on ? c : "#34364f"}"/>`;
+      out += `<circle cx="${70 + r * Math.sin(t)}" cy="${70 - r * Math.cos(t)}" r="${on ? d : d * 0.55}" fill="${on ? c : "#2c2424"}"/>`;
     }
   });
-  return `<svg class="gauge" viewBox="0 0 140 140">${out}<circle cx="70" cy="70" r="33" fill="#ffd23f"/><g fill="none" stroke="#18233a" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"><path d="M51 56l12 9-12 9"/><path d="M61 84c7 6.500 15 6.500 22-1"/></g><rect x="82.500" y="56" width="9" height="18.500" rx="2.600" fill="#18233a"/></svg>`;
+  return `<svg class="gauge" viewBox="0 0 140 140">${out}<circle cx="70" cy="70" r="33" fill="#050404" stroke="#e0222f" stroke-width="1.6"/><g fill="#e0222f"><path d="M51 56l12 9-12 9" fill="none" stroke="#e0222f" stroke-width="5.4" stroke-linejoin="round" stroke-linecap="round"/><path d="M82 63.500L91 55v19.500h-9z"/><path d="M47 77q23 26 46 0-23 13-46 0z"/></g></svg>`;
 };
 const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const columns = (n, rows, colour, seed, level) => {
@@ -159,16 +132,16 @@ const columns = (n, rows, colour, seed, level) => {
     );
     for (let y = 0; y < rows; y++) {
       const on = y < Math.round(h * rows);
-      out += `<circle cx="${3 + x * 7}" cy="${rows * 7 - 4 - y * 7}" r="${on ? 2.3 : 0.8}" fill="${on ? colour(y / rows) : "#34364f"}"/>`;
+      out += `<circle cx="${3 + x * 7}" cy="${rows * 7 - 4 - y * 7}" r="${on ? 2.3 : 0.8}" fill="${on ? colour(y / rows) : "#2c2424"}"/>`;
     }
   }
   return `<svg class="cols" viewBox="0 0 ${n * 7 - 1} ${rows * 7}">${out}</svg>`;
 };
-const heat = (t) => (t < 0.34 ? "#ffd23f" : t < 0.67 ? "#ff8a3d" : "#f0506e");
+const heat = (t) => (t < 0.34 ? "#5e1218" : t < 0.67 ? "#9c1822" : "#e0222f");
 
 const dash = (time) => `<aside class="dash">
   <section>${clock(time)}<p class="row"><span>Thu 24 December</span><span>up 3 h 6 min</span></p></section>
-  <section class="gauges">${gauge(0.34, 0.61, 0.78)}<dl><dt class="y">Processor</dt><dd>34 %</dd><dt class="o">Memory</dt><dd>9.8 of 16 GB</dd><dt class="p">Disk</dt><dd>49 GB free</dd></dl></section>
+  <section class="gauges">${gauge(0.34, 0.61, 0.78)}<dl><dt class="r">Processor</dt><dd>34 %</dd><dt class="w">Memory</dt><dd>9.8 of 16 GB</dd><dt class="dim">Disk</dt><dd>49 GB free</dd></dl></section>
   <section><h3>Processor, last minute</h3>${columns(30, 6, heat, 77, 0.42)}</section>
   <section><h3>Busiest programs</h3><table>${[
     ["node", "18 %"],
@@ -180,7 +153,7 @@ const dash = (time) => `<aside class="dash">
   ]
     .map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`)
     .join("")}</table></section>
-  <section><h3>Network<span>↓ 1.2 MB/s  ↑ 48 KB/s</span></h3>${columns(30, 13, () => "#b48cf5", 991, 0.45)}</section>
+  <section><h3>Network<span>↓ 1.2 MB/s  ↑ 48 KB/s</span></h3>${columns(30, 13, () => "#6b625d", 991, 0.45)}</section>
 </aside>`;
 
 const seg = (parts) =>
@@ -214,14 +187,14 @@ const facts = [
   ["Disk", "49 GB of 228 GB free"],
 ];
 const swatch = [
-  "#26283f",
-  "#f0506e",
-  "#7ddb8f",
-  "#ffd23f",
-  "#6f9bff",
-  "#b48cf5",
-  "#5fd4e0",
-  "#f4ecd8",
+  "#1f1919",
+  "#a81824",
+  "#7c8272",
+  "#a39272",
+  "#6e7480",
+  "#84707b",
+  "#75827f",
+  "#cfc8bd",
 ]
   .map((c) => `<i style="background:${c}"></i>`)
   .join("");
@@ -238,7 +211,7 @@ const start = `${bar([["~", 1]])}<div class="body">${dash("12:17")}<main><div cl
     )
     .join("")}</section>
   <section><h2>Your next lesson</h2><p class="lesson">${i("graduation-cap")}<b>What is inside your computer</b></p><p class="about">Processor, memory and disk, and what yours has. 5 minutes.</p><button>Start lesson</button></section></div>
-  ${input([["sun", `${i("folder", 13)} ~`]], "<u>Type a command</u>", "12:17")}
+  ${input([["one", `${i("folder", 13)} ~`]], "<u>Type a command</u>", "12:17")}
   </div>${tiles([
     ["Desktop", "d"],
     ["Documents", "d"],
@@ -251,24 +224,24 @@ const start = `${bar([["~", 1]])}<div class="body">${dash("12:17")}<main><div cl
   ])}</main></div>`;
 
 const cmd = (n, text, ok, time, out, note) =>
-  `<article class="${ok ? "" : "bad"}"><div class="head"><span class="seg ${ok ? "sun" : "pink"}">${n}</span><b>${text}</b><em>${ok ? "✓" : "✗ 127"}  ${time}</em></div><pre>${out}</pre>${note ? `<aside class="note">${note}</aside>` : ""}</article>`;
+  `<article class="${ok ? "" : "bad"}"><div class="head"><span class="seg ${ok ? "two" : "bad"}">${n}</span><b>${text}</b><em>${ok ? "✓" : "✗ 127"}  ${time}</em></div><pre>${out}</pre>${note ? `<aside class="note">${note}</aside>` : ""}</article>`;
 const work = `${bar([
   ["weather", 1],
   ["my-page", 0],
   ["zsh", 0],
 ])}<div class="body">${dash("16:39")}<main><div class="term">
-  ${cmd(12, "ls", 1, "16:36", '<b class="bl">node_modules</b>   <b class="bl">src</b>   <b class="bl">tests</b>   README.md   package.json   tsconfig.json', "<b>ls</b> lists what is in this folder. Blue names are folders.")}
+  ${cmd(12, "ls", 1, "16:36", '<b class="bl">node_modules</b>   <b class="bl">src</b>   <b class="bl">tests</b>   README.md   package.json   tsconfig.json', "<b>ls</b> lists what is in this folder. Bright names are folders.")}
   ${cmd(13, "git status --short", 1, "16:37", ' <b class="r">M</b> src/dates.ts\n <b class="r">M</b> src/forecast.ts\n<b class="g">??</b> tests/dates.test.ts', "<b>M</b> means changed, <b>??</b> means that Git doesn’t know this file yet.")}
   ${cmd(14, "npm test", 1, "2.4 s  16:38", '<b class="g">✓</b> tests/dates.test.ts <b class="dim">(6 tests)</b>\n<b class="g">✓</b> tests/forecast.test.ts <b class="dim">(11 tests)</b>\n\n<b class="dim">Tests</b>  <b class="g">17 passed</b> <b class="dim">(17)</b>')}
   ${cmd(15, "pyhton plot.py", 0, "16:39", "zsh: command not found: pyhton", `A typing mistake? <button>Use python</button>`)}
   <div class="space"></div>
   ${input(
     [
-      ["sun", `${i("folder", 13)} ~/projects/weather`],
-      ["orange", `${i("git-branch", 13)} main ±2`],
-      ["pink", "node 24"],
+      ["one", `${i("folder", 13)} ~/projects/weather`],
+      ["two", `${i("git-branch", 13)} main ±2`],
+      ["three", "node 24"],
     ],
-    '<b class="y">python</b> plot.py <b class="bl">--days</b> 7',
+    '<b class="w">python</b> plot.py <b class="bl">--days</b> 7',
     "16:39",
   )}
   </div>${tiles([
