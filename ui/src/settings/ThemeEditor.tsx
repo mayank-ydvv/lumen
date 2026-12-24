@@ -26,8 +26,6 @@ export function ThemeEditor(props: {
 }) {
   const { theme, onChange, onRemove, onDone } = props;
   const [before] = useState(theme);
-  // Counts undos, so that the fields forget what was typed.
-  const [undone, setUndone] = useState(0);
   const [name, setName] = useState(theme.name);
   const [removing, setRemoving] = useState(false);
   const nameId = useId();
@@ -84,7 +82,6 @@ export function ThemeEditor(props: {
                 <div className="mt-0.5 text-fg-faint">{hint}</div>
               </div>
               <ColorField
-                key={undone}
                 label={label}
                 value={theme[part]}
                 onChange={(color) => {
@@ -124,7 +121,6 @@ export function ThemeEditor(props: {
           onClick={() => {
             onChange(before);
             setName(before.name);
-            setUndone((n) => n + 1);
           }}
         >
           Undo changes
@@ -160,9 +156,10 @@ export function ThemeEditor(props: {
 /** The system's colour picker, and the colour as text. */
 function ColorField(props: { label: string; value: string; onChange: (color: string) => void }) {
   const { label, value, onChange } = props;
-  // Half-typed text stays here until it is a colour.
-  const [typed, setTyped] = useState<string | null>(null);
-  const wrong = typed !== null && readColor(typed) === null;
+  // Half-typed text stays here until it is a colour, or the colour is changed in another way.
+  const [typed, setTyped] = useState<{ text: string; color: string } | null>(null);
+  const text = typed?.color === value ? typed.text : value;
+  const wrong = readColor(text) === null;
   return (
     <div className="flex items-center gap-2">
       <input
@@ -170,7 +167,6 @@ function ColorField(props: { label: string; value: string; onChange: (color: str
         aria-label={`Pick ${label.toLowerCase()}`}
         value={value}
         onChange={(e) => {
-          setTyped(null);
           onChange(e.target.value);
         }}
         className="h-8 w-12 rounded-control border border-line bg-chrome p-1 outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -178,12 +174,12 @@ function ColorField(props: { label: string; value: string; onChange: (color: str
       <input
         aria-label={`${label} as text`}
         aria-invalid={wrong}
-        value={typed ?? value}
+        value={text}
         spellCheck={false}
         autoComplete="off"
         onChange={(e) => {
-          setTyped(e.target.value);
           const color = readColor(e.target.value);
+          setTyped({ text: e.target.value, color: color ?? value });
           if (color) onChange(color);
         }}
         onBlur={() => {

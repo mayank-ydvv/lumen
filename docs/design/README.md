@@ -98,7 +98,7 @@ in-browser "shell" (`ui/src/dev/mockCore.ts`). It is never part of a release bui
 | `5-18-docker.jpg` | Docker: containers with their state, and images |
 | `5-19-docker-log.jpg` | The end of a container's log |
 | `5-20-scripts.jpg` | What the project can run, with the command that a click runs |
-| `6-1-high-contrast.png` | The high-contrast theme: all text at least 7:1, edges that can be seen |
+| `6-1-high-contrast.png` | The high-contrast switch, here with Minimal: all text at least 7:1, edges that can be seen |
 | `6-2-tour.png` | First launch: the welcome tour, beside a terminal that already works |
 | `6-3-tour-look.png` | Picking a look, applied at once |
 | `6-4-plugin-install.png` | What a plugin may do, shown before it is installed |
@@ -154,5 +154,7 @@ themes *Sun* and *Eclipse*. `minimal/make.mjs` draws the proposal; names and num
 | `minimal/start.png`, `minimal/work.png` | The proposal you approved |
 | `minimal/app-start.png` | The interface (mock core): a fresh tab |
 | `minimal/app-work.png` | The interface: commands with their output, a grey note below, the computer in one line |
-| `minimal/app-themes.png` | *Settings → Appearance*: the looks and the first themes |
+| `minimal/app-themes.png` | *Settings → Appearance*: the looks and the five themes |
+| `minimal/app-editor.png` | The theme editor, with a warning about text that is hard to read |
+| `minimal/app-own.png` | A theme of one's own, made from *Sun*; the logo takes its accent |
 | `minimal/app-sun.png`, `minimal/app-eclipse.png` | The themes *Sun* and *Eclipse*, with their own logos |

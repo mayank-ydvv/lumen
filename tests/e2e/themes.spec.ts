@@ -93,7 +93,10 @@ test('says what is hard to read, and mends it with a click', async ({ page }) =>
   const warning = editor(page).getByRole('status');
   await expect(warning).toContainText('Hard to read on this background.');
   await check(page, 'editor with a warning');
-  await warning.getByRole('button').click();
+  // Without taking the keyboard from the field, as a click may do on a Mac.
+  await warning.getByRole('button').evaluate((b: HTMLElement) => {
+    b.click();
+  });
   await expect(warning).toHaveCount(0);
   await expect(page.getByLabel('Text as text')).not.toHaveValue('#333333');
   await check(page, 'editor');

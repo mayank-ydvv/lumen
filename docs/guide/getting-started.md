@@ -62,7 +62,11 @@ command fails, and **Pro** keeps quiet; only a failed command still says why.
 
 ## Another look
 *Settings → Appearance → Main screen* has three. **Minimal** is the standard. **Notebook** numbers your commands and writes notes
-in the margin. **Classic** is a plain terminal. Below it are 20 themes, from a quiet grey to the colourful *Sun*, the dark
-*Eclipse*, and *Amber Screen* and *Green Screen* after old computers.
+in the margin. **Classic** is a plain terminal. Below it are five themes: *Minimal*, *Minimal Light*, the colourful *Sun*, the
+dark *Eclipse* and the blue *Midnight*.
+
+**Your own theme:** choose the theme you like best, then *New theme*. Give it a name and pick three colours: background, text
+and accent. Lumen works out the rest and shows every change at once. If something would be hard to read, it says so and offers
+a better shade. *Copy to share* copies the theme as text; whoever gets it uses *Paste a theme*.
 
 Next: [everything Lumen can do](features.md).

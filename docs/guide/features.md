@@ -15,7 +15,8 @@ also has the ones of VS Code and iTerm.
 - **Pasting several lines** asks first when the shell would run them at once.
 - **Type in all panes of a tab at once,** a drop-down window on a hotkey (*Settings → Terminal*), a message when a long
   command ends, and pictures in the terminal (iTerm2's protocol).
-- **Three looks, 20 themes, fonts, high contrast and reduced motion** in *Settings → Appearance*.
+- **Three looks, five themes, an editor for your own, fonts, high contrast for every theme and reduced motion** in
+  *Settings → Appearance*.
 
 ## Help while you work
 - **The line at the bottom** shows how busy the processor is, memory, free disk space and the time. It is read on this computer,

@@ -286,7 +286,12 @@ the real app on macOS 27 (2026-12-23). Use a throwaway project, and in Docker a 
 | 6 | Split a pane, and a small window | An input line each; nothing overlaps | app ✅ split; mock ✅ small window | | |
 | 7 | Quit and start again | Commands and times are back above "restored" | app ✅ | | |
 | 8 | The line at the bottom | The same numbers as Activity Monitor, about; the right time | app: disk as in `df`, time ✅; processor and memory not compared | | |
-| 9 | Settings → Appearance: all looks and themes, and the light ones | Everything can be read; the logo changes in Sun and Eclipse | app ✅ Minimal and Sun; the others mock ✅ | | |
+| 9 | Settings → Appearance: all looks and themes, and the light one | Everything can be read; the logo changes in Sun and Eclipse | app ✅ Minimal and Sun; the others mock ✅ | | |
+| 10 | New theme, a name, drag in the system's colour picker | The whole window follows at once, also open terminals | by script in the app ✅; the picker itself not yet | | |
+| 11 | Choose a text colour close to the background | A warning, and a click takes a better shade | by script in the app ✅ | | |
+| 12 | Quit and start again; then delete the theme | It is still there; after Delete the theme it began with | restart by script in the app ✅; Delete mock ✅ | | |
+| 13 | Copy to share, then Paste a theme | A second one with the same colours; other text is refused | mock ✅ | | |
+| 14 | High contrast with each theme | All text stands out more | mock ✅ | | |
 
 ## Notebook: a look in Settings
 
