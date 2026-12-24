@@ -64,7 +64,9 @@ jobs:
 
       - name: Measure (Linux, on a virtual screen)
         if: runner.os == 'Linux'
-        run: xvfb-run -a pnpm perf:app target/release/lumen
+        run: |
+          xvfb-run -a pnpm perf:app target/release/lumen 3
+          dbus-run-session -- xvfb-run -a pnpm perf:app target/release/lumen 5
 
       - name: Measure (macOS)
         if: runner.os == 'macOS'
@@ -72,4 +74,4 @@ jobs:
 
       - name: Measure (Windows)
         if: runner.os == 'Windows'
-        run: pnpm perf:app target/release/lumen.exe
+        run: pnpm perf:app target/release/lumen.exe 30

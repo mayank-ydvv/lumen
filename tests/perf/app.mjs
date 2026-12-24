@@ -26,6 +26,14 @@ const env = { ...inherited, ...(system === 'win32' ? {} : { HOME: home }) };
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const run = (command, ...args) => execFileSync(command, args, { encoding: 'utf8' });
 
+/** What the app did until now, with the time since the launch. */
+const steps = (trace, started) =>
+  readFileSync(trace, 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => line.replace(/^[\d.]+/, (at) => `${Math.round(at - started)} ms`))
+    .join(', ');
+
 /** Launches the app; gives the process and the time to its first prompt. */
 async function launch(count) {
   const trace = join(home, `trace-${count}`);
@@ -39,11 +47,11 @@ async function launch(count) {
     await pause(20);
     if (!existsSync(trace)) continue;
     const drawn = /^([\d.]+) prompt drawn$/m.exec(readFileSync(trace, 'utf8'));
-    if (drawn) return { app, took: Number(drawn[1]) - started };
+    if (drawn) return { app, took: Number(drawn[1]) - started, steps: steps(trace, started) };
   }
   app.kill();
-  const reached = existsSync(trace) ? readFileSync(trace, 'utf8') : 'nothing';
-  throw new Error(`no prompt within a minute; reached:\n${reached}`);
+  const reached = existsSync(trace) ? steps(trace, started) : 'nothing';
+  throw new Error(`launch ${count + 1}: no prompt within a minute; reached: ${reached}`);
 }
 
 async function end(app) {
@@ -101,8 +109,9 @@ let last;
 for (let i = 0; i < Number(launches); i++) {
   if (last) await end(last);
   if (system === 'darwin') before = webkit();
-  const { app, took: ms } = await launch(i);
+  const { app, took: ms, steps } = await launch(i);
   took.push(ms);
+  if (i === Number(launches) - 1) console.log(`the last launch: ${steps}`);
   last = app;
 }
 await pause(10_000);
