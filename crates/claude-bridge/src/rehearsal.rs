@@ -1201,7 +1201,12 @@ mod tests {
         assert_eq!(play.outcome(), Outcome::Done);
         play.rehearsal.close();
         while play.seen.recv_timeout(Duration::from_secs(5)).is_ok() {}
-        assert!(play.rehearsal.send().is_err());
+        // Its thread lets go of the messages a moment after its last word.
+        let ended = (0..100).any(|_| {
+            std::thread::sleep(Duration::from_millis(20));
+            play.rehearsal.send().is_err()
+        });
+        assert!(ended);
     }
 
     #[test]

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { check } from './axe.js';
-import { box, palette, ran } from './helpers.js';
+import { box, palette, ran, shortcut } from './helpers.js';
 import { look } from './playwright.config.js';
 
 test.use({ storageState: look('minimal', 'minimal', { skill: 'beginner', computerLine: true }) });
@@ -164,7 +164,7 @@ test('the other looks are one setting away, and back', async ({ page }) => {
 test('split panes have an input line each', async ({ page }) => {
   await start(page);
   await run(page, 'ls');
-  await page.keyboard.press('ControlOrMeta+d');
+  await shortcut(page, 'D');
   await expect(dock(page)).toHaveCount(2);
   const [left, right] = await Promise.all([
     rect(page, dock(page).nth(0)),

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { check } from './axe.js';
-import { box, palette, ran } from './helpers.js';
+import { box, palette, ran, shortcut } from './helpers.js';
 import { look } from './playwright.config.js';
 
 test.use({ storageState: look('notebook', 'minimal-light') });
@@ -275,7 +275,7 @@ test('after a restart the commands have their numbers and headings again', async
 test('headings step aside while searching, so no match is covered', async ({ page }) => {
   await start(page);
   await run(page, 'git status');
-  await page.keyboard.press('ControlOrMeta+f');
+  await shortcut(page, 'F');
   const find = page.getByRole('textbox', { name: /find/i });
   await expect(find).toBeFocused();
   await expect(heading(page, 'git status')).toHaveCount(0);
@@ -287,7 +287,7 @@ test('split panes have no margin, and each its own numbers', async ({ page }) =>
   await start(page);
   await run(page, 'ls');
   await expect(margin(page)).toHaveCount(1);
-  await page.keyboard.press('ControlOrMeta+d');
+  await shortcut(page, 'D');
   await expect(box(page)).toHaveCount(2);
   await expect(margin(page)).toHaveCount(0);
   await page.keyboard.type('git status');
@@ -298,7 +298,7 @@ test('split panes have no margin, and each its own numbers', async ({ page }) =>
 test('the row below the input line never overlaps in narrow panes', async ({ page }) => {
   await start(page);
   await page.setViewportSize({ width: 760, height: 600 });
-  await page.keyboard.press('ControlOrMeta+d');
+  await shortcut(page, 'D');
   await expect(box(page)).toHaveCount(2);
   for (const row of await page.getByRole('group', { name: 'Pane context' }).all()) {
     await expect(row.getByText('main')).toBeVisible();
