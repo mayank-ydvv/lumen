@@ -291,6 +291,7 @@ the real app on macOS 27 (2026-12-23). Use a throwaway project, and in Docker a 
 | 11 | Your own prompt (Starship, Powerlevel10k, two lines, right side) | Covered by the heading, or shown as it is; never half | app ✅ for two lines and right side; themes not tried | | |
 | 12 | fish and PowerShell | As in zsh | not installed here | | |
 | 13 | The drop-down window | The same page | | | |
+| 14 | The line above the input line | The same text as the prompt in the Mac's Terminal (`name@computer ~ %`), also after `cd` | mock ✅ | | |
 
 ## The Claude Code course
 

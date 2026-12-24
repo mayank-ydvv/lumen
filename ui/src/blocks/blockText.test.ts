@@ -3,6 +3,7 @@ import {
   formatDuration,
   isTyping,
   linesText,
+  promptText,
   shareMarkdown,
   typedCommand,
   type TextLine,
@@ -39,6 +40,43 @@ describe('linesText', () => {
     expect(linesText(get, 1, 4)).toBe('a-very-long-name.txt\nb.txt');
     expect(linesText(get, -3, 0)).toBe('$ ls');
     expect(linesText(get, 3, 99)).toBe('b.txt');
+  });
+});
+
+describe('promptText', () => {
+  const lines = (rows: [string, boolean][]) => (y: number) => {
+    const row = rows[y];
+    return (
+      row && {
+        isWrapped: row[1],
+        translateToString: (trim?: boolean, from = 0, to?: number) =>
+          trim === true ? row[0].trimEnd() : row[0].slice(from, to),
+      }
+    );
+  };
+
+  it("is the shell's prompt without the empty lines and a right side", () => {
+    const get = lines([
+      ['', false],
+      ['', false],
+      ['me@my-mac ~ %            14:05', false],
+    ]);
+    expect(promptText(get, 0, { line: 2, x: 14 })).toBe('me@my-mac ~ %');
+  });
+
+  it('puts several lines on one, and a wrapped line together again', () => {
+    const get = lines([
+      ['~/shop  main', false],
+      ['❯ ', false],
+      ['me@my-m', false],
+      ['ac % ', true],
+    ]);
+    expect(promptText(get, 0, { line: 1, x: 2 })).toBe('~/shop main ❯');
+    expect(promptText(get, 2, { line: 3, x: 5 })).toBe('me@my-mac %');
+  });
+
+  it('is empty for an empty prompt', () => {
+    expect(promptText(lines([['', false]]), 0, { line: 0, x: 0 })).toBe('');
   });
 });
 

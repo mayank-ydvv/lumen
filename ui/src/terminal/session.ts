@@ -259,7 +259,7 @@ export class TerminalSession {
     const padding =
       page === null || buffer.active.type === 'alternate'
         ? ''
-        : `8px 16px 28px ${String(page.text)}px`;
+        : `8px 16px 36px ${String(page.text)}px`;
     if (!element || element.style.padding === padding) return;
     element.style.padding = padding;
     this.onContainerResize();

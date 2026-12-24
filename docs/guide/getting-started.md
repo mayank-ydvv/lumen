@@ -14,6 +14,9 @@ from the command palette.
 A new tab shows folders you worked in lately, a few commands to try, and your next lesson. A click on a folder goes there;
 a command to try is only put on the line. All of it goes away with your first command.
 
+Above the framed line is your shell's own *prompt*, the same text other terminals show. On a Mac that is usually your user
+name, the computer's name and the folder (`~` is your home folder): `anna@Annas-MacBook ~ %`.
+
 Type a command on the framed line and press Enter:
 
 - **Suggestions** appear as you type, each with what it does. Tab takes one.

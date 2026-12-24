@@ -104,7 +104,7 @@ export function Margin(props: { view: BlockView; pane: number; paneId: string })
       })}
       {beginner && prompt && (
         <Note
-          anchor={prompt.top + 10}
+          anchor={prompt.line + 10}
           least={5}
           onMore={() => {
             if (typing) useExplain.setState({ open: { pane, command: typing.command } });

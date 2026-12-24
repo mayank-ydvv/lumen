@@ -71,7 +71,15 @@ body {
   box-shadow: 0 -1px 0 0 var(--color-line-strong);
 }
 
-/* The input line of the notebook page. */
+/* The input line of the notebook page, with the shell's own prompt above it. */
+.lumen-prompt {
+  padding: 0 2px;
+  overflow: hidden;
+  background: var(--box-bg);
+  color: var(--color-fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .lumen-frame,
 .lumen-frame-body {
   max-height: inherit;

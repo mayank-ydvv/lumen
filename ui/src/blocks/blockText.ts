@@ -6,7 +6,7 @@ import { sanitizePaste } from '../terminal/paste';
 /** One buffer line, as xterm's `IBufferLine` gives it. */
 export interface TextLine {
   readonly isWrapped: boolean;
-  translateToString(trimRight?: boolean): string;
+  translateToString(trimRight?: boolean, startColumn?: number, endColumn?: number): string;
 }
 
 /**
@@ -27,6 +27,29 @@ export function linesText(
     out += line.translateToString(true);
   }
   return out.replace(/\n+$/, '');
+}
+
+/** A prompt longer than this many lines is shown from its end. */
+const PROMPT_LINES = 6;
+
+/**
+ * The shell's prompt as one line of text: from line `top` to where typing starts, without what
+ * a right-side prompt prints behind that. O(columns), as the number of lines is capped.
+ */
+export function promptText(
+  getLine: (y: number) => TextLine | undefined,
+  top: number,
+  input: { line: number; x: number },
+): string {
+  let out = '';
+  for (let y = Math.max(0, top, input.line - PROMPT_LINES + 1); y <= input.line; y++) {
+    const line = getLine(y);
+    if (!line) continue;
+    const text =
+      y < input.line ? line.translateToString(true) : line.translateToString(false, 0, input.x);
+    out += (line.isWrapped ? '' : ' ') + text;
+  }
+  return out.replace(/\s+/g, ' ').trim();
 }
 
 /** A command block as Markdown, fenced so backticks in the output can't close it early. O(n). */

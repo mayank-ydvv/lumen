@@ -36,6 +36,30 @@ test('commands are numbered, with their time or that they failed', async ({ page
   expect(frame && last && frame.y > last.y + last.height).toBe(true);
 });
 
+test('the shell’s own prompt is above the line, clear of the output', async ({ page }) => {
+  await start(page);
+  const prompt = page.getByTestId('shell-prompt');
+  await expect(prompt).toHaveText('❯ ~/projects/lumen main');
+  // Enough to fill the page, so the line is at the bottom.
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.type('pnpm test');
+    await page.keyboard.press('Enter');
+    await expect(heading(page, 'pnpm test').last()).toContainText(String(i + 1));
+    await expect(box(page)).toBeFocused();
+  }
+  const [own, all, pane] = await Promise.all([
+    prompt.boundingBox(),
+    page.getByTestId('input-box').boundingBox(),
+    page.getByTestId('terminal').boundingBox(),
+  ]);
+  expect(own && all && pane && own.y >= all.y && all.y + all.height <= pane.y + pane.height).toBe(
+    true,
+  );
+  // A click on it leaves the keyboard on the line.
+  await prompt.click();
+  await expect(box(page)).toBeFocused();
+});
+
 test('the Run button runs what is typed', async ({ page }) => {
   await start(page);
   await page.keyboard.type('git status');

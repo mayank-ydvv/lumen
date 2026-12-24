@@ -8,7 +8,8 @@ import { legible } from '../design/color';
 import type { IDisposable, Terminal } from '@xterm/xterm';
 import { promptRows } from '../blocks/blockLayout';
 import type { BlockModel, LineMarker } from '../blocks/blockModel';
-import { typedCommand } from '../blocks/blockText';
+import { promptText, typedCommand } from '../blocks/blockText';
+import type { BoxArea } from '../blocks/blockView';
 import type { Settings } from '../ipc';
 import { GAP_ROWS, type PageGeometry } from '../page/headings';
 import { OS } from '../platform';
@@ -66,6 +67,8 @@ const clean = (text: string) => sanitizePaste(text).replace(/\r\n?/g, '\n').repl
 
 export class InputBox {
   private readonly el = document.createElement('div');
+  /** The shell's own prompt, above the frame on the page. */
+  private readonly promptEl = document.createElement('div');
   private readonly frameEl = document.createElement('div');
   private readonly body = document.createElement('div');
   private readonly runButton = document.createElement('button');
@@ -74,7 +77,7 @@ export class InputBox {
   readonly footer = document.createElement('div');
   private page: PageGeometry | null = null;
   private failed = false;
-  private area: { top: number; bottom: number } | null = null;
+  private area: BoxArea | null = null;
   private readonly owner = new PromptOwner();
   private readonly recall: Recall;
   private readonly subscriptions: IDisposable[] = [];
@@ -144,7 +147,7 @@ export class InputBox {
   }
 
   /** The pixels it covers, from the top of the pane; `null` without the prompt. */
-  get covered(): { top: number; bottom: number } | null {
+  get covered(): BoxArea | null {
     return this.active ? this.area : null;
   }
 
@@ -157,6 +160,7 @@ export class InputBox {
     this.el.classList.toggle('lumen-framed', framed);
     this.runButton.hidden = !framed;
     this.footer.hidden = !framed;
+    this.promptEl.hidden = true;
     if (!framed) this.unframe();
     this.applyColours();
     this.schedule();
@@ -258,7 +262,14 @@ export class InputBox {
   }
 
   private build(): void {
-    const { el, frameEl, body, runButton, footer } = this;
+    const { el, promptEl, frameEl, body, runButton, footer } = this;
+    promptEl.className = 'lumen-prompt';
+    promptEl.dataset.testid = 'shell-prompt';
+    promptEl.title = 'Your shell’s own prompt';
+    promptEl.hidden = true;
+    promptEl.addEventListener('mousedown', (e) => {
+      e.preventDefault(); // the text keeps the keyboard
+    });
     frameEl.className = 'lumen-frame';
     body.className = 'lumen-frame-body';
     runButton.type = 'button';
@@ -278,7 +289,7 @@ export class InputBox {
     this.hint.setAttribute('aria-hidden', 'true');
     this.hint.hidden = true;
     frameEl.append(this.hint, body, runButton);
-    el.append(frameEl, footer);
+    el.append(promptEl, frameEl, footer);
   }
 
   /** Shown while nothing is typed; only on the page. */
@@ -550,12 +561,14 @@ export class InputBox {
     style.width = `${String(p.width)}px`;
     style.maxHeight = `${String(p.maxHeight)}px`;
     el.classList.toggle('lumen-box-lifted', p.lifted);
-    this.cover(rect.top - box.top + p.top, el.offsetHeight);
+    const covered = rect.top - box.top + p.top;
+    this.cover(covered, covered, el.offsetHeight);
     // Several lines may cover output or the error card below.
     el.classList.toggle('lumen-box-tall', editor.view.contentHeight > cellHeight * 1.5);
   }
 
-  /** The framed box over all lines of the prompt, from the page's left line to the last column. */
+  /** The framed box over all lines of the prompt, from the page's left line to the last column.
+   * What the shell printed there goes above the frame. */
   private placeOnPage(
     page: PageGeometry,
     row: number,
@@ -565,15 +578,22 @@ export class InputBox {
   ): void {
     const { term, el, editor, deps } = this;
     const { prompt } = deps.model;
-    if (!editor || !prompt) return;
+    if (!editor || !prompt?.input) return;
     this.applyPageFont(page, cellHeight);
     const buf = term.buffer.active;
     const rows = promptRows(prompt, row + buf.viewportY + 1);
     if (!rows) return;
     const px = (n: number) => `${String(Math.round(n))}px`;
-    const around = 2 * (EDGE + PAD);
-    const most = Math.max(cellHeight, box.height - around - FOOTER);
-    const height = Math.min(editor.view.contentHeight, most) + around + FOOTER;
+    const shown = promptText((y) => buf.getLine(y), rows.top, {
+      line: prompt.input.marker.line,
+      x: prompt.input.x,
+    });
+    const above = shown === '' ? 0 : Math.round(cellHeight);
+    this.promptEl.hidden = above === 0;
+    if (this.promptEl.textContent !== shown) this.promptEl.textContent = shown;
+    const around = above + 2 * (EDGE + PAD) + FOOTER;
+    const most = Math.max(cellHeight, box.height - around);
+    const height = Math.min(editor.view.contentHeight, most) + around;
     const natural =
       rect.top -
       box.top +
@@ -586,7 +606,7 @@ export class InputBox {
     style.width = px(rect.right - box.left - page.rule);
     style.clipPath = clip > 0 ? `inset(0 0 ${px(clip)} 0)` : '';
     this.body.style.maxHeight = px(most);
-    this.cover(top, height);
+    this.cover(top, top + above, height);
   }
 
   /** Undoes what only the page sets. */
@@ -596,10 +616,11 @@ export class InputBox {
     this.frameEl.style.padding = '';
   }
 
-  private cover(top: number, height: number): void {
+  private cover(top: number, line: number, height: number): void {
     const bottom = top + height;
-    if (this.area?.top === top && this.area.bottom === bottom) return;
-    this.area = { top, bottom };
+    const { area } = this;
+    if (area?.top === top && area.line === line && area.bottom === bottom) return;
+    this.area = { top, line, bottom };
     this.deps.onMoved();
   }
 
@@ -615,6 +636,10 @@ export class InputBox {
       lineHeight: `${String(cellHeight)}px`,
       letterSpacing: 'normal',
       maxHeight: '',
+    });
+    Object.assign(this.promptEl.style, {
+      height: `${String(Math.round(cellHeight))}px`,
+      fontSize: `${String(settings.fontSize)}px`,
     });
     this.frameEl.style.padding = `${String(PAD)}px 10px ${String(PAD)}px ${String(page.text - page.rule - EDGE)}px`;
     this.editor?.view.requestMeasure();

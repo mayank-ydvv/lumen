@@ -21,8 +21,8 @@ also has the ones of VS Code and iTerm.
 - **Command palette:** ⌘K / Ctrl+Shift+P. Every action by name.
 - **The page:** numbered commands with their time, notes in the margin, and a start page in each new tab. Commands keep their
   numbers after a restart. SSH panes, `cmd` and shells without Lumen's hooks look like a plain terminal.
-- **Input box:** place the cursor with the mouse, write several lines, undo. The real shell runs underneath. To type
-  straight into it, use *Edit in the shell* (⌃⌘E / Ctrl+Alt+E), or switch the box off.
+- **Input box:** place the cursor with the mouse, write several lines, undo. The real shell runs underneath, and
+  its own prompt is shown above the box. To type straight into it, use *Edit in the shell* (⌃⌘E / Ctrl+Alt+E), or switch the box off.
 - **Suggestions** for about 700 programs, files, Git branches and project scripts.
 - **Explanations** of the parts of a command, from data on your computer. No internet is used.
 - **Command builder:** tick options in a form and watch the command grow.

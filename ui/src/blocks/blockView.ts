@@ -35,6 +35,14 @@ const RULE: Record<BlockState, string> = { ...BAR, ok: 'bg-line' };
 /** From the top of the input line's frame to its text. */
 const FRAME_TEXT = 11;
 
+/** Pixels from the top of the pane. */
+export interface BoxArea {
+  top: number;
+  /** The frame around what is typed; on the page the shell's prompt is above it. */
+  line: number;
+  bottom: number;
+}
+
 /** What the toolbar and the sticky header show. */
 export interface BlockChrome {
   hover: {
@@ -52,8 +60,9 @@ export interface BlockChrome {
   /** The running command, when its first line has scrolled out of view. */
   sticky: { id: number; command: string | null; startedAt: number } | null;
   /** The prompt being shown, when its lines are in view: where help for it can go.
-   * `boxed`: the input line has it, so the shell shows nothing below it. */
-  prompt: { top: number; bottom: number; boxed: boolean } | null;
+   * `line`: where the line for typing starts. `boxed`: the input line has it, so the shell
+   * shows nothing below it. */
+  prompt: { top: number; line: number; bottom: number; boxed: boolean } | null;
 }
 
 /** A command in view, for the notes beside the page. */
@@ -91,8 +100,8 @@ export interface BlockViewDeps {
   live(): boolean;
   /** The input box has the prompt or is about to: the shell's own prompt can be covered. */
   hidesPrompt(): boolean;
-  /** The pixels the input box covers, from the top of the pane. */
-  boxArea(): { top: number; bottom: number } | null;
+  /** The pixels the input box covers, from the top of the pane, and where its line starts. */
+  boxArea(): BoxArea | null;
 }
 
 export class BlockView {
@@ -403,6 +412,7 @@ export class BlockView {
       ? {
           ...(area ?? {
             top: Math.round(y0 + Math.max(0, top.line - buf.viewportY) * rowHeight),
+            line: Math.round(y0 + (cursorLine - buf.viewportY) * rowHeight),
             bottom: Math.round(y0 + (cursorLine - buf.viewportY + 1) * rowHeight),
           }),
           boxed: area !== null,
@@ -454,7 +464,7 @@ export class BlockView {
       command: '',
       label: '',
       // On the input line, which may have moved up or grown.
-      ...(area && { numberTop: Math.round(area.top - y0 - top + FRAME_TEXT) }),
+      ...(area && { numberTop: Math.round(area.line - y0 - top + FRAME_TEXT) }),
     };
     const { theme, fontFamily, fontSize } = term.options;
     this.headings.draw(headings, prompt, {
