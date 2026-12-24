@@ -117,7 +117,9 @@ test). The box is unchanged, and WebKit is still not measured.
 - **History panel from the input box.** Ctrl+R opens Lumen's history panel, where Enter copies and Alt+Enter types the
   command into the pane. Coming from a shell you may expect Enter to type it. Swap them?
 
-## 14. GitHub Actions is blocked (2026-12-22)
+## 14. GitHub Actions is blocked (2026-12-22; solved)
+**Solved 2026-12-24:** the checks run again since the repository is public.
+
 CI jobs no longer start: "recent account payments have failed or your spending limit needs to be increased" (GitHub →
 Settings → Billing & plans). The Rust code last passed on all three systems at `d5823a1`; since then only documents and one
 browser test changed, checked on this Mac. Private repositories have a monthly allowance, and macOS and Windows minutes
@@ -169,6 +171,9 @@ the badge stayed and covered the start of the line in a running program.
   comes back; nothing else would break.
 
 ## 21. Phase 6: only you can do these
+**Since then:** 1 and 6 are done, and 0.1.0 is published for Macs with Apple silicon (2026-12-24). You published it with 4 and 24
+still open.
+
 In the order that makes sense:
 1. **GitHub billing** (14). Nothing since Phase 3 has run on Windows or Linux, and the speed limits and the release workflow have
    never run at all.

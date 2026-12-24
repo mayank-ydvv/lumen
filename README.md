@@ -6,11 +6,11 @@
 
 <p align="center">
   <b>A terminal that explains itself.</b><br>
-  Easy on the first day, fast on the thousandth. Free and open source, for macOS, Windows and Linux.
+  Easy on the first day, fast on the thousandth. Free and open source, for macOS.
 </p>
 
 <p align="center">
-  <a href="#screenshots">Screenshots</a> · <a href="#how-to-use-it">How to use it</a> · <a href="#what-it-can-do">What it can do</a> ·
+  <a href="https://github.com/mayank-ydvv/lumen/releases/latest"><b>Download</b></a> · <a href="#screenshots">Screenshots</a> · <a href="#how-to-use-it">How to use it</a> · <a href="#what-it-can-do">What it can do</a> ·
   <a href="#install">Install</a> · <a href="#how-it-works">How it works</a> · <a href="#privacy">Privacy</a>
 </p>
 
@@ -23,9 +23,8 @@ lessons take you from "what is a file?" to writing scripts and working with Clau
   <br><sub>Suggestions, explanations, a fix for a typo, a warning, a lesson and four themes, in half a minute.</sub>
 </p>
 
-> **Where it stands:** version 0.1, not released yet, so there is no download: you [build it yourself](#install). It has been tried on
-> macOS only. It is written for Windows and Linux too, but nobody has used it there yet.
-> [What isn't there yet](docs/guide/features.md#what-isnt-there-yet).
+> **Where it stands:** version 0.1, the first release, for Macs with Apple silicon. Windows and Linux are planned: the code is written
+> for them too, but there is no download yet. [What isn't there yet](docs/guide/features.md#what-isnt-there-yet).
 
 ---
 
@@ -191,8 +190,19 @@ All of them can be changed in *Settings → Shortcuts*, which also has the ones 
 
 ## Install
 
-There is no ready-made download yet, so you build Lumen from its source. The first build takes several minutes and needs a few
-gigabytes of free space.
+**[Download the latest version](https://github.com/mayank-ydvv/lumen/releases/latest)** for Macs with Apple silicon (M1 or newer): the file
+that ends in `.dmg`. Open it and drag Lumen into Applications.
+
+**The first start needs one more step,** because Lumen isn't signed with a paid Apple certificate. macOS says that Apple could not
+verify it. Click *Done*, open *System Settings → Privacy & Security*, scroll down and click *Open Anyway* next to Lumen. This is
+needed once per version. Only do it if you got the file from this page.
+
+Lumen doesn't update itself yet: new versions appear on the same page. On the first start a short tour asks how much help you want,
+which look, which shell, and whether AI help may be used.
+
+### Build it yourself
+
+For an Intel Mac, or to work on Lumen. Windows and Linux builds are unfinished. The first build takes several minutes and needs a few gigabytes of free space.
 
 **1. Get the tools.** On every system: [Rust](https://rustup.rs) (the right version installs itself), [Node.js](https://nodejs.org) 20
 or newer, and pnpm (`npm install -g pnpm`). Then, for your system:
@@ -252,11 +262,9 @@ pnpm install
 pnpm tauri build --bundles app
 ```
 
-On Windows and Linux use `pnpm tauri build`, which puts installers into `target/release/bundle/`.
+On Linux use `pnpm tauri build`, which puts installers into `target/release/bundle/`.
 
 To try it without installing, or to work on it: `pnpm tauri dev`.
-
-On the first start a short tour asks how much help you want, which look, which shell, and whether AI help may be used.
 
 ---
 

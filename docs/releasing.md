@@ -10,6 +10,18 @@ public, and no installed Lumen updates, until you press *Publish* on GitHub.
 3. When the *Release* workflow is done, open the draft, edit its notes (the app shows them as plain text), try the
    installers, and publish.
 
+## A Mac installer made on your own Mac
+0.1.0 was made this way, because GitHub had no Mac free. The first two lines keep your user name out of the program.
+```bash
+export RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$PWD=/lumen --remap-path-prefix=$HOME/.rustup=/rustup"
+export CFLAGS="-ffile-prefix-map=$HOME/.cargo=/cargo" CXXFLAGS="-ffile-prefix-map=$HOME/.cargo=/cargo"
+CI=true APPLE_SIGNING_IDENTITY=- pnpm tauri build --bundles app,dmg
+strings -a target/release/lumen | grep -c "$USER"   # must be 0
+gh release create v1.2.3 --draft --verify-tag target/release/bundle/dmg/*.dmg
+```
+The *Release* workflow built the installer too, but GitHub refused to let it create the release page ("Resource not accessible by
+integration"). Create the draft first, as above, and it should only add files; that wasn't tried to the end.
+
 ## Once: the update key
 Lumen installs only updates signed with this key. **Lose it, and installed copies can never update again. Leak it, and
 someone else can sign updates.** Keep a copy offline.
